@@ -90,7 +90,7 @@ try {
 
   $codex = Join-Path $sandbox 'fake-codex'
   $agents = Join-Path $sandbox 'fake-agents'
-  $homeArguments = @('-CodexHome', $codex, '-AgentsHome', $agents)
+  $homeArguments = @('-CodexHome', $codex, '-AgentsHome', $agents) + @(Get-TestOfflineInstallArguments)
 
   # OD06 initial preview scenario: absent homes must stay absent.
   # Expected: successful preview with no installed files and no success advisory.

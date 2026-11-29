@@ -306,6 +306,25 @@ function humanStepLines(step) {
   ].filter(Boolean);
 }
 
+/** Share the checklist and result instructions between the card and its detail view. */
+function humanStepGuidance(step) {
+  const hasChecklist = Boolean(step.guide?.steps?.length);
+  const verification = step.kind === 'verification';
+  const needsChecklist = verification && step.state === 'pending';
+  if (!hasChecklist && !needsChecklist && !step.resultPrompt) return null;
+
+  const guidance = node('div', '', 'human-step-guidance');
+  if (hasChecklist) {
+    appendChecklist(guidance, step.guide, verification ? '通过标准' : '预期结果');
+  } else if (needsChecklist) {
+    guidance.append(node('p', '这张卡还没有分步核验说明。', 'manual-guide-expected'));
+  }
+  if (step.resultPrompt) {
+    guidance.append(node('p', `请记录：${step.resultPrompt}`, 'human-step-result-prompt'));
+  }
+  return guidance;
+}
+
 function sameConfirmation(a, b) {
   return Boolean(a && b && a.taskId === b.taskId && a.taskRevision === b.taskRevision
     && a.generation === b.generation);
@@ -408,6 +427,8 @@ function renderTaskCard(task) {
   if (guide) item.append(guide);
   if (humanStep) {
     item.append(...humanStepLines(humanStep).map(line => node('p', line, 'task-line')));
+    const guidance = humanStepGuidance(humanStep);
+    if (guidance) item.append(guidance);
   }
 
   item.append(node('p', candidatesText(task), 'subtle task-line'),
@@ -760,13 +781,8 @@ function renderTaskDetail(task) {
   const humanDetails = humanLabel && detailSection(humanStep.state === 'completed'
     ? '已记录的人工结果' : humanLabel, humanStepLines(humanStep));
   if (humanDetails) {
-    const verification = humanStep.kind === 'verification';
-    if (humanStep.guide?.steps?.length) {
-      appendChecklist(humanDetails, humanStep.guide, verification ? '通过标准' : '预期结果');
-    } else if (verification && humanStep.state === 'pending') {
-      humanDetails.append(node('p', '这张卡还没有分步核验说明。', 'manual-guide-expected'));
-    }
-    if (humanStep.resultPrompt) humanDetails.append(node('p', `请记录：${humanStep.resultPrompt}`));
+    const guidance = humanStepGuidance(humanStep);
+    if (guidance) humanDetails.append(guidance);
     if (humanStep.state === 'completed' && humanStep.result) {
       humanDetails.append(node('p', `实际结果：${humanStep.result}`));
     }

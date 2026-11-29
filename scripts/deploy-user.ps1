@@ -137,13 +137,6 @@ function Test-TaskBoardPackage([string]$Root) {
   }
 }
 
-# No homes, receipts or Node are consulted by this read-only action.
-if ($Action -eq 'ValidateTaskBoard') {
-  $ErrorActionPreference = 'Stop'
-  Test-TaskBoardPackage $SourceRoot
-  Write-Output 'Task-board package validation passed.'
-  exit 0
-}
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 # Normalize only macOS's verified system aliases. Arbitrary linked installation
@@ -165,6 +158,13 @@ function Resolve-SystemPathAlias([string]$Path) {
     }
   }
   return $full
+}
+# No homes, receipts or Node are consulted by this read-only action.
+if ($Action -eq 'ValidateTaskBoard') {
+  if ($SourceRoot) { $SourceRoot = Resolve-SystemPathAlias $SourceRoot }
+  Test-TaskBoardPackage $SourceRoot
+  Write-Output 'Task-board package validation passed.'
+  exit 0
 }
 $pathComparison = if ($IsWindows) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
 $CodexHome = (Resolve-SystemPathAlias $CodexHome).TrimEnd('\','/')

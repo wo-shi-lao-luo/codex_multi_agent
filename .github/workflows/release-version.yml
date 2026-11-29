@@ -44,14 +44,16 @@ jobs:
               $source = gh api "repos/$env:GH_REPO/pulls/$($record.betaPr)" | ConvertFrom-Json
               if ($LASTEXITCODE -ne 0 -or $source.base.ref -cne 'Beta' -or
                   $source.head.repo.full_name -cne $env:GH_REPO -or
-                  ($source.state -cne 'open' -and -not $source.merged) -or
+                  $source.merged -cne $true -or
                   $source.head.sha -cne $record.betaCommit) {
-                throw 'The pinned Beta pull request source could not be verified.'
+                throw 'Stable promotion is pending until the pinned Beta pull request has merged.'
               }
               git fetch --no-tags origin "refs/pull/$($record.betaPr)/head"
               if ($LASTEXITCODE -ne 0 -or (git rev-parse FETCH_HEAD) -cne $record.betaCommit) {
                 throw 'The Beta pull request head moved or could not be fetched.'
               }
+              . ./scripts/release-promotion.ps1
+              Assert-LandedBetaTree -Root . -BetaCommit $record.betaCommit -LandedCommit $source.merge_commit_sha
               $verifiedHead = $source.head.sha
             }
           }

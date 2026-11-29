@@ -85,6 +85,8 @@ if ($Suite.Count -gt 0) {
   # compatible PATH Node, an explicit test NodePath, or an official runtime archive.
   $checks = @($checks | Where-Object { -not $_.optIn })
 }
+# Role delivery fixtures exercise the full offline installer with the same selected runtime.
+$roleInstallSuites = @('data-science','optional-designer','researcher','team-entry','web-engineering')
 if ($TaskBoardNodePath) {
   foreach ($check in $checks | Where-Object { $_.name -in @('task-board', 'task-board-package', 'install-user') }) {
     $check.arguments += @('-NodePath', $TaskBoardNodePath)
@@ -136,6 +138,15 @@ foreach ($check in $checks) {
   $info.RedirectStandardOutput = $true
   $info.RedirectStandardError = $true
   foreach ($argument in @('-NoLogo','-NoProfile','-NonInteractive','-File',$path) + $check.arguments) { $info.ArgumentList.Add($argument) }
+  if ($check.name -in $roleInstallSuites) {
+    if ($TaskBoardNodePath) {
+      $runtimeDir = Split-Path -Parent ([IO.Path]::GetFullPath($TaskBoardNodePath))
+      $info.Environment['PATH'] = $runtimeDir + [IO.Path]::PathSeparator + $env:PATH
+    }
+    if ($RuntimeArchivePath) {
+      $info.Environment['CODEX_KIT_TEST_RUNTIME_ARCHIVE'] = [IO.Path]::GetFullPath($RuntimeArchivePath)
+    }
+  }
   $process = [Diagnostics.Process]::new()
   $process.StartInfo = $info
   $timer = [Diagnostics.Stopwatch]::StartNew()

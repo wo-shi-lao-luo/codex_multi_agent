@@ -417,8 +417,9 @@ test('dashboard detail button and internal drag confirm the same scoped result',
   assert.equal(tasks.children[3].children[1].children.length, 2);
 });
 
-test('verification details show the checklist, acceptance criteria and requested evidence', async () => {
-  // New verification steps give a reader a checklist. Legacy steps still show the instructions on record.
+test('verification cards show instructions before opening and keep them in details', async () => {
+  // Check that the list exposes the complete guide without opening a card,
+  // and that older requests retain their available instructions in both views.
   const { elements, context } = await dashboardClient([
     { id: 'fixture-session', projectKey: 'fixture', projectName: 'Kit', sessionName: 'Session' },
   ]);
@@ -436,14 +437,27 @@ test('verification details show the checklist, acceptance criteria and requested
   ];
   runInContext('renderTasks(fixtureTasks);', context);
   const cards = elements.get('tasks').children[2].children[1].children;
-  const open = title => cards.find(card => renderedText(card).includes(title)).listeners.click();
+  const findCard = title => cards.find(card => renderedText(card).includes(title));
+  const newCard = findCard('New verification');
+  const olderCard = findCard('Earlier verification');
+  const instructions = [
+    step.instruction, step.expected, guide.setup, ...guide.steps.flatMap(Object.values), resultPrompt,
+  ];
   const details = () => renderedText(elements.get('task-detail-content'));
-  open('New verification');
-  for (const text of [step.instruction, step.expected, guide.setup, ...guide.steps.flatMap(Object.values), resultPrompt]) {
+
+  for (const text of instructions) {
+    assert.ok(renderedText(newCard).includes(text), text);
+  }
+  assert.ok(renderedText(olderCard).includes(step.instruction));
+  assert.match(renderedText(olderCard), /还没有分步核验说明/);
+  assert.ok(!renderedText(olderCard).includes(resultPrompt));
+
+  newCard.listeners.click();
+  for (const text of instructions) {
     assert.ok(details().includes(text), text);
   }
   assert.equal(elements.get('task-confirm-complete').hidden, true);
-  open('Earlier verification');
+  olderCard.listeners.click();
   assert.ok(details().includes(step.instruction));
   assert.match(details(), /还没有分步核验说明/);
   assert.ok(!details().includes(resultPrompt));

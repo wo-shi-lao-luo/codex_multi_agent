@@ -1,6 +1,6 @@
 # Platform support and verification
 
-The kit uses one PowerShell implementation for Windows, macOS, and Linux. Agent profiles, Skills, installation receipts, and recovery commands share the same layout and interfaces. The [macOS/Linux setup entrypoint](setup.md) provides prerequisite checks, installation, and offline client Skill verification. Version 0.10.4 removed the separate developer acceptance harnesses, VM launcher, asset locks, and per-run reports from the current tree; user setup, runtime support, reusable regression tests, and CI remain available. This release remains a review preview.
+The kit uses one PowerShell implementation for Windows, macOS, and Linux. Agent profiles, Skills, installation receipts, and recovery commands share the same layout and interfaces. The [macOS/Linux setup entrypoint](setup.md) provides prerequisite checks, installation, and offline client Skill verification. Version 0.10.4 removed the separate developer acceptance harnesses, VM launcher, asset locks, and per-run reports from the current tree; user setup, runtime support, reusable regression tests, and CI remain available.
 
 ## Runtime and installation
 

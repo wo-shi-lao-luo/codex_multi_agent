@@ -149,6 +149,24 @@ try {
   Assert-Condition ($LASTEXITCODE -eq 0) 'Cannot set the published Beta fixture.'
   $published = Invoke-Validation $testRoot $masterBase
   Assert-Condition $published.Passed "Published Beta source was rejected: $($published.Output)"
+  # A squash may change commit identity. Only a landed tree identical to the tested tree is eligible.
+  . (Join-Path $root 'scripts/release-promotion.ps1')
+  $testedTree = & git -C $testRoot rev-parse "$($betaSource)^{tree}"
+  $landed = & git -C $testRoot -c user.name=Fixture -c user.email=fixture@example.test -c commit.gpgsign=false commit-tree $testedTree -p $masterBase -m 'Squashed Beta promotion'
+  Assert-Condition ($LASTEXITCODE -eq 0) 'Cannot create the squash fixture.'
+  & git -C $testRoot update-ref refs/remotes/origin/Beta $landed
+  Assert-Condition ($LASTEXITCODE -eq 0) 'Cannot set the landed Beta fixture.'
+  Assert-LandedBetaTree -Root $testRoot -BetaCommit $betaSource -LandedCommit $landed
+  $unlandedSource = $null
+  try { Assert-LandedBetaTree -Root $testRoot -BetaCommit $betaSource -LandedCommit $betaSource }
+  catch { $unlandedSource = $_.Exception.Message }
+  Assert-Condition ($unlandedSource -match 'not on Beta') 'Equivalent content outside Beta passed the release check.'
+  $divergedSource = $null
+  try { Assert-LandedBetaTree -Root $testRoot -BetaCommit $betaSource -LandedCommit $masterBase }
+  catch { $divergedSource = $_.Exception.Message }
+  Assert-Condition ($divergedSource -match 'differs from the tested snapshot') 'A different landed tree passed the release check.'
+  & git -C $testRoot update-ref refs/remotes/origin/Beta $betaSource
+  Assert-Condition ($LASTEXITCODE -eq 0) 'Cannot restore the direct Beta fixture.'
   Add-Content -LiteralPath $payload -Value '# An unreviewed payload change'
   $drift = Invoke-Validation $testRoot $masterBase
   Assert-Condition (-not $drift.Passed -and $drift.Output -match 'differs from the pinned Beta source') 'Unverified payload drift passed.'
