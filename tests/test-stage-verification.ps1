@@ -17,10 +17,19 @@ function Assert-Condition {
 }
 
 function Invoke-ExpectFailure {
-  param([Parameter(Mandatory = $true)][scriptblock]$Operation, [Parameter(Mandatory = $true)][string]$Message)
-  $failed = $false
-  try { & $Operation } catch { $failed = $true }
-  Assert-Condition $failed $Message
+  param(
+    [Parameter(Mandatory = $true)][scriptblock]$Operation,
+    [Parameter(Mandatory = $true)][string]$Message,
+    [string]$ExpectedError
+  )
+  $failure = $null
+  try { & $Operation } catch { $failure = $_ }
+  Assert-Condition ($null -ne $failure) $Message
+  if ($ExpectedError) {
+    Assert-Condition ($failure.Exception.Message.Contains($ExpectedError)) (
+      "Expected '$ExpectedError' in validator error: $($failure.Exception.Message)"
+    )
+  }
 }
 
 function Set-ValidPacket {
@@ -189,6 +198,73 @@ Blueprint amendment: none
   Set-Content -LiteralPath $packet -Value $missingCoverageDecision -Encoding utf8
   Invoke-ExpectFailure { & $scriptPath -Action Validate -ProjectRoot $testRoot -StageSlug 'tdd-smoke' } 'Validate accepted a packet without a coverage-category decision.'
   Set-ValidPacket -Path $packet -FinalManualStatus 'manual pending'
+
+  # A complete standard packet remains valid. Project-specific checks can join the same table
+  # with a regular decision and reason, including an explicitly inapplicable local check.
+  $validateCoverage = { & $scriptPath -Action Validate -ProjectRoot $testRoot -StageSlug 'tdd-smoke' }
+  & $validateCoverage | Out-Null
+  $standardPacket = Get-Content -LiteralPath $packet -Raw
+  $customRows = @(
+    '| Model grounding | required | Verify that answers cite the supplied source. |'
+    '| Offline recovery | conditional | Run if offline mode is supported. |'
+    '| Hardware calibration | not applicable | The product has no hardware interface. |'
+  )
+  $customPacket = $standardPacket -replace '(?m)^## TDD behavior matrix', (
+    ($customRows -join "`n") + "`n`n## TDD behavior matrix"
+  )
+  Set-Content -LiteralPath $packet -Value $customPacket -Encoding utf8
+  & $validateCoverage | Out-Null
+
+  # Extra coverage does not qualify a pending packet for archival.
+  Invoke-ExpectFailure -Operation {
+    & $scriptPath -Action Archive -ProjectRoot $testRoot -StageSlug 'tdd-smoke'
+  } -Message 'Custom coverage bypassed pending user acceptance.' `
+    -ExpectedError 'Archive requires Final manual status:'
+
+  # Additional coverage must have a nonblank, unique name, a supported decision, and a reason.
+  $invalidCoverageCases = @(
+    @{
+      scenario = 'custom row without a category name'
+      content = $customPacket.Replace('| Model grounding | required |', '|  | required |')
+      expected = 'Coverage-category decision requires a category name.'
+    }
+    @{
+      scenario = 'case-insensitive custom duplicate'
+      content = $customPacket.Replace('## TDD behavior matrix',
+        "| MODEL GROUNDING | required | Same category under different casing. |`n`n## TDD behavior matrix")
+      expected = "Coverage category 'MODEL GROUNDING' appears more than once."
+    }
+    @{
+      scenario = 'custom row without a reason'
+      content = $customPacket.Replace('Verify that answers cite the supplied source.', ' ')
+      expected = "Coverage category 'Model grounding' requires a reason."
+    }
+    @{
+      scenario = 'custom row with an invalid decision'
+      content = $customPacket.Replace('| Offline recovery | conditional |', '| Offline recovery | pending |')
+      expected = "Coverage category 'Offline recovery' must be required, conditional, or not applicable."
+    }
+  )
+  foreach ($case in $invalidCoverageCases) {
+    Set-Content -LiteralPath $packet -Value $case.content -Encoding utf8
+    Invoke-ExpectFailure -Operation $validateCoverage `
+      -Message "Validate accepted invalid coverage: $($case.scenario)." -ExpectedError $case.expected
+  }
+
+  # Every baseline decision remains mandatory even when the packet adds other categories.
+  $baselineCategories = @(
+    'unit', 'integration', 'contract/API', 'E2E', 'regression', 'manual', 'component/UI',
+    'accessibility', 'visual regression', 'performance/load', 'security', 'compatibility',
+    'data migration/rollback', 'resilience/recovery', 'exploratory/usability'
+  )
+  foreach ($category in $baselineCategories) {
+    $withoutCategory = $customPacket -replace "(?m)^\| $([regex]::Escape($category)) \|[^\r\n]+\r?\n", ''
+    Set-Content -LiteralPath $packet -Value $withoutCategory -Encoding utf8
+    Invoke-ExpectFailure -Operation $validateCoverage `
+      -Message "Validate accepted extra coverage without the '$category' baseline decision." `
+      -ExpectedError "Coverage category '$category' requires a decision row."
+  }
+  Set-Content -LiteralPath $packet -Value $standardPacket -Encoding utf8
 
   Add-Content -LiteralPath $packet -Value 'Historical manual status: manually verified' -Encoding utf8
   Invoke-ExpectFailure { & $scriptPath -Action Archive -ProjectRoot $testRoot -StageSlug 'tdd-smoke' } 'Archive accepted historical status text instead of the authoritative final status.'

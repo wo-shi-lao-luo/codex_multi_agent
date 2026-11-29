@@ -40,7 +40,10 @@ Use the task's approved expected-behavior source as the QA oracle; ask the Lead 
 Apply [E2E-to-regression mapping](../team-core/references/test-acceptance-contract.md#turn-e2e-findings-into-automated-regressions) when handing off or verifying a confirmed E2E defect.
 
 For UI/UX verification, use [task-driven evaluation](../team-core/references/ui-design-and-evaluation.md)
-to select meaningful transitions and counterexamples. Observe discoverability,
+to select meaningful transitions and counterexamples. First [scan the rendered page](../team-core/references/ui-design-and-evaluation.md#scan-the-rendered-page-before-interacting)
+for visible problems with hierarchy, legibility, clipping, focus, grouping and
+feedback. Record clear visible defects and use real interaction to verify
+behavior, results and uncertain impact. Observe discoverability,
 object/scope, actual effects, final feedback and a workable next step; interleave
 switches or source changes when continuity is the risk. Keep product failures,
 tool limitations, supported versus exploratory environments, and inspection versus

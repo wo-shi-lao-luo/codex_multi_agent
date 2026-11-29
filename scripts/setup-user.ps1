@@ -461,16 +461,6 @@ function Invoke-SetupMain {
     }
     if (-not $report.cleanup.processesStopped -or -not $report.cleanup.scratchRemoved) { $report.success=$false; $report.status='failed'; if ('cleanup_failed' -notin $report.errors) { $report.errors+='cleanup_failed' } }
   }
-  # Installer output stays private. Add shared optional advice only after an
-  # actual installation and all verification/cleanup have succeeded.
-  if ($report.success -and $Action -eq 'Install' -and -not $Preview) {
-    try {
-      . (Join-Path $script:SetupRoot 'scripts/optional-capabilities.ps1')
-      $report.guidance += Get-OptionalCapabilityGuidance
-    } catch {
-      # Optional advice must not invalidate an otherwise verified installation.
-    }
-  }
   return $report
 }
 

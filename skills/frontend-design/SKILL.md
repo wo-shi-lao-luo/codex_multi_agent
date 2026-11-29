@@ -5,7 +5,7 @@ description: Design and assess web interfaces and user flows with clear hierarch
 
 # Frontend design
 
-Apply the shared [execution contract](../team-core/references/execution-contract.md) and [UI delivery contract](../team-core/references/ui-quality.md), including its conditional Designer triggers and page ownership. For relevant assigned design or UI work, follow [the Impeccable integration adapter](../team-core/references/impeccable-integration.md); use its [workflow guide](../team-core/references/impeccable-usage.md) to choose only the relevant provider workflow. This Skill supports concrete design proposals as well as interface implementation. During implementation, pair it with [frontend-engineering](../frontend-engineering/SKILL.md) and preserve its architecture, comment and test requirements; design-only consultation does not require production edits.
+Apply the shared [execution contract](../team-core/references/execution-contract.md) and [UI delivery contract](../team-core/references/ui-quality.md), including its Designer triggers and page ownership. The Kit's [design and evaluation method](../team-core/references/ui-design-and-evaluation.md) and [component and effect guide](../team-core/references/ui-component-reuse.md) support design with the tools available for the task. During implementation, pair this Skill with [frontend-engineering](../frontend-engineering/SKILL.md) and follow its architecture, comment and test requirements. Design consultation uses its assigned proposal or prototype scope.
 
 ## When to activate
 
@@ -24,7 +24,7 @@ mandatory document, and preserve the product's supported sizes and visual baseli
 
 Without an established system, describe a concise baseline for the brief: type hierarchy, spacing rhythm, content width/grid, density, neutral and accent colors, status colors, borders/radii and component states. Implement reusable tokens/components only when implementation is assigned. Prefer familiar, clear interaction patterns and a restrained, coherent appearance. Choose density for the task: an operations table is not a marketing hero. Do not impose gradients, giant headlines, identical cards or decorative animation on every brief.
 
-Prefer suitable existing libraries and assets. For third-party code/assets, apply [reuse and third-party guidance](../team-core/references/reuse-and-third-party.md); introducing a dependency, changing the design system or fetching paid/licensed assets still requires the relevant authority. Use available fonts/icons consistently with fallbacks; do not make basic readability depend on remote fonts. This baseline fits the existing work contract/project conventions; no mandatory lengthy proposal or per-page design document.
+For substantial new components and effects, check for reusable project patterns and compare relevant available open-source examples when they can inform the choice. Existing components and platform behavior can supply sufficient evidence. Use [component and effect selection](../team-core/references/ui-component-reuse.md) to choose an implementation and preserve the project's visual identity, access and licensing requirements. Use available fonts and icons consistently with fallbacks. Put the decision in the existing brief.
 
 ## Implement the complete page
 
@@ -38,6 +38,8 @@ Prefer suitable existing libraries and assets. For third-party code/assets, appl
 For an assigned design-only proposal, make the brief concrete enough for an engineer to implement; use a separate prototype only when it adds useful clarity and is within assigned file ownership. For implementation, start a new UI with one representative page/core flow, inspect it, then reuse its baseline. The frontend engineer owns the integrated production experience while keeping implementation modular and respecting file ownership. Routine polish in scope is part of delivery, not an optional future stage; request scope adjustment for shared files when needed.
 
 ## Inspect and refine
+
+Start with the [rendered-page scan](../team-core/references/ui-design-and-evaluation.md#scan-the-rendered-page-before-interacting), then follow a representative task through the actual interface. Tie clarity, layout and interaction findings to specific content, states and effects.
 
 Follow the UI delivery contract's rendered-page checks for implementation. The engineer remains responsible for required rendered verification. When assigned, Designer may provide a bounded visual check against the selected design at handoff; this is a design comparison, not another functional test or user-acceptance gate. Inspect the assembled page and core interactions at declared viewports with realistic content and relevant states. Fix specific problems and re-inspect; passing component tests or taking an unexamined screenshot is insufficient. Keep functional evidence and visual status separate. If browser inspection is unavailable, report `not verified` without blocking unrelated safe implementation or claiming visual readiness.
 

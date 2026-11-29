@@ -4,9 +4,9 @@ Generic peer-to-peer authority and escalation follow the [bounded peer communica
 
 ## Purpose and authority
 
-Use `team-researcher` on demand when a task needs bounded evidence from the web or another explicitly available read-only external source. The role uses GPT-6 Luna / medium in its source profile; this configuration does not prove the current host loaded that role or provides search access. The Lead decides whether research is useful, defines the shared task question and acceptance, sets one total research budget across all requesters, selects authorized peers, and owns integration and final decisions.
+Use bounded external research only when it is useful and an authorized search/read capability is available. The Lead may perform it directly or assign the existing `team-researcher` or another named role when delegation adds value; spawning or delegating is optional. The Researcher role uses GPT-6 Luna / medium in its source profile; this configuration does not prove the current host loaded that role or provides search access. The Lead decides whether research is useful, defines the shared task question and acceptance, sets one total research budget across all requesters, selects authorized peers, and owns integration and final decisions.
 
-Research supplements local evidence. It does not grant implementation, installation, paid-service, account, posting, purchase, data disclosure or other external-action authority. Do not broaden a diagnostic or repair allocation: follow the [repair and diagnosis loop guard](repair-loop-guard.md).
+Research supplements local evidence. It does not grant implementation, installation, paid-service, account, posting, purchase, data disclosure or other external-action authority. For diagnosis, research consumes a purposeful diagnostic round as well as the shared research budget; it does not create a separate allowance. Fresh local or external evidence may support a bounded continuation at a review checkpoint only under the [repair and diagnosis loop guard](repair-loop-guard.md), which preserves user hard caps, stop gates, finite checkpoints and separate repair authorization.
 
 ## Research contract
 

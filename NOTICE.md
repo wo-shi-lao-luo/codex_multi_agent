@@ -4,6 +4,6 @@ This project is independently maintained for Codex. Its workflow structure was i
 
 No ECC runtime files are required or loaded by this project. Future direct imports of MIT-licensed source material must retain the applicable copyright and license notice.
 
-## Impeccable adapted guidance
+## Historical Impeccable attribution
 
-`skills/team-core/references/impeccable-usage.md` adapts selected web guidance from the Impeccable Skill at revision `6af45ac9a5eb8792f033d3242f52e99812fd91fa`. The file is modified for this Kit's routing, authorization, ownership and evidence contracts. Copyright 2025 Paul Bakaus. The applicable Apache-2.0 license and attribution are distributed beside the guide in `skills/team-core/references/licenses/`. The upstream Skill, runtime, native references, and the upstream NOTICE content specific to those native references are not included.
+Earlier versions distributed an adapted Impeccable guide from revision `6af45ac9a5eb8792f033d3242f52e99812fd91fa`. Copyright 2025 Paul Bakaus. The corresponding releases contain their Apache-2.0 license and attribution.

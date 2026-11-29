@@ -16,6 +16,21 @@ Context → Discover → Contract → Execute → Verify → Handoff
 
 For a small, clear task, the Lead may combine Context, Discover, and Contract in one short pass. It must still establish the intended outcome, relevant repository facts, acceptance checks, and verification approach before claiming completion.
 
+## Required outcomes and choice of method
+
+Meet the applicable outcome, evidence, and approval requirements. Within the current
+authorization, agents may choose a suitable method, investigate relevant new risks, and
+add checks beyond the listed cases. Examples, default tools, templates and suggested
+sequences guide execution. An alternative must establish the same relevant behavior,
+boundary, evidence freshness and independence where those are required. Record the
+choice and its evidence in the existing task record when the difference matters.
+
+Respect explicit user and project limits, access and write ownership, data protection,
+independent checks and human acceptance. A genuinely required method or tool must come
+from one of those constraints or an evidence need that the alternative cannot meet.
+When evidence or authorization is missing, keep the dependent action or claim pending
+and continue safe, authorized work that does not depend on it.
+
 ## Risk-proportional light path
 
 Choose the execution mode after a brief, bounded source or contract lookup when needed to understand the likely boundary; an unread file alone is not material uncertainty. Use the light path when the desired outcome is clear, the affected boundary is understood, changes are reversible, and available evidence supports low impact. This includes bounded low-risk application changes such as a small feature, simple wiring, or configuration relocation, as well as factual documentation, confirmed release metadata, and isolated ordinary fixes. Assess the actual behavior, dependencies, reversibility, and evidence rather than file count, module count, directory, or keywords. A light task may be completed by the Lead or one fitting named specialist; it does not require a separate Tester or Reviewer by default. An explicit user request for independent review or multiple roles, existing project obligations, and required gates still apply; invoking `$team` or `$team-dev` alone is not such a request.
@@ -88,7 +103,7 @@ For every documentation path in the Work contract, state its content purpose/sou
 
 When a task includes persistent diagnosis or repair, declare its mode, issue identity, existing history, allowed budget, and stop condition in the Work contract before another attempt. Apply the [repair and diagnosis loop guard](repair-loop-guard.md) across roles and handoffs; do not start another retry until its retrospective or pause gate is satisfied.
 
-For new applications, multi-stage work or material boundary changes, apply the [Project Blueprint contract](project-blueprint.md) before the stage contract. Discover existing code before adopting a baseline. Existing-code structural refactoring requires explicit user approval; declining it preserves the baseline with recorded constraints. Map each stage to modules and file responsibilities, and review that mapping against the final diff.
+For new applications, multi-stage work or material boundary changes, apply the [Project Blueprint contract](project-blueprint.md) before the stage contract. Discover existing code before adopting a baseline. Behavior-preserving local restructuring needed for the approved outcome fits the existing scope when it preserves ownership, contracts and material boundaries. Obtain explicit approval for restructuring that materially changes those boundaries or expands the assigned scope. Map each stage to modules and file responsibilities, and review that mapping against the final diff.
 
 For a material architecture, contract, workflow/state, configuration/eligibility, persisted-data/job, or compatibility migration, also use the conditional [architecture and contract migration guide](architecture-migration.md). Record its applicability and trace-map location in the Work/Verification record; an unchanged internal/model-only swap does not require an exhaustive migration pass.
 

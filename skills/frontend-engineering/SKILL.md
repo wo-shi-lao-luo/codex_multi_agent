@@ -26,7 +26,7 @@ Do not use to introduce a state library, UI library, analytics, client-side secr
 
 For visible UI changes, read the [UI delivery contract](../team-core/references/ui-quality.md) and [frontend-design](../frontend-design/SKILL.md) in full. Own the coherent assigned page/flow as well as its modular code. Preserve the UI brief, existing visual baseline and whole-product context. Normal spacing, typography, states and responsive polish within scope are part of implementation; request a bounded scope adjustment if shared styles are excluded.
 
-For a new application, multi-stage effort, or material boundary change, read the [Project Blueprint contract](../team-core/references/project-blueprint.md) in full to place features in declared modules; if not applicable, record that briefly. Classify entrypoints by framework responsibility: startup, app/router/provider roots primarily compose modules. Keep feature UI, state and requests in their owning boundary unless a documented retained-baseline exception applies. Do not refactor existing code without explicit user approval; record and respect a declined refactor.
+For a new application, multi-stage effort, or material boundary change, read the [Project Blueprint contract](../team-core/references/project-blueprint.md) in full to place features in declared modules; if not applicable, record that briefly. Classify entrypoints by framework responsibility: startup, app/router/provider roots primarily compose modules. Keep feature UI, state and requests in their owning boundary unless a documented retained-baseline exception applies. Behavior-preserving local cleanup within assigned paths (such as private helper extraction or duplicate removal) is within task authorization when accepted behavior, interfaces, ownership and checks remain intact. Obtain explicit approval for material restructuring across module boundaries, public/shared contracts or ownership, or destructive removal/migration; record and respect a declined decision.
 
 Before implementation, define:
 
@@ -39,7 +39,7 @@ Accessibility and responsive expectations
 Verification path and representative device or interaction coverage
 ```
 
-Prefer simple composition and existing project patterns. Keep API contracts explicit; a client workaround is not a substitute for an unresolved backend contract.
+Prefer simple composition and existing project patterns. For complex widget behavior or coordinated effects, compare compatible mature solutions using [component and effect selection](../team-core/references/ui-component-reuse.md). Confirm their integration against the real page, including keyboard behavior, supported widths and reduced motion where relevant. Keep API contracts explicit and resolve backend contract gaps at their owning boundary.
 
 ## Execute and verify
 

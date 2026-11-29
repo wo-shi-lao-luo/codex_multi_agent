@@ -68,6 +68,32 @@ benefit, cost and retained constraints; do not manufacture variants or a numeric
 beauty score. Implement and inspect a representative complete chain before
 propagating its visual baseline to other pages.
 
+### Decide how the rendered page should read
+
+Start with real content and the first useful action at the normal entry. Place
+the title, current object and state so that a person can answer “where am I,
+what am I looking at, and what can I do here?” Use proximity, alignment and
+consistent treatment to show which elements belong together. Give labels,
+controls and contents clear reading groups. Apply a shared type, spacing and
+color hierarchy. Density follows the work: compare rows in a data table, read
+long prose in a comfortable measure, and keep primary actions reachable.
+
+Choose a representative narrow and wide layout around the content. Decide
+which regions wrap, collapse, stack or scroll and which actions remain visible.
+Use pictures, icons or motion when they help users recognize an object, find an
+action or follow a state change. Express durable meanings in text or semantics
+as well. Plan reduced-motion and focus behavior as part of the interaction.
+
+For a substantial new pattern, compare current project components and available
+platform features with relevant maintained design systems or open-source
+implementations when that comparison can inform the choice. Record what guided
+the choice and why it fits the current stack. Local evidence can establish the
+fit when external references are unavailable. Flag consequential gaps that
+remain open.
+Use [component and effect selection](ui-component-reuse.md) to choose between
+reusing a local component, adapting external source, adding a dependency and
+using platform features. A routine edit can follow the established baseline.
+
 ## Inspect by doing the work
 
 ### Prepare a trustworthy observation
@@ -82,6 +108,31 @@ Wait for the relevant application state to be ready, not an arbitrary delay or
 an unrelated global “ready” label. A transitional empty frame must not become a
 settled empty-state verdict. Persistent streams may never reach network idle;
 observe the actual project, object, loading state or result needed for the case.
+
+### Scan the rendered page before interacting
+
+At the normal entry, inspect the actual rendered screen before following the
+implementation instructions. Use typical content at the current viewport, then
+use the affected supported narrow/zoomed view when layout is relevant. Record
+the first observable issue or friction. The table supplies cues for further
+observation, including cases that may be correct.
+
+| Look for | Confirm the consequence |
+| --- | --- |
+| Unclear next action, weak section hierarchy or controls competing for attention | Locate the intended action from the task goal and visible labels. Compare adjacent contexts. An administrative view may legitimately expose several actions. |
+| Clipped text/actions, overlapping panels, scrolling that covers content, crowded controls | Resize, zoom or apply realistic long content. Try the covered control and inspect its bounds or hit target. Intentional scrolling inside a grid can coexist with a readable, reachable surrounding page. |
+| Labels visually detached from fields, irregular alignment, inconsistent status or styles | Identify which control/data the visual grouping implies and compare it with the actual relationship and project baseline. Check that status and validation convey meaning beyond color. |
+| Hard-to-read labels, hidden focus, or an overlay that traps or loses the user | Check the actual contrast conditions and navigate by keyboard. Inspect entry, escape and focus restoration where the widget supports them. Distinguish an unneeded disabled action from a required action that cannot be used. |
+| A stuck spinner, a misleading success or an error without a recovery step | Observe the task through success, failure or delayed response. Check what persisted, which object changed and whether input can be recovered. |
+
+An evident defect can be reported immediately with its location and observable
+impact. Use a second observation when the apparent cause or task impact is
+unclear. Record the build, route, viewport/zoom, state and trigger, observed
+evidence, expected behavior, user impact and disposition in the existing
+verification record. For example, a checkout button visibly covered by a sticky
+footer at a supported width and unreachable by pointer is a defect. A dense
+table with its own scroll region and reachable controls can be valid. A change
+in color palette without evidence against the brief is a design suggestion.
 
 ### Select a small set of meaningful variations
 
@@ -165,12 +216,11 @@ task. For example:
   independently applicable accessibility criteria. An emulated viewport does not
   prove physical touch behavior or assistive-technology compatibility.
 
-Automated accessibility findings and design-provider diagnostics are candidates
-to verify in context. Follow the provider's actual workflow and authorization
-requirements when invoking a named command; reading some principles does not
-mean a complete critique, audit, detector run or independent assessment occurred.
-Do not import an aggregate provider score or simplified threshold as the
-project's acceptance oracle.
+Automated accessibility findings are candidates to verify in context. Use a
+suitable available browser, keyboard navigation, accessibility tree, computed
+styles and automated scans for the evidence they can establish. Record automated
+coverage and actual manual observations separately. Apply the project's specific
+accessibility contract to conformance findings.
 
 ## Classify and act without overclaiming
 
@@ -232,9 +282,10 @@ a separate evaluation platform merely to follow this guide.
 
 ## Primary evidence and applicability
 
-Sources below were checked on 2026-11-18. They support selected methods and limits,
-not a claim that this Kit has improved model output. Reading this whole list is
-not required for every UI task; recheck the source relevant to a changed premise.
+Sources below support selected methods and limits. Entries through UXBench were
+checked for the earlier version on 2026-11-18. The additional design and testing
+sources were checked on 2026-11-30. Recheck the relevant source when the premise
+or version changes.
 
 | Source | Applicable use and limitation |
 | --- | --- |
@@ -247,6 +298,10 @@ not required for every UI task; recheck the source relevant to a changed premise
 | [Duan et al., UICrit, UIST 2024](https://people.eecs.berkeley.edu/~bjoern/papers/duan-uicrit-uist2024.pdf) | Expert-annotated mobile screenshots support grounded critique research. The paper's limitations exclude whole-app flows; participants did not implement critiques, so practical design improvement was not demonstrated by that evaluation. |
 | [Lubos et al., FSE 2026 author version](https://arxiv.org/html/2604.25420v1) | Task descriptions and recordings inform suggested improvements. Software-engineering participants assessed selected recommendations; perceived plausibility/helpfulness in two applications is not measured post-repair task success. |
 | [Mao et al., UXBench, 2026 preprint](https://arxiv.org/html/2606.13192v1) | Screenshot question-answer tasks study specific UX reasoning with curated labels. Mobile, constrained-choice benchmark accuracy does not certify open-ended diagnosis or an interactive desktop journey. |
+| [Wagemans et al., perceptual grouping, 2012](https://pmc.ncbi.nlm.nih.gov/articles/PMC3482144/), [NN/G visual hierarchy](https://www.nngroup.com/articles/visual-hierarchy-ux-definition/), and [IBM Carbon typography](https://www.carbondesignsystem.com/building-blocks/foundations/typography/overview) | Grouping research informs visual organization. NN/G connects scale, grouping and contrast to attention. Carbon offers a working example of type hierarchy in a product system. Apply them to the actual task, language and baseline. |
+| [GOV.UK moderated usability testing](https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing) and [error summary pattern](https://design-system.service.gov.uk/components/error-summary/) | Derive realistic goal-based tasks and inspect discoverability without giving away the route. The error-summary pattern demonstrates focus and actionable errors for relevant forms. |
+| [WAI-ARIA APG modal dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) and [Playwright accessibility testing](https://playwright.dev/docs/accessibility-testing) | Verify widget semantics, focus entry and restoration, and keyboard progression. Automated scans detect a subset of accessibility defects. |
+| [MDN reduced motion](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion) | Establish how the browser exposes the preference for motion treatment and testing. Verify the project's actual behavior. |
 
 The operational synthesis above is this Kit's method. Preserve the distinction
 between normative requirements, published study findings, local observations and

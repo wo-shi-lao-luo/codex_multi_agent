@@ -94,8 +94,8 @@ function Test-CoverageCategoryDecisions {
       continue
     }
     $category = $cells[0]
-    if ($script:CoverageCategories -notcontains $category) {
-      $Errors.Add("Coverage-category decision has an unsupported category '$category'.")
+    if ([string]::IsNullOrWhiteSpace($category)) {
+      $Errors.Add('Coverage-category decision requires a category name.')
       continue
     }
     if ($seen.ContainsKey($category)) { $Errors.Add("Coverage category '$category' appears more than once.") }
@@ -247,6 +247,8 @@ $alignment
 | | | | | |
 
 ## Coverage-category decisions
+Keep the built-in rows. Add a uniquely named row when a task-specific risk needs its own coverage decision.
+
 | Category | Decision | Reason |
 | --- | --- | --- |
 | unit | required / conditional / not applicable | |

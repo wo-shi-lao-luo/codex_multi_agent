@@ -63,18 +63,29 @@ repository/branch, destination repository, remote and exact target branch. Do no
 assume the default branch or infer a fork's destination from its name. A
 readiness-only request authorizes assessment only.
 
-Before synchronization, inspect the worktree/index and active Git operation. If
-there are uncommitted changes or an in-progress merge, rebase, cherry-pick or
-revert, stop the dependent action and ask how to proceed; do not stash, commit,
-discard or override the operation implicitly. Check the project's branch policy
-and whether the source is shared or protected. If policy disallows rebasing or
-the branch ownership makes rewriting unsafe, pause for the required decision.
+Establish exact source and target commit OIDs from current remote evidence.
+Fetch the confirmed refs when local objects are needed to inspect their
+contribution. An authorized hosted comparison may supply the same evidence when
+it identifies both exact commits and the required diff and intermediate history.
+Pause dependent delivery if the necessary current source, target, or comparison
+cannot be verified.
 
-Fetch the exact PR target from the confirmed remote and pin the fetched commit
-OID with its as-of observation. If fetching fails or the target cannot be
-resolved, report the failure; the stale local target is not a substitute. Before
-rebasing, create and verify a durable local recovery ref for the original source
-commit. Do not overwrite an existing recovery ref.
+Choose a path based on branch policy, conflicts, required checks and authorization.
+When the user's intended source is already published, the Lead may create or
+update a PR using the verified remote head and target. Confirm that the remote
+head includes all requested changes. Report unrelated local edits as outside
+the selected source and preserve them. Opening the PR requires an inspected
+contribution and declared merge-readiness gaps. Merge requires fresh source and
+target evidence, current mergeability and all applicable repository and user
+checks. A divergent target or unrelated local edits alone do not require a
+rebase.
+
+If synchronization is needed, prefer an authorized history-preserving route
+when it meets branch policy. Before changing the local source history or
+worktree, inspect the worktree/index and active Git operation. Pause dependent
+changes when uncommitted work or an unfinished Git operation would be affected.
+Preserve existing edits and operations. Before any rebase, create and verify a
+durable local recovery ref for the original source commit.
 
 Rebasing an already-pushed source rewrites its history and requires separate
 user authorization; without it, stop and ask before rebasing. Confirm and fetch
@@ -87,8 +98,8 @@ divergence, then ask for a specific integration decision. Do not use a newer
 captured OID as a lease expectation to overwrite source commits missing from the
 local branch.
 
-Rebase the source branch onto the pinned target OID, then inspect the resulting
-source contribution and complete outgoing history.
+If rebasing is the selected authorized path, use the pinned target OID. Reinspect
+the resulting source contribution and complete outgoing history.
 
 Resolve a conflict automatically only when the correct result follows clearly
 from approved behavior and the conflict is a bounded mechanical application.
@@ -98,15 +109,13 @@ and the specific decision needed. Do not select ours/theirs in bulk, discard
 conflicting work, or abort/reset the operation implicitly. Keep the recovery ref
 until the authorized PR operation is complete and the result is confirmed.
 
-After rebasing, re-evaluate the final diff and outgoing history. Invalidate review
-or test evidence whose inputs changed; run the checks affected by the rebase and
-any mandatory current gates, without rerunning unrelated suites by default. Fetch
-the exact target once more before delivery and record that observation. If this
-fetch fails, pause and report. If the target has advanced, one catch-up rebase
-and reassessment may be made under the same authority, followed by one final
-target fetch and observation. If that fetch fails or the target has advanced
-again, pause and report without another rebase. The final observation is
-point-in-time evidence, not a lock; do not claim the target cannot move afterward.
+When source or target changes, re-evaluate the affected contribution and
+outgoing history. Invalidate evidence whose inputs changed, and run the affected
+checks and mandatory current gates. Recheck both exact refs before the requested
+delivery action. If the target advanced during synchronization, make at most one
+bounded catch-up and reassessment under the same scope and authorization.
+If required evidence cannot be refreshed or the refs keep changing, pause that
+delivery action. The final observation is point-in-time evidence.
 
 For an authorized history rewrite of an existing remote source ref, capture the
 expected OID from the pre-rebase exact source-ref fetch and verify that ref has
@@ -117,9 +126,10 @@ branch, or treat target fetch/rebase authority as permission to rewrite the
 remote source. If the source remote/ref is unknown or has moved, stop and
 reassess with the user. For a never-pushed source, use an ordinary authorized
 first push; no history-rewrite permission or overwrite lease is needed.
-Push successfully before creating or updating the PR. Record the exact target OID,
-as-of observation, source and recovery refs, rebase/conflict outcome, changed
-checks, and any remote lease decision in the task handoff.
+Confirm the reviewed head is published before creating or updating the PR. When
+publication is needed, verify it after the authorized push. Record the exact
+source and target OIDs, freshness, selected route, observed mergeability and
+checks. Record recovery and lease details when a history rewrite was involved.
 
 ## Shared delivery assessment
 

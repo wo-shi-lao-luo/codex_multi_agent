@@ -124,12 +124,6 @@ try {
     $deployment.teamGuidance = & $guidanceScript -CodexHome $CodexHome -AgentsHome $AgentsHome -Confirm:$false
   }
   $deployment | ConvertTo-Json -Depth 15
-  try {
-    . (Join-Path $PSScriptRoot 'optional-capabilities.ps1')
-    Write-Information (Get-OptionalCapabilityGuidance) -InformationAction Continue
-  } catch {
-    # Optional advice cannot turn a verified committed installation into failure.
-  }
 } catch {
   @{action='failed'; installationComplete=$false; filesCommitted=$committed; dependency=$dependency;
     reason=$_.Exception.Message} | ConvertTo-Json -Depth 15
