@@ -4,7 +4,7 @@ The kit uses one PowerShell implementation for Windows, macOS, and Linux. Agent 
 
 ## Runtime and installation
 
-Install PowerShell 7 separately and make `pwsh` available to the shell that runs the kit. Installation, preview, Doctor and Verify use the local Kit payload. Test suites use local fixtures with no network fallback. Runtime acquisition, Git traffic and any later live provider test must follow the user's approved network route.
+Install PowerShell 7 separately and make `pwsh` available to the shell that runs the kit. Full installation on implemented Windows/macOS/Linux paths may provision its pinned, private Task Board Node runtime when no compatible local Node/SQLite pair is available; it verifies the official archive digest and leaves global `PATH` and npm unchanged. Only Windows x64 has been verified. `-WhatIf`, `Doctor`, and `Verify` never download or provision. The lower-level payload deployer remains offline. Test suites use local fixtures; the default suite requires a compatible Board runtime or an explicitly supplied archive, with no network fallback. Runtime acquisition, Git traffic and any later live provider test must follow the user's approved network route.
 
 The same commands work from PowerShell, macOS zsh, or Linux shells once `pwsh` is available:
 
@@ -17,7 +17,7 @@ pwsh -NoProfile -File ./scripts/update-user.ps1
 
 Installation defaults to the user's `.codex/agents` and `.agents/skills` directories. `-CodexHome` and `-AgentsHome` select alternative non-overlapping roots. Global Codex configuration is configured separately. Directory installation can operate without Git; deploying a local `-GitRef` requires Git. Verification and snapshot recovery remain independent of Git and of the source checkout. See [safe deployment](safe-deployment.md) for receipts, backups, restore, recovery, and pruning.
 
-The full developer suite additionally requires Git for deployment/policy fixtures, Node.js for local CLI fixtures. Those checks run offline; a real OpenSpec installation is not needed. The optional real adapter retains its pinned version and Node.js requirement in the [integration contract](../skills/team-core/references/openspec-integration.md).
+The full developer suite additionally requires Git for deployment/policy fixtures, Node.js for local CLI fixtures, and a compatible Board runtime or explicit archive for the Board launcher/install checks. Those checks run offline; a real OpenSpec installation is not needed. The optional real adapter retains its pinned version and Node.js requirement in the [integration contract](../skills/team-core/references/openspec-integration.md).
 
 ## Filesystem contract
 

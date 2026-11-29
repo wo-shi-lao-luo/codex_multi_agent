@@ -1,5 +1,7 @@
 # Role routing
 
+At the start of authorized execution, including work performed by the Lead alone, apply the [default Board activation checkpoint](task-coordination.md#default-activation-checkpoint). When using the queue, apply the [task coordination contract](task-coordination.md) for Lead-owned assignment, host-capacity/dispatch reconciliation, actual role and model evidence, and readonly-role proxy reporting. The queue does not create or resume host agents.
+
 The Lead classifies a request before delegating.
 
 Same-task peer exchanges are allowed only under the Lead's explicit handle-scoped grant and the [bounded peer communication contract](peer-communication.md). Role routing still owns task creation, role selection, issue ownership and escalation.
@@ -43,11 +45,13 @@ The Lead's brief start declaration records task type and risk, applicable standa
 
 Before every spawn or follow-up that assigns/resumes work, decide whether an additional executor is necessary. One bounded task, or several professional stages forming one serial workstream, defaults to direct Lead execution with the applicable Skills. If the only proposed child would carry the remaining implementation while the Lead waits, keep that work with the Lead unless a concrete independent gate or demonstrated context/cost benefit requires a separate identity. Domain role names below describe responsibilities; they do not themselves instantiate children.
 
-Multiple user tasks justify parallel delegation only when there are at least two independently ready workstreams with distinct outputs and nonoverlapping write paths/resources. The Lead must have meaningful independent work or integration to perform, and record the expected benefit and actual owners before dispatch. Dependencies, a shared mutable contract or unknown ownership require serial work or an explicit ownership split first. Do not split work merely to increase the number of agents.
+Multiple user tasks justify parallel delegation only when there are at least two independently ready workstreams with distinct outputs and nonoverlapping write paths/resources. The Lead must have meaningful independent work or integration to perform, and record the expected benefit and actual owners before dispatch. Dependencies, a shared mutable contract or unknown ownership require serial work or an explicit ownership split first. Do not split work merely to increase the number of agents or running Board cards.
 
 A required independent gate remains separate: independent review/evaluation can legitimately be the only active child after the writer finishes. State which gate it satisfies rather than calling that parallel implementation. A context-specialist exception also needs a concrete reason; do not infer it from file extension, skill name or task size.
 
-Reassess after handoffs and when a parallel branch ends. Remaining serial work returns to the Lead only through safe freeze and handoff of exact files, state and processes; never interrupt/reassign a live or uncertain writer merely because only one child remains. Reuse/close instances through the existing lifecycle, with unknown host capacity remaining unknown. Reconcile affected work and executor focus after a change.
+When a Board is enabled, apply [delegated work visibility](task-coordination.md#delegated-work-visibility) before dispatch, including sole independent checkers and reused instances. A final invocation roster does not replace the check task, actual executor binding and current parent waiting/execution state. Historical omissions remain disclosed observations, not fabricated past assignments.
+
+Reassess after handoffs and when a parallel branch ends. Remaining serial work returns to the Lead only through safe freeze and handoff of exact files, state and processes; never interrupt/reassign a live or uncertain writer merely because only one child remains. Reuse/close instances through the existing lifecycle, with unknown host capacity remaining unknown. Synchronize task states and executor focus under the [new-instruction checkpoint](task-coordination.md#new-instruction-synchronization-checkpoint).
 
 ## Named-role preflight and invocation
 

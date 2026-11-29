@@ -17,7 +17,7 @@ function Assert-LinkCondition {
   if (-not $Condition) { throw $Message }
 }
 
-# Copy current versionable working bytes, including the actual Kit inputs and attributes.
+# Copy current versionable working bytes, including the actual bound Node payload/source and attrs.
 # Git is read only at the source: no .git directory, clone, index or global configuration is copied.
 function Copy-VersionableValidationFixture {
   $listed = Invoke-TestProcess -FilePath 'git' -ArgumentList @(
@@ -33,8 +33,8 @@ function Copy-VersionableValidationFixture {
     [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($to)) | Out-Null
     Copy-Item -LiteralPath $from -Destination $to -Force
   }
-  foreach ($required in @('.gitattributes', 'VERSION',
-    'scripts/deploy-user.ps1', 'skills/team-task-docs/SKILL.md')) {
+  foreach ($required in @('.gitattributes', 'packages/task-board/package.json',
+    'scripts/build-task-board.mjs', 'skills/team-core/runtime/task-board/manifest.json')) {
     Assert-LinkCondition (Test-Path -LiteralPath (Join-Path $testRoot $required) -PathType Leaf) `
       "Complete current package fixture omitted $required"
   }

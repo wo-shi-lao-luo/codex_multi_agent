@@ -7,10 +7,12 @@ $temporaryParent = Get-TestTemporaryParent
 $fixture = Join-Path $temporaryParent ('codex-install-pin-' + [guid]::NewGuid().ToString('N'))
 try {
   $scripts = Join-Path $fixture 'trusted/scripts'
+  $helpers = Join-Path $fixture 'trusted/skills/team-core/scripts'
   $package = Join-Path $fixture 'package'
-  New-Item -ItemType Directory -Force $scripts,
+  New-Item -ItemType Directory -Force $scripts,$helpers,
     "$package/agents","$package/skills/team-fixture" | Out-Null
   Copy-Item "$repo/scripts/deploy-user.ps1" $scripts
+  Copy-Item "$repo/skills/team-core/scripts/board-runtime.ps1" $helpers
   Set-Content "$package/VERSION" '1.0.0'
   Set-Content "$package/agents/team-fixture.toml" 'name = "team-fixture"'
   Set-Content "$package/skills/team-fixture/SKILL.md" '# Fixture'
@@ -25,7 +27,7 @@ try {
     if ($modified -ceq $installer) { throw 'Missing installer handoff boundary.' }
     Set-Content "$scripts/install-user.ps1" $modified
     $reply = Invoke-TestPowerShell -Arguments @('-File',"$scripts/install-user.ps1",
-      '-SourceRoot',$package,'-CodexHome',"$fixture/codex",'-AgentsHome',"$fixture/agents-home")
+      '-SourceRoot',$package,'-CodexHome',"$fixture/codex",'-AgentsHome',"$fixture/agents-home",'-Offline')
     if ($reply.ExitCode -ne 1 -or $reply.Output -notmatch 'PACKAGE_CHANGED:') {
       throw "Installer accepted changed contract or failed for another reason: $($reply.Output) $($reply.Errors)"
     }

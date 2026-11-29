@@ -5,6 +5,10 @@ param()
 
 $root = Split-Path -Parent $PSScriptRoot
 $failures = New-Object System.Collections.Generic.List[string]
+# Reuse only this checkout's trusted consumer; runtime installation never requires Node.
+& (Join-Path $PSScriptRoot 'deploy-user.ps1') -Action ValidateTaskBoard -SourceRoot $root
+if ($LASTEXITCODE -ne 0) { throw 'Task-board package validation failed.' }
+
 foreach ($resource in @('scripts/deploy-user.ps1')) {
   if (-not (Test-Path -LiteralPath (Join-Path $root $resource) -PathType Leaf)) { $failures.Add("Missing deployment resource: $resource") }
 }

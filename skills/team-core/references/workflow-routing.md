@@ -20,7 +20,7 @@ Judge the intended outcome and conversation context, not the word "plan" alone. 
 
 Briefly state the selected path, reason and authorization boundary in the normal opening/progress update, and retain them in the existing Work/handoff when that workflow requires a record. Keep the declaration, actual contract reads and observed execution distinct; neither a declaration nor files on disk prove adherence or native matching. This is a Lead checkpoint, not a new runtime, hook, record schema, or guaranteed interception mechanism.
 
-Planning authorizes only its bounded planning deliverable, not production code, tests, configuration, installation or external changes. Planning alone does not require multiple agents. Apply the existing delegation-necessity rule: the Lead may own one serial planning workstream; required independent gates and justified specialist assignments retain their existing conditions.
+Planning authorizes only its bounded planning deliverable, not production code, tests, configuration, installation or external changes. Planning alone does not initialize a Board or require multiple agents. Apply the existing delegation-necessity rule: the Lead may own one serial planning workstream; required independent gates and justified specialist assignments retain their existing conditions. Reassess Board activation when authorized execution actually starts.
 
 ## Select the existing path
 

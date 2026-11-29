@@ -17,9 +17,10 @@ function Assert-Condition {
 }
 function Invoke-Validation {
   # Run the public CLI in a separate process, returning its real exit status.
-  param([string]$Project, [string]$ReleaseBaseRef)
+  param([string]$Project, [string]$ReleaseBaseRef, [string]$BetaPrHead)
   $arguments = @('-NoProfile', '-File', $validator, '-ProjectRoot', $Project)
   if ($ReleaseBaseRef) { $arguments += @('-ReleaseBaseRef', $ReleaseBaseRef) }
+  if ($BetaPrHead) { $arguments += @('-BetaPromotionPrHead', $BetaPrHead) }
   $output = & $shell @arguments 2>&1
   return [pscustomobject]@{ Passed = ($LASTEXITCODE -eq 0); Output = ($output -join "`n") }
 }
@@ -126,6 +127,45 @@ try {
   Assert-Condition ($LASTEXITCODE -eq 0) 'Cannot commit the Beta version fixture.'
   $sameBeta = Invoke-Validation $testRoot 'Beta'
   Assert-Condition (-not $sameBeta.Passed -and $sameBeta.Output -match 'target branch VERSION 0\.10\.0') 'The candidate should be rejected for Beta using its own version.'
+  # Promotion pins the tested payload and the reviewed master base, even before the Beta PR merges.
+  $recordPath = Join-Path $testRoot '.github/release-promotion.json'
+  $payload = Join-Path $testRoot 'promotion-payload.ps1'
+  New-Item -ItemType Directory -Path (Split-Path -Parent $recordPath) | Out-Null
+  Set-Content -LiteralPath $payload -Value '# Reviewed Beta payload'
+  & git -C $testRoot add -- .
+  Assert-Condition ($LASTEXITCODE -eq 0) 'Cannot stage the Beta promotion source.'
+  & git -C $testRoot -c "core.hooksPath=$hooksPath" -c user.name=Fixture -c user.email=fixture@example.test -c commit.gpgsign=false commit -q -m 'Reviewed Beta payload'
+  Assert-Condition ($LASTEXITCODE -eq 0) 'Cannot commit the Beta promotion source.'
+  $betaSource = & git -C $testRoot rev-parse HEAD
+  @{ betaCommit = $betaSource; masterBase = $masterBase; betaPr = 1 } |
+    ConvertTo-Json | Set-Content -LiteralPath $recordPath
+  & git -C $testRoot add -- '.github/release-promotion.json'
+  Assert-Condition ($LASTEXITCODE -eq 0) 'Cannot stage the promotion record.'
+  $unverified = Invoke-Validation $testRoot $masterBase
+  Assert-Condition (-not $unverified.Passed -and $unverified.Output -match 'verified Beta pull request head') 'An unverified Beta source passed.'
+  $promoted = Invoke-Validation $testRoot $masterBase $betaSource
+  Assert-Condition $promoted.Passed "Verified in-flight Beta source was rejected: $($promoted.Output)"
+  & git -C $testRoot update-ref refs/remotes/origin/Beta $betaSource
+  Assert-Condition ($LASTEXITCODE -eq 0) 'Cannot set the published Beta fixture.'
+  $published = Invoke-Validation $testRoot $masterBase
+  Assert-Condition $published.Passed "Published Beta source was rejected: $($published.Output)"
+  Add-Content -LiteralPath $payload -Value '# An unreviewed payload change'
+  $drift = Invoke-Validation $testRoot $masterBase
+  Assert-Condition (-not $drift.Passed -and $drift.Output -match 'differs from the pinned Beta source') 'Unverified payload drift passed.'
+  & git -C $testRoot restore -- promotion-payload.ps1
+  Assert-Condition ($LASTEXITCODE -eq 0) 'Cannot restore the Beta payload fixture.'
+  $baseTree = & git -C $testRoot rev-parse "${masterBase}^{tree}"
+  $movedMaster = & git -C $testRoot -c user.name=Fixture -c user.email=fixture@example.test -c commit.gpgsign=false commit-tree $baseTree -p $masterBase -m 'Master advanced'
+  Assert-Condition ($LASTEXITCODE -eq 0) 'Cannot make an advanced master fixture.'
+  $stale = Invoke-Validation $testRoot $movedMaster
+  Assert-Condition (-not $stale.Passed -and $stale.Output -match 'master base moved') 'A stale master base passed.'
+  $oldRecord = Get-Content -LiteralPath $recordPath -Raw | ConvertFrom-Json
+  $oldRecord.betaCommit = $masterBase
+  $oldRecord | ConvertTo-Json | Set-Content -LiteralPath $recordPath
+  $mismatch = Invoke-Validation $testRoot $masterBase
+  Assert-Condition (-not $mismatch.Passed -and $mismatch.Output -match 'candidate VERSION') 'A mismatched Beta version passed.'
+  & git -C $testRoot rm -q -f -- '.github/release-promotion.json'
+  Assert-Condition ($LASTEXITCODE -eq 0) 'Cannot remove the promotion fixture.'
   $missingBase = Invoke-Validation $testRoot 'missing-release-fixture'
   Assert-Condition (-not $missingBase.Passed -and $missingBase.Output -match 'Cannot resolve the target release commit') 'Missing release base did not fail closed.'
   Set-Content -LiteralPath $stamp -Value '0.9.3'

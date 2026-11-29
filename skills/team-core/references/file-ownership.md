@@ -12,6 +12,8 @@ For a small task, the executor checks the relevant file before editing and self-
 
 ## Writer assignment and transfer
 
+For optional queue-based parallel assignments, also follow the [task coordination contract](task-coordination.md): independent packages need disjoint paths/resources and explicit integration ownership; shared contracts and each concrete path retain one writer. The queue does not replace exact-path freeze and transfer checks below.
+
 1. The Lead declares ownership before parallel writers start.
 2. A shared API contract, schema, migration, generated client, or lockfile has one named owner.
 3. Frontend and backend writers do not edit the same contract in parallel.

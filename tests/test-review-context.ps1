@@ -50,7 +50,7 @@ foreach ($section in @('## Shared evidence procedure', '## Disposition and human
   Assert-Contains 'skills/team-core/references/code-review-method.md' $section 'Method must cover the approved review surfaces'
 }
 foreach ($invariant in @('must-fix', 'human-decision', 'optional', 'unproven',
-  'authoritative Work/Review record', 'Confirm current source still matches reviewed content', 'base/head', 'hidden tests', 'false positives', 'token')) {
+  'requiredChecks', 'checkResults', 'base/head', 'hidden tests', 'false positives', 'token')) {
   Assert-Contains 'skills/team-core/references/code-review-method.md' $invariant 'Review method must preserve evidence and evaluation boundaries'
 }
 Assert-Contains 'skills/team-core/references/execution-templates.md' 'Disposition and human decision' 'Handoff must retain actionable decisions'

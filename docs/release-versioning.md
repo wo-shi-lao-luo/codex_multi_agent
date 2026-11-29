@@ -28,11 +28,20 @@ Choose verification from the changed inputs and applicable due gate. For metadat
 
 ## Before merging to a release branch
 
-This repository maintains separate release versions on `master` and `Beta`. Development branches may use temporary version numbers and keep pending notes under `Unreleased`. The release-branch check applies when a pull request targets either maintained branch.
+Development branches may keep pending notes under `Unreleased`. Pull requests to either release branch must set `VERSION` above the target's current version, prepare both changelogs, and synchronize the README release labels and packaged version stamp. Always verify against the current target commit.
 
-Prepare the release metadata in the same pull request. Choose a `VERSION` higher than that target branch's current version, promote the pending notes in both changelogs, and synchronize both README release labels and the packaged version stamp. When transferring work between `master` and `Beta`, use the destination's release sequence.
+## Promote Beta to master
 
-Before reporting a pull request ready to merge, check the candidate against the current target commit. Repeat the check if the target moves. GitHub's Release branch version workflow runs the same check against the pull request's base commit. Run the command for the actual target:
+1. Review the changes on `master` since the previous synchronization. Bring each applicable hotfix into Beta and verify it there before selecting a candidate. A squash or equivalent fix is acceptable when the affected behavior is verified. Record the reviewed master commit and the exact tested Beta commit.
+2. Preview tags use `vX.Y.Z-beta.N`, such as `v2.1.1-beta.1`. The root `VERSION` remains numeric for installation and package generation. A stable release uses the same numeric version as the pinned candidate and reserves the plain `vX.Y.Z` tag. Creating tags and publishing releases require separate release authorization.
+3. Prepare a PR to `master` with the tested Beta tree, the stable README and changelogs, and `.github/release-promotion.json`. Record `betaCommit` and `masterBase` as full commit IDs. Include `betaPr` when using a same-repository PR to Beta whose head is not yet reachable from Beta. The check resolves this source from GitHub and confirms the exact head, including when the Beta PR is squash-merged. Either PR can be reviewed independently.
+4. The release check verifies the target version, the reviewed master base, the Beta commit and version, and the promoted tree. Only the paired README and CHANGELOG files and the promotion record may differ from the tested Beta tree. It also checks the current target tip when CI starts. If master moves afterward, refresh the reviewed base, candidate, and affected evidence before merging. Keep the record for traceability on later stable hotfixes.
+
+## Publish a stable hotfix
+
+Start from the current `master` and increment its patch version according to the existing version rules. Bring the fix back to Beta when applicable, without copying master release metadata. For example, a `1.2.1` emergency fix can be folded into an unmerged `2.1.1` Beta PR without changing its target version. Use a new preview sequence number if an earlier preview tag already exists. If either target has already published `2.1.1` or a later version, incorporate the applicable fix into Beta, choose a new version above both branches (for example `2.1.2`), and recheck affected behavior before promotion.
+
+Run the release check for the actual target. For a local check of an in-flight Beta source, independently verify its exact head in GitHub, fetch that ref, and pass the verified commit as `-BetaPromotionPrHead`.
 
 ```powershell
 pwsh -NoProfile -File scripts/validate-docs.ps1 -ProjectRoot . -ReleaseBaseRef origin/master

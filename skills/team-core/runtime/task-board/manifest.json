@@ -1,0 +1,613 @@
+{
+  "schemaVersion": 1,
+  "inputs": [
+    {
+      "path": ".gitattributes",
+      "sha256": "b3a254c9ae8e73b9955eb511ba44729621c4d822c5e307cbd300b19382650a96"
+    },
+    {
+      "path": "VERSION",
+      "sha256": "7b3ff271f1373cfb97e9e53349794e1450f3794e4c0788c54a2060c7596da821"
+    },
+    {
+      "path": "packages/task-board/package.json",
+      "sha256": "8ce1d0277a1a981cc4cb5f6f43e5e3e85373d6201aa1742a28b5b8996d633f0f"
+    },
+    {
+      "path": "packages/task-board/src/activation/next-task.mjs",
+      "sha256": "794716205c4cd760830225360a8be7d7c16ca180aec34918be5f3ce5ee66e023"
+    },
+    {
+      "path": "packages/task-board/src/activation/orchestrator.mjs",
+      "sha256": "a2c1f0d38a44b7ae9be55d35c045ca5f967f53ea0bddc2bf3d522d6e5ce89df2"
+    },
+    {
+      "path": "packages/task-board/src/activation/prepare.mjs",
+      "sha256": "ddb4702ad196f88a17e88d13ea3c9a123ed6bb20607ae7252ec8554ecb4d9a80"
+    },
+    {
+      "path": "packages/task-board/src/activation/request.mjs",
+      "sha256": "11578802599037d96ca8ff77158b5aa231be5494341738d746fbaad1141ec5dd"
+    },
+    {
+      "path": "packages/task-board/src/activation/service-recovery.mjs",
+      "sha256": "a1b6a6675d81d6f01e655af4c7cf5c5f9e59aca97be53193bdd3a9dd689dbe42"
+    },
+    {
+      "path": "packages/task-board/src/activation/service-runner.mjs",
+      "sha256": "3075efe5a8f016d008821e5c515cdcc00278c7bc4e0f4b48a28c2e51b39a14e1"
+    },
+    {
+      "path": "packages/task-board/src/activation/shared-registry.mjs",
+      "sha256": "f39996f57a4abea7fc4c1a425beb1ca6277038fc8bd79796174e8cbfc510f284"
+    },
+    {
+      "path": "packages/task-board/src/activation/shared-service-runner.mjs",
+      "sha256": "e1dace682bd4ec5cb0486e6095efe0fad8e0ffe7fb676ed1b941c15f56d0134c"
+    },
+    {
+      "path": "packages/task-board/src/activation/shared-service.mjs",
+      "sha256": "de789c3208680521fb62f00e4cf9a279b72b2c92eff1d630eeada6ad7899d6de"
+    },
+    {
+      "path": "packages/task-board/src/activation/transport.mjs",
+      "sha256": "71acb258b005352da92517b88655f3a7b8fefd5fd75593ca2fd99be4aa872cce"
+    },
+    {
+      "path": "packages/task-board/src/cli/activation.mjs",
+      "sha256": "1e392799823bbd94f62582ff49220894446334d659dc28e595447680ad2d1b48"
+    },
+    {
+      "path": "packages/task-board/src/cli/board-command.mjs",
+      "sha256": "f09ed107589d7dd6f73716387fc0a39b7de72110775d5b1ed11637a7b7c42f49"
+    },
+    {
+      "path": "packages/task-board/src/cli/cli.mjs",
+      "sha256": "ec8f260ff2d7c8ffc0a833d42fbb2fbc0256e179f2d1fbbec3e48ef10c6fb250"
+    },
+    {
+      "path": "packages/task-board/src/cli/dashboard-command.mjs",
+      "sha256": "6800aed8bb0cce7b59862c052c03b5ce2b8abf4c69fb8b4701bfa0738b46b9b3"
+    },
+    {
+      "path": "packages/task-board/src/cli/data-lifecycle.mjs",
+      "sha256": "d76cafcfeb23c618ff15eb04b542a53a6f51d3a2e384e78c3c7b678afd32d658"
+    },
+    {
+      "path": "packages/task-board/src/cli/help.mjs",
+      "sha256": "d6eb8281fd5910cf52a53ac8fe21632c077b42fb165ea351505fd0a2bae43ae5"
+    },
+    {
+      "path": "packages/task-board/src/cli/maintenance.mjs",
+      "sha256": "e4b2fe336aa6edcde3cb9a2f06c5eadbdf30e5d6bc2814db73679bdf97a2c1ec"
+    },
+    {
+      "path": "packages/task-board/src/coordination/acceptance.mjs",
+      "sha256": "6aeac651899b7e1560b41ad350d4ce389b84c61ca674e1bd1814250c80029e6d"
+    },
+    {
+      "path": "packages/task-board/src/coordination/artifact-protection.mjs",
+      "sha256": "f7f909f2753e1e458ede917ad24f293a9a7dd24ea20ae39c0e0485abfe79087f"
+    },
+    {
+      "path": "packages/task-board/src/coordination/dispatch.mjs",
+      "sha256": "979a46d058e29a6171038783acc3109ac50e6d4def6cbdc8bb32dc3ccad965ef"
+    },
+    {
+      "path": "packages/task-board/src/coordination/execution-evidence.mjs",
+      "sha256": "24677ab7c7531d587fbef407a2274eb4177c58f61e91a2a8e4a13f3263440c0c"
+    },
+    {
+      "path": "packages/task-board/src/coordination/human-step.mjs",
+      "sha256": "179933b00a968cb2975f24aa123251224069feea044a65b1866b4f8d1f017127"
+    },
+    {
+      "path": "packages/task-board/src/coordination/lifecycle.mjs",
+      "sha256": "a7f520ab5e5e1066c42d2b3507a568aab2714356e9e5c0faef2b5b2d3b9d95c8"
+    },
+    {
+      "path": "packages/task-board/src/coordination/projection.mjs",
+      "sha256": "db152b0711defbd86db08129efebe54f34d6c9acd1fd09f5428fd17eef31d62d"
+    },
+    {
+      "path": "packages/task-board/src/coordination/service.mjs",
+      "sha256": "8f8c525a0ddee559b6f55e3e3129be68cefb784e7533b8d45d7b97d8b7ed98c3"
+    },
+    {
+      "path": "packages/task-board/src/coordination/team-sync.mjs",
+      "sha256": "763a8ec76b056280c7be5ffc1b5aeea262418440d04ec9a707d99855a17554fa"
+    },
+    {
+      "path": "packages/task-board/src/domain/errors.mjs",
+      "sha256": "f17cf28983732770e4244ecbbfd7e531027390054c7e2d7d18f0a2daef4786ff"
+    },
+    {
+      "path": "packages/task-board/src/domain/execution.mjs",
+      "sha256": "bec0cdd202c6c99e9738bfa37699e00ae6b65a287a55a0a9667c30bed45e584d"
+    },
+    {
+      "path": "packages/task-board/src/domain/executor.mjs",
+      "sha256": "a75b2f1a185b199f415284e436f8bb733905fccabf82895287c6b31c703dd4fc"
+    },
+    {
+      "path": "packages/task-board/src/domain/graph.mjs",
+      "sha256": "e376ab04410822ff63f5cc8f76c63b50adcad3430c280cfa6008acdd0c212227"
+    },
+    {
+      "path": "packages/task-board/src/domain/identity.mjs",
+      "sha256": "2debbdfcabe1d50e85fa4dfa7a9d79cdbfb5ec9d5d5ae3d602ca7183a9cc9b86"
+    },
+    {
+      "path": "packages/task-board/src/domain/session.mjs",
+      "sha256": "bfd45d3571c2f6a7ee26b910086ddf1bbdb3a44277107b4b6221acd2bfc42cbd"
+    },
+    {
+      "path": "packages/task-board/src/domain/workspace-scope.mjs",
+      "sha256": "1dc116cf17bc52d916a8fe7b772a336048b796b239308cb24a7c081b1b27162f"
+    },
+    {
+      "path": "packages/task-board/src/maintenance/protection.mjs",
+      "sha256": "4e2ee6e53626ad8d80ed61e19e2cc6bf8b1f8b9e5c970a17da7c38cbba456a59"
+    },
+    {
+      "path": "packages/task-board/src/questions/service.mjs",
+      "sha256": "2d57d17ed4775e9ed394f3818428d8cc9484c01b392c64d35de8f9d6c9c0aa4b"
+    },
+    {
+      "path": "packages/task-board/src/runtime/preflight.mjs",
+      "sha256": "e74d9da4daabad2fb2a2a55d51446326a0ee63ac0ea45c4c7ddd479a9697e7e6"
+    },
+    {
+      "path": "packages/task-board/src/server/control.mjs",
+      "sha256": "1f62f4e2077a5586b36a98394ab20080e6666aab9108d86a07d2403e9b5d397c"
+    },
+    {
+      "path": "packages/task-board/src/server/dashboard-card-projection.mjs",
+      "sha256": "1691ec378f7cc53892b8a384693e4c5f186ab3c848304e9b86d9ea5ba6d8eb8b"
+    },
+    {
+      "path": "packages/task-board/src/server/dashboard-catalog.mjs",
+      "sha256": "1e26cfd4fb9ec0392d6254260ddd85cdd61217e8aff32e7a1552425198dfea30"
+    },
+    {
+      "path": "packages/task-board/src/server/dashboard-reference-preview.mjs",
+      "sha256": "f7210c032de0c98c8d9154de7a709d1d2a1e465434347129f5a102f00ea2a231"
+    },
+    {
+      "path": "packages/task-board/src/server/dashboard.mjs",
+      "sha256": "feafbddf4a0c7ee2d44f40d987168784b1f6ac487cb94f8bd45840f746c91e98"
+    },
+    {
+      "path": "packages/task-board/src/server/server.mjs",
+      "sha256": "3f1772ca9c20152acadf8417eab7fa8cd46401ce26c0bc39c38302193719f82e"
+    },
+    {
+      "path": "packages/task-board/src/server/shared-server.mjs",
+      "sha256": "aa1a73a6738630df615cb70170d26773ce85161e44eedeccb73683964e0b5995"
+    },
+    {
+      "path": "packages/task-board/src/sources/adapter.mjs",
+      "sha256": "4edcbc4caa846ac3b5e8114e6994420499888f5fbca98466c842312a35f9c1de"
+    },
+    {
+      "path": "packages/task-board/src/storage/compression.mjs",
+      "sha256": "c6d37833773f4a6e620f8127a44cc65d04dfc55cb8689eea003b8e5a4d40254a"
+    },
+    {
+      "path": "packages/task-board/src/storage/connection.mjs",
+      "sha256": "6148ea36a3b477ba94d65f4c753a72c54c2770aa07a2581538b687584f030d07"
+    },
+    {
+      "path": "packages/task-board/src/storage/errors.mjs",
+      "sha256": "36f1d1b14839f005b220d7833f31c778ff5497a2a600e98b28e5cdf47e875925"
+    },
+    {
+      "path": "packages/task-board/src/storage/history.mjs",
+      "sha256": "75a08c2d20c147333fc5d61444256926c9d8b3410bc9c61ec9fd6bec12940caa"
+    },
+    {
+      "path": "packages/task-board/src/storage/index.mjs",
+      "sha256": "aaf8077ef087ace89995fe312c322eacaba0267a1bbf862b1da98de7c07f8730"
+    },
+    {
+      "path": "packages/task-board/src/storage/inspection.mjs",
+      "sha256": "0daf1aa219e38b8d6dfe764766b422a42c8678da3013a4a48967592cf166c5be"
+    },
+    {
+      "path": "packages/task-board/src/storage/legacy-recovery.mjs",
+      "sha256": "ad228407715c09fd40d2c1deca24936405525862ec53218cd743c8dd10c55e94"
+    },
+    {
+      "path": "packages/task-board/src/storage/maintenance-board.mjs",
+      "sha256": "59a1044aabf4c72213e6e8ea0dddc1b7003436158fc94b82cc92aee09dee2ea0"
+    },
+    {
+      "path": "packages/task-board/src/storage/maintenance-protocol.mjs",
+      "sha256": "3b56c684812f4c433f72c565d973421f0a9eb6ce0cd23d50c837366a182bc5d7"
+    },
+    {
+      "path": "packages/task-board/src/storage/maintenance.mjs",
+      "sha256": "559ae0b33c55efca45e247300e36bc7dad2fc88121dd1ee2c17224db95a103f5"
+    },
+    {
+      "path": "packages/task-board/src/storage/migration.mjs",
+      "sha256": "ef18cd80cffe6b8a03f22a47c50ce7ed4de69606a2da3718469fceccd0f03ef0"
+    },
+    {
+      "path": "packages/task-board/src/storage/operations.mjs",
+      "sha256": "9435416a034a4e1c2701990b70bfd681798c03b2d1bcbc35b0227a6055835a9e"
+    },
+    {
+      "path": "packages/task-board/src/storage/paths.mjs",
+      "sha256": "c5ac9cc2686f43215ff7b806bffd1b1e54d819cd7d27942416c8b6675c106726"
+    },
+    {
+      "path": "packages/task-board/src/storage/physical-protocol.mjs",
+      "sha256": "1033b91f501a7fd1e9e0d4ee77908c1c409eeab8c9078cc9909883d59b06af7d"
+    },
+    {
+      "path": "packages/task-board/src/storage/repositories.mjs",
+      "sha256": "b20fde3fdfd002f50fef84736520e5ff3c2a13b862aac1915c199e998d79b74f"
+    },
+    {
+      "path": "packages/task-board/src/storage/retention.mjs",
+      "sha256": "ecb5434ef590d16c7a00d37348b27130364d1a365c94806e4db295650f1f0d5d"
+    },
+    {
+      "path": "packages/task-board/src/storage/schema.mjs",
+      "sha256": "c1e18d3b66c19c5743ab31a670be74930b62fcd2dc1a66cd6834e146847f76a8"
+    },
+    {
+      "path": "packages/task-board/src/storage/session.mjs",
+      "sha256": "37791e3eea0d1e95e015292597b66494e82a8fbc434a28b7daedc6bfc5130f0a"
+    },
+    {
+      "path": "packages/task-board/src/storage/vacuum-plan.mjs",
+      "sha256": "8affe7a19dcbabd9a0bb364f95b6bd8199d06c5ed6a51895bc0d45541810bf33"
+    },
+    {
+      "path": "packages/task-board/src/storage/vacuum.mjs",
+      "sha256": "915ba23fba9f0c8842808744141b8291833bcd35aee82a598e7d281e3d9ca430"
+    },
+    {
+      "path": "packages/task-board/src/storage/workspaces.mjs",
+      "sha256": "36fbed03265881a7c110381a9c2b791ff75b28fd1e65d7c6e32807f39b037672"
+    },
+    {
+      "path": "packages/task-board/web/app.js",
+      "sha256": "85676e5515d0f264bfff1a51b3af8c18588afccecbc8b005c45fcb384ccc46d8"
+    },
+    {
+      "path": "packages/task-board/web/dashboard.css",
+      "sha256": "768326f3ab92f652ea9996690ee389af4774895bd5f98842adde7a4d2df7e8dc"
+    },
+    {
+      "path": "packages/task-board/web/dashboard.html",
+      "sha256": "859b73d1e024b36ca12de10162aaaca0f0c886467d7b736f679778a08568dbd3"
+    },
+    {
+      "path": "packages/task-board/web/dashboard.js",
+      "sha256": "9821c84566ea5c51ef0f9b42a39d4e006236419a6df9fe00e2c0c120429d532c"
+    },
+    {
+      "path": "packages/task-board/web/index.html",
+      "sha256": "7cee69aff8e1ea1609735c30d0befcd0d31c80f9bf3ee4d64928348b62dfa0c5"
+    },
+    {
+      "path": "packages/task-board/web/style.css",
+      "sha256": "bac5a16746553103e3544469de9156ac93e269918a340e729791280bc0540a7a"
+    },
+    {
+      "path": "scripts/build-task-board.mjs",
+      "sha256": "be3c5a4b920698a8d2a060452035ed678a75b97f8242bb1ca459d0781870cba0"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "cli.mjs",
+      "sha256": "31666325e2b6c795df6ea301950db2fb3478df15dcc307c975057878665726ab"
+    },
+    {
+      "path": "package.json",
+      "sha256": "8ce1d0277a1a981cc4cb5f6f43e5e3e85373d6201aa1742a28b5b8996d633f0f"
+    },
+    {
+      "path": "src/activation/next-task.mjs",
+      "sha256": "794716205c4cd760830225360a8be7d7c16ca180aec34918be5f3ce5ee66e023"
+    },
+    {
+      "path": "src/activation/orchestrator.mjs",
+      "sha256": "a2c1f0d38a44b7ae9be55d35c045ca5f967f53ea0bddc2bf3d522d6e5ce89df2"
+    },
+    {
+      "path": "src/activation/prepare.mjs",
+      "sha256": "ddb4702ad196f88a17e88d13ea3c9a123ed6bb20607ae7252ec8554ecb4d9a80"
+    },
+    {
+      "path": "src/activation/request.mjs",
+      "sha256": "11578802599037d96ca8ff77158b5aa231be5494341738d746fbaad1141ec5dd"
+    },
+    {
+      "path": "src/activation/service-recovery.mjs",
+      "sha256": "a1b6a6675d81d6f01e655af4c7cf5c5f9e59aca97be53193bdd3a9dd689dbe42"
+    },
+    {
+      "path": "src/activation/service-runner.mjs",
+      "sha256": "3075efe5a8f016d008821e5c515cdcc00278c7bc4e0f4b48a28c2e51b39a14e1"
+    },
+    {
+      "path": "src/activation/shared-registry.mjs",
+      "sha256": "f39996f57a4abea7fc4c1a425beb1ca6277038fc8bd79796174e8cbfc510f284"
+    },
+    {
+      "path": "src/activation/shared-service-runner.mjs",
+      "sha256": "e1dace682bd4ec5cb0486e6095efe0fad8e0ffe7fb676ed1b941c15f56d0134c"
+    },
+    {
+      "path": "src/activation/shared-service.mjs",
+      "sha256": "de789c3208680521fb62f00e4cf9a279b72b2c92eff1d630eeada6ad7899d6de"
+    },
+    {
+      "path": "src/activation/transport.mjs",
+      "sha256": "71acb258b005352da92517b88655f3a7b8fefd5fd75593ca2fd99be4aa872cce"
+    },
+    {
+      "path": "src/cli/activation.mjs",
+      "sha256": "1e392799823bbd94f62582ff49220894446334d659dc28e595447680ad2d1b48"
+    },
+    {
+      "path": "src/cli/board-command.mjs",
+      "sha256": "f09ed107589d7dd6f73716387fc0a39b7de72110775d5b1ed11637a7b7c42f49"
+    },
+    {
+      "path": "src/cli/cli.mjs",
+      "sha256": "ec8f260ff2d7c8ffc0a833d42fbb2fbc0256e179f2d1fbbec3e48ef10c6fb250"
+    },
+    {
+      "path": "src/cli/dashboard-command.mjs",
+      "sha256": "6800aed8bb0cce7b59862c052c03b5ce2b8abf4c69fb8b4701bfa0738b46b9b3"
+    },
+    {
+      "path": "src/cli/data-lifecycle.mjs",
+      "sha256": "d76cafcfeb23c618ff15eb04b542a53a6f51d3a2e384e78c3c7b678afd32d658"
+    },
+    {
+      "path": "src/cli/help.mjs",
+      "sha256": "d6eb8281fd5910cf52a53ac8fe21632c077b42fb165ea351505fd0a2bae43ae5"
+    },
+    {
+      "path": "src/cli/maintenance.mjs",
+      "sha256": "e4b2fe336aa6edcde3cb9a2f06c5eadbdf30e5d6bc2814db73679bdf97a2c1ec"
+    },
+    {
+      "path": "src/coordination/acceptance.mjs",
+      "sha256": "6aeac651899b7e1560b41ad350d4ce389b84c61ca674e1bd1814250c80029e6d"
+    },
+    {
+      "path": "src/coordination/artifact-protection.mjs",
+      "sha256": "f7f909f2753e1e458ede917ad24f293a9a7dd24ea20ae39c0e0485abfe79087f"
+    },
+    {
+      "path": "src/coordination/dispatch.mjs",
+      "sha256": "979a46d058e29a6171038783acc3109ac50e6d4def6cbdc8bb32dc3ccad965ef"
+    },
+    {
+      "path": "src/coordination/execution-evidence.mjs",
+      "sha256": "24677ab7c7531d587fbef407a2274eb4177c58f61e91a2a8e4a13f3263440c0c"
+    },
+    {
+      "path": "src/coordination/human-step.mjs",
+      "sha256": "179933b00a968cb2975f24aa123251224069feea044a65b1866b4f8d1f017127"
+    },
+    {
+      "path": "src/coordination/lifecycle.mjs",
+      "sha256": "a7f520ab5e5e1066c42d2b3507a568aab2714356e9e5c0faef2b5b2d3b9d95c8"
+    },
+    {
+      "path": "src/coordination/projection.mjs",
+      "sha256": "db152b0711defbd86db08129efebe54f34d6c9acd1fd09f5428fd17eef31d62d"
+    },
+    {
+      "path": "src/coordination/service.mjs",
+      "sha256": "8f8c525a0ddee559b6f55e3e3129be68cefb784e7533b8d45d7b97d8b7ed98c3"
+    },
+    {
+      "path": "src/coordination/team-sync.mjs",
+      "sha256": "763a8ec76b056280c7be5ffc1b5aeea262418440d04ec9a707d99855a17554fa"
+    },
+    {
+      "path": "src/domain/errors.mjs",
+      "sha256": "f17cf28983732770e4244ecbbfd7e531027390054c7e2d7d18f0a2daef4786ff"
+    },
+    {
+      "path": "src/domain/execution.mjs",
+      "sha256": "bec0cdd202c6c99e9738bfa37699e00ae6b65a287a55a0a9667c30bed45e584d"
+    },
+    {
+      "path": "src/domain/executor.mjs",
+      "sha256": "a75b2f1a185b199f415284e436f8bb733905fccabf82895287c6b31c703dd4fc"
+    },
+    {
+      "path": "src/domain/graph.mjs",
+      "sha256": "e376ab04410822ff63f5cc8f76c63b50adcad3430c280cfa6008acdd0c212227"
+    },
+    {
+      "path": "src/domain/identity.mjs",
+      "sha256": "2debbdfcabe1d50e85fa4dfa7a9d79cdbfb5ec9d5d5ae3d602ca7183a9cc9b86"
+    },
+    {
+      "path": "src/domain/session.mjs",
+      "sha256": "bfd45d3571c2f6a7ee26b910086ddf1bbdb3a44277107b4b6221acd2bfc42cbd"
+    },
+    {
+      "path": "src/domain/workspace-scope.mjs",
+      "sha256": "1dc116cf17bc52d916a8fe7b772a336048b796b239308cb24a7c081b1b27162f"
+    },
+    {
+      "path": "src/maintenance/protection.mjs",
+      "sha256": "4e2ee6e53626ad8d80ed61e19e2cc6bf8b1f8b9e5c970a17da7c38cbba456a59"
+    },
+    {
+      "path": "src/questions/service.mjs",
+      "sha256": "2d57d17ed4775e9ed394f3818428d8cc9484c01b392c64d35de8f9d6c9c0aa4b"
+    },
+    {
+      "path": "src/runtime/preflight.mjs",
+      "sha256": "e74d9da4daabad2fb2a2a55d51446326a0ee63ac0ea45c4c7ddd479a9697e7e6"
+    },
+    {
+      "path": "src/server/control.mjs",
+      "sha256": "1f62f4e2077a5586b36a98394ab20080e6666aab9108d86a07d2403e9b5d397c"
+    },
+    {
+      "path": "src/server/dashboard-card-projection.mjs",
+      "sha256": "1691ec378f7cc53892b8a384693e4c5f186ab3c848304e9b86d9ea5ba6d8eb8b"
+    },
+    {
+      "path": "src/server/dashboard-catalog.mjs",
+      "sha256": "1e26cfd4fb9ec0392d6254260ddd85cdd61217e8aff32e7a1552425198dfea30"
+    },
+    {
+      "path": "src/server/dashboard-reference-preview.mjs",
+      "sha256": "f7210c032de0c98c8d9154de7a709d1d2a1e465434347129f5a102f00ea2a231"
+    },
+    {
+      "path": "src/server/dashboard.mjs",
+      "sha256": "feafbddf4a0c7ee2d44f40d987168784b1f6ac487cb94f8bd45840f746c91e98"
+    },
+    {
+      "path": "src/server/server.mjs",
+      "sha256": "3f1772ca9c20152acadf8417eab7fa8cd46401ce26c0bc39c38302193719f82e"
+    },
+    {
+      "path": "src/server/shared-server.mjs",
+      "sha256": "aa1a73a6738630df615cb70170d26773ce85161e44eedeccb73683964e0b5995"
+    },
+    {
+      "path": "src/sources/adapter.mjs",
+      "sha256": "4edcbc4caa846ac3b5e8114e6994420499888f5fbca98466c842312a35f9c1de"
+    },
+    {
+      "path": "src/storage/compression.mjs",
+      "sha256": "c6d37833773f4a6e620f8127a44cc65d04dfc55cb8689eea003b8e5a4d40254a"
+    },
+    {
+      "path": "src/storage/connection.mjs",
+      "sha256": "6148ea36a3b477ba94d65f4c753a72c54c2770aa07a2581538b687584f030d07"
+    },
+    {
+      "path": "src/storage/errors.mjs",
+      "sha256": "36f1d1b14839f005b220d7833f31c778ff5497a2a600e98b28e5cdf47e875925"
+    },
+    {
+      "path": "src/storage/history.mjs",
+      "sha256": "75a08c2d20c147333fc5d61444256926c9d8b3410bc9c61ec9fd6bec12940caa"
+    },
+    {
+      "path": "src/storage/index.mjs",
+      "sha256": "aaf8077ef087ace89995fe312c322eacaba0267a1bbf862b1da98de7c07f8730"
+    },
+    {
+      "path": "src/storage/inspection.mjs",
+      "sha256": "0daf1aa219e38b8d6dfe764766b422a42c8678da3013a4a48967592cf166c5be"
+    },
+    {
+      "path": "src/storage/legacy-recovery.mjs",
+      "sha256": "ad228407715c09fd40d2c1deca24936405525862ec53218cd743c8dd10c55e94"
+    },
+    {
+      "path": "src/storage/maintenance-board.mjs",
+      "sha256": "59a1044aabf4c72213e6e8ea0dddc1b7003436158fc94b82cc92aee09dee2ea0"
+    },
+    {
+      "path": "src/storage/maintenance-protocol.mjs",
+      "sha256": "3b56c684812f4c433f72c565d973421f0a9eb6ce0cd23d50c837366a182bc5d7"
+    },
+    {
+      "path": "src/storage/maintenance.mjs",
+      "sha256": "559ae0b33c55efca45e247300e36bc7dad2fc88121dd1ee2c17224db95a103f5"
+    },
+    {
+      "path": "src/storage/migration.mjs",
+      "sha256": "ef18cd80cffe6b8a03f22a47c50ce7ed4de69606a2da3718469fceccd0f03ef0"
+    },
+    {
+      "path": "src/storage/operations.mjs",
+      "sha256": "9435416a034a4e1c2701990b70bfd681798c03b2d1bcbc35b0227a6055835a9e"
+    },
+    {
+      "path": "src/storage/paths.mjs",
+      "sha256": "c5ac9cc2686f43215ff7b806bffd1b1e54d819cd7d27942416c8b6675c106726"
+    },
+    {
+      "path": "src/storage/physical-protocol.mjs",
+      "sha256": "1033b91f501a7fd1e9e0d4ee77908c1c409eeab8c9078cc9909883d59b06af7d"
+    },
+    {
+      "path": "src/storage/repositories.mjs",
+      "sha256": "b20fde3fdfd002f50fef84736520e5ff3c2a13b862aac1915c199e998d79b74f"
+    },
+    {
+      "path": "src/storage/retention.mjs",
+      "sha256": "ecb5434ef590d16c7a00d37348b27130364d1a365c94806e4db295650f1f0d5d"
+    },
+    {
+      "path": "src/storage/schema.mjs",
+      "sha256": "c1e18d3b66c19c5743ab31a670be74930b62fcd2dc1a66cd6834e146847f76a8"
+    },
+    {
+      "path": "src/storage/session.mjs",
+      "sha256": "37791e3eea0d1e95e015292597b66494e82a8fbc434a28b7daedc6bfc5130f0a"
+    },
+    {
+      "path": "src/storage/vacuum-plan.mjs",
+      "sha256": "8affe7a19dcbabd9a0bb364f95b6bd8199d06c5ed6a51895bc0d45541810bf33"
+    },
+    {
+      "path": "src/storage/vacuum.mjs",
+      "sha256": "915ba23fba9f0c8842808744141b8291833bcd35aee82a598e7d281e3d9ca430"
+    },
+    {
+      "path": "src/storage/workspaces.mjs",
+      "sha256": "36fbed03265881a7c110381a9c2b791ff75b28fd1e65d7c6e32807f39b037672"
+    },
+    {
+      "path": "web/app.js",
+      "sha256": "85676e5515d0f264bfff1a51b3af8c18588afccecbc8b005c45fcb384ccc46d8"
+    },
+    {
+      "path": "web/dashboard.css",
+      "sha256": "768326f3ab92f652ea9996690ee389af4774895bd5f98842adde7a4d2df7e8dc"
+    },
+    {
+      "path": "web/dashboard.html",
+      "sha256": "859b73d1e024b36ca12de10162aaaca0f0c886467d7b736f679778a08568dbd3"
+    },
+    {
+      "path": "web/dashboard.js",
+      "sha256": "9821c84566ea5c51ef0f9b42a39d4e006236419a6df9fe00e2c0c120429d532c"
+    },
+    {
+      "path": "web/index.html",
+      "sha256": "7cee69aff8e1ea1609735c30d0befcd0d31c80f9bf3ee4d64928348b62dfa0c5"
+    },
+    {
+      "path": "web/style.css",
+      "sha256": "bac5a16746553103e3544469de9156ac93e269918a340e729791280bc0540a7a"
+    }
+  ],
+  "buildTool": {
+    "name": "build-task-board",
+    "version": 1
+  },
+  "requiredNode": ">=26.13.0 <27",
+  "minimumSQLite": "3.54.0",
+  "dependencyLock": "none;standard-library-only",
+  "licenseStatus": "not-declared",
+  "platformValidation": {
+    "observed": [
+      "win32-x64"
+    ],
+    "otherPlatforms": "unverified"
+  }
+}
