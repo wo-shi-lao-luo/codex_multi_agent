@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   validate:
@@ -17,8 +18,43 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Compare the candidate with the target release branch
+      - name: Compare the candidate with the target and pinned Beta source
         shell: pwsh
         env:
           KIT_RELEASE_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: ./scripts/validate-docs.ps1 -ProjectRoot . -ReleaseBaseRef $env:KIT_RELEASE_BASE_SHA
+          KIT_RELEASE_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $target = "refs/heads/$env:KIT_RELEASE_BASE_REF"
+          $liveTarget = git ls-remote --exit-code origin $target
+          if ($LASTEXITCODE -ne 0 -or $liveTarget -cne ($env:KIT_RELEASE_BASE_SHA + [char]9 + $target)) {
+            throw 'The release target moved or could not be verified. Refresh the candidate and its checks.'
+          }
+          $verifiedHead = $null
+          $recordPath = '.github/release-promotion.json'
+          git diff --quiet $env:KIT_RELEASE_BASE_SHA -- $recordPath
+          if ($LASTEXITCODE -eq 1 -and (Test-Path -LiteralPath $recordPath -PathType Leaf)) {
+            if ($env:KIT_RELEASE_BASE_REF -cne 'master') { throw 'Promotion records belong on master.' }
+            $record = Get-Content -LiteralPath $recordPath -Raw | ConvertFrom-Json
+            if ($record.betaCommit -cnotmatch '\A[0-9a-f]{40}\z') { throw 'Invalid Beta commit.' }
+            git merge-base --is-ancestor $record.betaCommit refs/remotes/origin/Beta 2>$null
+            if ($LASTEXITCODE -ne 0) {
+              if ($record.betaPr -cnotmatch '\A[1-9][0-9]{0,8}\z') { throw 'A Beta pull request number is required for this source.' }
+              $source = gh api "repos/$env:GH_REPO/pulls/$($record.betaPr)" | ConvertFrom-Json
+              if ($LASTEXITCODE -ne 0 -or $source.base.ref -cne 'Beta' -or
+                  $source.head.repo.full_name -cne $env:GH_REPO -or
+                  ($source.state -cne 'open' -and -not $source.merged) -or
+                  $source.head.sha -cne $record.betaCommit) {
+                throw 'The pinned Beta pull request source could not be verified.'
+              }
+              git fetch --no-tags origin "refs/pull/$($record.betaPr)/head"
+              if ($LASTEXITCODE -ne 0 -or (git rev-parse FETCH_HEAD) -cne $record.betaCommit) {
+                throw 'The Beta pull request head moved or could not be fetched.'
+              }
+              $verifiedHead = $source.head.sha
+            }
+          }
+          $params = @{ ProjectRoot = '.'; ReleaseBaseRef = $env:KIT_RELEASE_BASE_SHA }
+          if ($verifiedHead) { $params.BetaPromotionPrHead = $verifiedHead }
+          ./scripts/validate-docs.ps1 @params

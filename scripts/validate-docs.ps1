@@ -4,12 +4,14 @@
 [CmdletBinding()]
 param(
   [string]$ProjectRoot = (Split-Path -Parent $PSScriptRoot),
-  [Alias('MasterBaseRef')][ValidateNotNullOrEmpty()][string]$ReleaseBaseRef
+  [Alias('MasterBaseRef')][ValidateNotNullOrEmpty()][string]$ReleaseBaseRef,
+  [ValidatePattern('\A[0-9a-f]{40}\z')][string]$BetaPromotionPrHead
 )
 
 $ErrorActionPreference = 'Stop'
 $failures = [System.Collections.Generic.List[string]]::new()
 . (Join-Path $PSScriptRoot 'release-signals.ps1')
+. (Join-Path $PSScriptRoot 'release-promotion.ps1')
 
 # Compare ordered signals or sorted multisets supplied by callers; preserve duplicate entries.
 function Compare-Signals {
@@ -72,6 +74,7 @@ try {
       if ($LASTEXITCODE -ne 0 -or $baseVersion -cnotmatch '^\d+\.\d+\.\d+$') {
         throw 'The target release commit must contain a numeric VERSION.'
       }
+      Assert-ReleasePromotion -Root $root -BaseCommit $baseCommit -Version $version -BetaPrHead $BetaPromotionPrHead
       if ([version]$version -le [version]$baseVersion) {
         $failures.Add("VERSION $version must be newer than the target branch VERSION $baseVersion.")
       }
