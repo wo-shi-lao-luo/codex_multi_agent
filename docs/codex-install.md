@@ -12,7 +12,9 @@ This guide installs the Codex Multi-Agent Kit for the user account on the machin
 - If the checkout is a Git repository, inspect the selected commit and whether the working tree has local changes. Do not deploy an unexpected or unreviewed checkout. An install from a working tree can include its local edits.
 - The manager does not fetch a ref or switch your checkout. For an exact Git-ref deployment, follow the separate procedure in [safe deployment](safe-deployment.md).
 
-Full installation and update accept `-SourceRoot` and `-GitRef`. A selected Git ref is resolved once. The installer pins the selected source contract and rejects a changed source before writing the Kit payload. Use `-WhatIf` to preview the operation. For a preview branch with its own runtime requirements, run its installer from that branch. The installer here verifies the Kit payload against its receipt.
+The full `install-user.ps1` and `update-user.ps1` entrypoints also establish the optional Task Board runtime. They reuse Node.js only when its version is `>=26.13.0` and `<27` and its actual built-in SQLite version is `>=3.54.0`; otherwise they provision the pinned Node.js `26.13.0` into a private, versioned directory under the selected Agents home. The official archive digest is verified before extraction; only the Node executable and its `LICENSE` are retained. This does not change `PATH` or install global npm packages. The Task Board is unnecessary for ordinary questions, brief explanations and standalone read-only consultation/review; authorized execution tasks use its visibility checkpoint by default, subject to user opt-out and prerequisite availability. Windows x64 is the only verified platform for this runtime path; other platforms remain unverified.
+
+Full installation accepts `-SourceRoot`, `-GitRef`, `-RuntimeArchivePath`, and `-Offline` in addition to the deployment options. A selected Git ref is resolved and digest-checked. Existing Node is reused only when found on the inherited `PATH` and both version/SQLite checks pass; otherwise `-RuntimeArchivePath` supplies the exact platform archive for offline provisioning, while `-Offline` forbids network acquisition. No custom executable pointer is persisted. `-WhatIf` is read-only and does not download or provision a runtime. Inspect current command help for exact parameter sets.
 
 Check the PowerShell version and the source you selected:
 
@@ -84,7 +86,7 @@ After a successful actual installation or update, the Kit displays a brief optio
 
 Do not add `-Force` to get past a conflict. Stop, inspect the named destination and ownership, and choose a documented recovery path. `-Force` backs up and replaces the selected managed unit; it is a separate, consequential choice. Do not run recovery or pruning automatically. See [safe deployment](safe-deployment.md) for conflict resolution, backup retention, interruption recovery, and rollback.
 
-The deployment manager installs receipt-owned agents and complete Skill directories in the current user's Codex homes (by default `~/.codex/agents` and `~/.agents/skills`). Neither flow changes global `PATH`, installs global npm packages, merges or rewrites global Codex configuration, or changes the source checkout. If you use custom homes, pass the same explicit home options to status, verification, preview, and deployment commands; see [safe deployment](safe-deployment.md). Configuration fragments in `config/` are optional and must be handled separately by the user.
+The deployment manager installs receipt-owned agents and complete Skill directories in the current user's Codex homes (by default `~/.codex/agents` and `~/.agents/skills`). The full install/update wrapper additionally reuses or provisions the pinned private Node.js runtime required by the installed Task Board launcher; the lower-level payload-only `deploy-user.ps1` remains offline and does not acquire dependencies. Neither flow changes global `PATH`, installs global npm packages, merges or rewrites global Codex configuration, or changes the source checkout. If you use custom homes, pass the same explicit home options to status, verification, preview, and deployment commands; see [safe deployment](safe-deployment.md). Configuration fragments in `config/` are optional and must be handled separately by the user.
 
 ### Optional Team routing for all repositories
 
@@ -104,14 +106,18 @@ Verify in a fresh Codex chat with a normal engineering request that omits the Sk
 
 ## Check discovery and report
 
-After deployment, verify the installed payload against its receipt and compare its source provenance and version with the selected checkout.
+The full installer checks the trusted checkout when it is the selected source, probes the required Node and SQLite runtime before deployment, and verifies the exact installed payload against its receipt. Alternate directories and Git refs supply package data. The installer does not launch code from the selected payload.
+
+After deployment, use receipt verification to check the installed files. For a source you trust to execute, run the installed Task Board launcher separately to check its health:
 
 ```powershell
 .\scripts\deploy-user.ps1 -Action Status
 .\scripts\deploy-user.ps1 -Action Verify
+$launcher = Join-Path $HOME '.agents/skills/team-core/scripts/task-board.ps1'
+& $launcher -BoardArguments @('runtime-doctor')
 ```
 
-If verification fails after files were committed, inspect the status and follow [safe deployment](safe-deployment.md). Keep receipts private because they can contain local paths.
+The launcher is ready for Board use when its doctor reports `available: true`. If receipt verification or the separate launcher check fails, inspect the status and follow [safe deployment](safe-deployment.md) to restore a verified snapshot or repair. Compare version and source provenance with the selected checkout. Keep receipts private: status and backup metadata can contain local paths or machine-specific details.
 
 Open a fresh Codex conversation or restart the client if a newly installed Skill does not appear. Files on disk do not prove that the active client loaded a Skill or agent. See OpenAI's [Skills discovery guidance](https://learn.chatgpt.com/docs/build-skills) and [subagent guidance](https://learn.chatgpt.com/docs/agent-configuration/subagents) for their current discovery behavior. A packaged agent name or model assignment is not proof that the target account has that role or model available. If you want to check a named role or model, check availability in the target account/client separately; this optional check does not require the Kit to be installed first.
 

@@ -1,11 +1,12 @@
 # On-demand isolated worktrees
 
-Use this guidance only when the Lead chooses separate checkouts for parallel production writers. Ordinary child agents share the task filesystem by default. A queue is optional and is not a prerequisite; worktree binding is per checkout and must be explicit.
+Use this guidance when the Lead chooses separate checkouts for parallel production writers or explicitly registers linked worktrees as execution workspaces under the [task coordination contract](task-coordination.md#executor-identity-lead-inline-work-and-registered-workspaces). Ordinary child agents share the task filesystem by default. A queue is optional and is not a prerequisite; worktree binding is per checkout and must be explicit. Board registration does not itself grant write authority or transfer task ownership.
 
 ## Plan and bind
 
 - Give each parallel production writer a managed worktree and branch, using the host's supported worktree operation. Reuse a suitable existing checkout when possible. Bind the writer to the exact checkout path, branch, task, and one pinned common base commit before any writes. Confirm the checkout ancestry and inspect dirty/untracked state; never assume caller changes were copied. Unexpected state or unsupported binding means stop and use a safe sequential workflow.
 - Require a clean pinned base and agreed dependencies/API before parallel edits. Assign one owner to each shared API, schema, migration, generated client, lockfile, and concrete path. Parallelize only independent packages with disjoint write paths and resources; separate checkouts do not grant overlapping path ownership.
+- If the optional Board uses these checkouts as execution workspaces, register only verified linked worktrees from the same Git common directory and bind every claim to the registry snapshot. This supplements the handoff binding; it does not change this guide's freeze, review, or integration requirements. See the [workspace protocol](task-coordination.md#executor-identity-lead-inline-work-and-registered-workspaces).
 - Allocate ports, databases, caches, environment files, credentials, and generated/build outputs separately when concurrent work could collide. A worktree provides a separate checkout, index and working files; refs and commit objects live in shared Git metadata. It is not a security sandbox or container, and permissions/resources may remain shared.
 - Keep read-only research and review in the existing checkout. Do not create a worktree for those roles.
 

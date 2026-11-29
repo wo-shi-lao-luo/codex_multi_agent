@@ -1,8 +1,16 @@
 # Run repository checks in separate PowerShell processes, without downloads or real-home writes.
 # Each fixture suite owns and verifies cleanup; a cleanup failure is a failing process exit.
+# Optional current-payload checks require independently approved hashes, never inferred file hashes.
 #requires -Version 7.0
 [CmdletBinding()]
-param([string[]]$Suite = @(), [string]$ResultPath)
+param(
+  [string[]]$Suite = @(),
+  [string]$ResultPath,
+  [string]$TaskBoardNodePath,
+  [string]$RuntimeArchivePath,
+  [string]$TaskBoardManifestSha256,
+  [string]$TaskBoardAppSha256
+)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 $root = Split-Path -Parent $PSScriptRoot
@@ -22,6 +30,7 @@ $checks = @(
   @{name='validate';path='scripts/validate.ps1';arguments=@()},
   @{name='validate-docs';path='scripts/validate-docs.ps1';arguments=@('-ProjectRoot',$root)},
   @{name='agent-concurrency';path='tests/test-agent-concurrency.ps1';arguments=@()},
+  @{name='board-activation';path='tests/test-board-activation.ps1';arguments=@()},
   @{name='agent-documentation';path='tests/test-agent-documentation.ps1';arguments=@()},
   @{name='ai-capability-contracts';path='tests/test-ai-capability-contracts.ps1';arguments=@()},
   @{name='ai-development-guidance';path='tests/test-ai-development-guidance.ps1';arguments=@()},
@@ -37,6 +46,8 @@ $checks = @(
   @{name='documentation';path='tests/test-documentation.ps1';arguments=@()},
   @{name='feedback-runtime';path='tests/test-feedback-runtime.ps1';arguments=@()},
   @{name='feedback-concurrency';path='tests/test-feedback-concurrency.ps1';arguments=@()},
+  @{name='user-feedback';path='tests/test-user-feedback.ps1';arguments=@()},
+  @{name='user-feedback-receiver';path='tests/test-user-feedback-receiver.ps1';arguments=@()},
   @{name='formatter-tool';path='tests/test-formatter-tool.ps1';arguments=@()},
   @{name='generated-artifacts';path='tests/test-generated-artifacts.ps1';arguments=@()},
   @{name='git-delivery';path='tests/test-git-delivery.ps1';arguments=@()},
@@ -51,13 +62,16 @@ $checks = @(
   @{name='researcher';path='tests/test-researcher.ps1';arguments=@()},
   @{name='review-context';path='tests/test-review-context.ps1';arguments=@()},
   @{name='stage-verification';path='tests/test-stage-verification.ps1';arguments=@()},
-  @{name='team-guidance';path='tests/test-team-guidance.ps1';arguments=@()},
+  @{name='source-contract-digest';path='tests/test-source-contract-digest.ps1';arguments=@()},
   @{name='team-entry';path='tests/test-team-entry.ps1';arguments=@()},
   @{name='test-support';path='tests/test-test-support.ps1';arguments=@()},
   @{name='validate-package';path='tests/test-validate.ps1';arguments=@()},
   @{name='validation-links';path='tests/test-validation-links.ps1';arguments=@()},
   @{name='web-engineering';path='tests/test-web-engineering.ps1';arguments=@()},
-  @{name='portability';path='tests/test-portability.ps1';arguments=@()}
+  @{name='portability';path='tests/test-portability.ps1';arguments=@()},
+  @{name='runtime-install';path='tests/test-runtime-install.ps1';arguments=@();optIn=$true},
+  @{name='task-board';path='tests/test-task-board.ps1';arguments=@();optIn=$true},
+  @{name='task-board-package';path='tests/test-task-board-package.ps1';arguments=@('-CurrentPayload');optIn=$true}
 )
 if ($Suite.Count -gt 0) {
   # A comma-delimited single argument also works through pwsh -File from Bash or Zsh.
@@ -66,12 +80,41 @@ if ($Suite.Count -gt 0) {
     if ($name -cnotin $checks.name) { throw "TEST_SETUP: Unknown suite '$name'. Choices: $($checks.name -join ', ')." }
   }
   $checks = @($checks | Where-Object { $_.name -cin $Suite })
+} else {
+  # Full Board suites are opt-in. The default offline installer suite still requires
+  # compatible PATH Node, an explicit test NodePath, or an official runtime archive.
+  $checks = @($checks | Where-Object { -not $_.optIn })
+}
+# Role delivery fixtures exercise the full offline installer with the same selected runtime.
+$roleInstallSuites = @('data-science','optional-designer','researcher','team-entry','web-engineering')
+if ($TaskBoardNodePath) {
+  foreach ($check in $checks | Where-Object { $_.name -in @('task-board', 'task-board-package', 'install-user') }) {
+    $check.arguments += @('-NodePath', $TaskBoardNodePath)
+  }
+}
+if ($RuntimeArchivePath) {
+  foreach ($check in $checks | Where-Object { $_.name -in @('runtime-install', 'install-user') }) {
+    $check.arguments += @('-RuntimeArchivePath', $RuntimeArchivePath)
+  }
+}
+if (@($checks | Where-Object { $_.name -eq 'runtime-install' }).Count -gt 0 -and
+    -not $RuntimeArchivePath) {
+  throw 'TEST_SETUP: runtime-install requires an explicit official -RuntimeArchivePath; no download is performed.'
+}
+foreach ($check in $checks | Where-Object { $_.name -eq 'task-board-package' }) {
+  # Selecting this suite is not permission to bless whatever bytes happen to be on disk.
+  if ($TaskBoardManifestSha256 -cnotmatch '^[a-fA-F0-9]{64}$' -or
+      $TaskBoardAppSha256 -cnotmatch '^[a-fA-F0-9]{64}$') {
+    throw 'TEST_SETUP: task-board-package requires explicit -TaskBoardManifestSha256 and -TaskBoardAppSha256 approved hashes.'
+  }
+  $check.arguments += @('-ExpectedManifestSha256', $TaskBoardManifestSha256,
+    '-ExpectedAppSha256', $TaskBoardAppSha256)
 }
 if (-not $shell -or -not (Test-Path -LiteralPath $shell -PathType Leaf)) { throw 'TEST_SETUP: Cannot locate the running PowerShell executable.' }
 Write-Host ("Platform: {0}; OS architecture: {1}; process architecture: {2}" -f [Runtime.InteropServices.RuntimeInformation]::OSDescription,[Runtime.InteropServices.RuntimeInformation]::OSArchitecture,[Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture)
 Write-Host ("Runtime: PowerShell {0}; {1}" -f $PSVersionTable.PSVersion,[Runtime.InteropServices.RuntimeInformation]::FrameworkDescription)
 foreach ($prerequisite in @(
-  @{name='git';suites=@('bilingual-docs','deployment','ai-development-guidance','ai-simulation','generated-artifacts','git-delivery','formatter-tool','documentation','openspec','optional-designer','validation-links','portability');argument='--version'},
+  @{name='git';suites=@('deployment','ai-development-guidance','ai-simulation','generated-artifacts','git-delivery','formatter-tool','documentation','openspec','optional-designer','portability');argument='--version'},
   @{name='node';suites=@('openspec','formatter-tool');argument='--version'}
 )) {
   $dependentChecks=@($checks.name | Where-Object { $_ -in $prerequisite.suites })
@@ -95,6 +138,15 @@ foreach ($check in $checks) {
   $info.RedirectStandardOutput = $true
   $info.RedirectStandardError = $true
   foreach ($argument in @('-NoLogo','-NoProfile','-NonInteractive','-File',$path) + $check.arguments) { $info.ArgumentList.Add($argument) }
+  if ($check.name -in $roleInstallSuites) {
+    if ($TaskBoardNodePath) {
+      $runtimeDir = Split-Path -Parent ([IO.Path]::GetFullPath($TaskBoardNodePath))
+      $info.Environment['PATH'] = $runtimeDir + [IO.Path]::PathSeparator + $env:PATH
+    }
+    if ($RuntimeArchivePath) {
+      $info.Environment['CODEX_KIT_TEST_RUNTIME_ARCHIVE'] = [IO.Path]::GetFullPath($RuntimeArchivePath)
+    }
+  }
   $process = [Diagnostics.Process]::new()
   $process.StartInfo = $info
   $timer = [Diagnostics.Stopwatch]::StartNew()

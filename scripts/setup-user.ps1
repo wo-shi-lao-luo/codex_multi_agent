@@ -3,15 +3,19 @@
 # user-level Team guidance requires an explicit installation opt-in.
 <#
 .SYNOPSIS
-Check Kit readiness, install the Kit, or verify the installed Kit.
+Check Kit readiness, install the Kit, or diagnose the optional Board runtime.
 .PARAMETER TimeoutSeconds
 Deadline for ordinary client and diagnostic probes. An explicitly requested full Install
-waits for its finite trusted file transaction without a universal deadline. Installer output collection retains a separate deadline.
+waits for its finite trusted file transaction without a universal deadline. Runtime download,
+extraction and dependency probes retain their separate bounded deadlines.
 #>
 #requires -Version 7.0
 [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
 param(
-  [ValidateSet('Doctor','Install','Verify')][string]$Action = 'Doctor',
+  [ValidateSet('Doctor','Install','Verify','BoardDoctor')][string]$Action = 'Doctor',
+  [string]$BoardNodePath,
+  [string]$RuntimeArchivePath,
+  [switch]$Offline,
   [switch]$EnableTeamGuidance,
   [string]$CodexPath,
   [string]$CodexHome = (Join-Path $HOME '.codex'),
@@ -22,6 +26,61 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $script:SetupRoot = Split-Path -Parent $PSScriptRoot
+
+# Optional Board diagnosis runs independently of Codex, homes and the Kit's platform discovery.
+# It reports dependency availability, never installs Node or changes overall Kit readiness.
+if ($Action -eq 'BoardDoctor') {
+  $diagnostic = @{ nodeVersion=$null;sqliteVersion=$null;available=$false;reasonCode='NODE_MISSING';
+    requirements=@{node='>=26.13.0 <27';sqlite='>=3.54.0'} }
+  if (-not $BoardNodePath) {
+    . (Join-Path $script:SetupRoot 'skills/team-core/scripts/board-runtime.ps1')
+    $runtime = Resolve-BoardNode $AgentsHome
+    if ($runtime) { $BoardNodePath = $runtime.nodePath }
+  }
+  if ($BoardNodePath -and [IO.File]::Exists($BoardNodePath)) {
+    $info = [Diagnostics.ProcessStartInfo]::new()
+    $info.FileName = [IO.Path]::GetFullPath($BoardNodePath)
+    $info.UseShellExecute = $false
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    $installedCli = Join-Path $AgentsHome 'skills/team-core/runtime/task-board/src/cli/cli.mjs'
+    $boardCli = if ([IO.File]::Exists($installedCli)) { $installedCli } else {
+      Join-Path $script:SetupRoot 'packages/task-board/src/cli/cli.mjs'
+    }
+    $info.ArgumentList.Add($boardCli)
+    $info.ArgumentList.Add('runtime-doctor')
+    $process = [Diagnostics.Process]::new()
+    $process.StartInfo = $info
+    try {
+      $null = $process.Start()
+      $stdout = $process.StandardOutput.ReadToEndAsync()
+      $stderr = $process.StandardError.ReadToEndAsync()
+      if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
+        $process.Kill()
+        $process.WaitForExit()
+        throw 'BOARD_DOCTOR: Runtime probe timed out.'
+      }
+      $output = $stdout.GetAwaiter().GetResult()
+      $null = $stderr.GetAwaiter().GetResult()
+      if ($process.ExitCode -ne 0) { throw 'BOARD_DOCTOR: Runtime probe failed.' }
+      $reply = $output | ConvertFrom-Json -AsHashtable
+      if (($reply.schemaVersion -isnot [long] -and $reply.schemaVersion -isnot [int]) -or
+          $reply.schemaVersion -ne 1 -or $reply.ok -isnot [bool] -or
+          $reply.ok -cne $true -or $reply.operation -cne 'runtime-doctor') {
+        throw 'BOARD_DOCTOR: Invalid runtime response.'
+      }
+      $diagnostic = $reply.result
+    } finally { $process.Dispose() }
+  }
+  $result = [ordered]@{schemaVersion=1;action='BoardDoctor'}
+  foreach ($key in @('nodeVersion','sqliteVersion','available','reasonCode','requirements')) {
+    $result[$key] = $diagnostic[$key]
+  }
+  $result.guidance = @('Board is optional. The full Kit installer prepares its private Node runtime when needed; this check never installs dependencies.')
+  if ($Json) { $result | ConvertTo-Json -Depth 5 }
+  else { Write-Output "Board runtime: $($result.reasonCode). Board availability: $($result.available)."; $result.guidance | Write-Output }
+  exit 0
+}
 
 function Resolve-SetupPath([string]$Path) {
   $full = [IO.Path]::GetFullPath($Path)
@@ -348,6 +407,8 @@ function Invoke-SetupMain {
     } else {
       if ($Action -eq 'Install') {
         $arguments=@('-CodexHome',$CodexHome,'-AgentsHome',$AgentsHome)
+        if ($RuntimeArchivePath) { $arguments += @('-RuntimeArchivePath',$RuntimeArchivePath) }
+        if ($Offline) { $arguments += '-Offline' }
         if ($EnableTeamGuidance) { $arguments += '-EnableTeamGuidance' }
         if ($Force) { $arguments+='-Force' }
         if ($Preview) { $arguments+='-WhatIf' } else { $report.installation.attempted=$true }

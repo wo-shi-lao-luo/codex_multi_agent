@@ -36,7 +36,9 @@ Delivery checks are also risk-proportional. For an authorized routine commit, pu
 
 ## Responsibilities and complete obligations
 
-On each new user instruction or priority change, reconcile the affected Work items, ownership and current executor focus before dependent execution. Before any child creation or resumed assignment, apply the [delegation necessity checkpoint](role-routing.md#delegation-necessity-checkpoint). Several serial responsibilities do not require several executors.
+On each new user instruction, priority change and work handoff, apply [Board synchronization and executor focus](task-coordination.md#new-instruction-synchronization-checkpoint) before dependent execution. Before any child creation or resumed assignment, apply the [delegation necessity checkpoint](role-routing.md#delegation-necessity-checkpoint). Several serial responsibilities do not require several executors; several cards do not establish concurrent work.
+
+On a new message that explicitly evaluates or corrects a Team task, including a directly related follow-up after handoff, the Lead applies [local user feedback capture](feedback-recording.md#capture-explicit-user-feedback) before the requested response or rework. This checkpoint is shared by direct workflows and `$team`; apply it once per message, on either risk path and regardless of Board availability.
 
 For noneligible code-changing `$team-dev` work, the Lead performs serial workflow responsibilities by default: own implementation, prepare the coverage/TDD plan and packet, implement, and run required checks as explicitly labeled self-check evidence. Use a separate named implementation or Tester child when parallel work has a demonstrated benefit from independent boundaries, ready inputs, reduced context-switching, or a genuine independent evidence requirement; role names describe responsibilities and do not require separate process identities. Keep test-file ownership separate from production-code ownership whenever work is delegated. Preserve every required independent gate: a Lead self-check is not independent Tester evidence, and every material implementation still receives an independent `team-reviewer` review after the writer's complete pass. `team-tester` remains the general role when independent test execution/evaluation is required; `team-ai-tester` may fill that role when application AI behavior evaluation is primary. Apply the [AI evaluation contract](ai-evaluation.md) for that specialist's scope. Follow [role routing](role-routing.md) for mixed scopes, one canonical packet owner and when distinct software-level coverage needs a second Tester. Risk, unfamiliar boundaries and materiality determine checks and evidence, not a mandatory number of roles. See the [risk-proportional light path](#risk-proportional-light-path) for its separate reduction in process obligations.
 
@@ -102,6 +104,8 @@ For a material architecture, contract, workflow/state, configuration/eligibility
 
 **Exit:** each writer has bounded ownership and no two writers are assigned the same shared contract.
 
+Apply the [default Board activation checkpoint](task-coordination.md#default-activation-checkpoint) at task start for authorized execution, whether single-Agent or multi-Agent, and before dependent dispatch when responsibilities change. Independent ready packages may be assigned to multiple instances under the [task coordination contract](task-coordination.md); direct work without a Board follows its explicit exemptions or safe degradation path. This does not relax the single-owner rule for shared contracts or concrete paths, nor the exact-path freeze and transfer requirements.
+
 Apply [role routing](role-routing.md) before delegation: verify needed named roles in the active tool catalog, select them explicitly, and record expected versus available profiles. Missing roles require a user decision before an alternative; task labels are not role selection.
 
 ## 4. Execute
@@ -135,6 +139,8 @@ Reconcile the invocation ledger against actual role-selector arguments, returned
 **Input:** completed and verified bounded work.
 
 **Output:** the shared [handoff format](handoff-format.md): Result, Evidence, Risks, and Next step. Writers add changed files and verification; reviewers rank material findings by impact. Reconcile the current outcome, retained history and next owner under [outcome-based handoffs](agent-handoffs.md), including pending manual acceptance and invalidated evidence.
+
+For an enabled Board, complete [related-task closeout](task-coordination.md#related-task-closeout): reconcile earlier cards affected by the actual result, keep unobserved acceptance pending with its owner/trigger, and verify stopped allocations are safely released. A final answer or closed delivery card is not a substitute for current facts and cleanup on related tasks.
 
 **Exit:** the Lead can integrate the result, request a focused follow-up, or close the task without reconstructing the child agent's reasoning.
 

@@ -125,7 +125,8 @@ function Fixture([string]$Relative, [string]$Body) {
 # Actual source bytes are copied unchanged; formatter guide/packet are validator links.
 function Copy-Package {
   Copy-TestPackage -SourceRoot $repo -DestinationRoot $package `
-    -Profile Narrow -IncludeConfig $true
+    -Profile PublicDocs -IncludeConfig $true
+
 }
 
 # Invoke the actual copied consumer and retain failure diagnostics. Validator
@@ -279,9 +280,8 @@ This fixture establishes no native behavior or installation acceptance.
     # Expected: three source/installed/receipt hashes agree in owned fake homes only.
     $codexHome = Join-Path $sandbox 'fake-codex'
     $agentsHome = Join-Path $sandbox 'fake-agents'
-    $installed = Run-Script (Join-Path $package 'scripts/install-user.ps1') @(
-      '-CodexHome', $codexHome, '-AgentsHome', $agentsHome
-    )
+    $installArguments = @('-CodexHome', $codexHome, '-AgentsHome', $agentsHome) + @(Get-TestOfflineInstallArguments)
+    $installed = Run-Script (Join-Path $package 'scripts/install-user.ps1') $installArguments
     Assert ($installed.Exit -eq 0) "TE06 fake-home installation failed: $($installed.Error)"
     $receipt = Get-Content -LiteralPath (
       Join-Path $agentsHome 'codex-multi-agent/install-receipt.json'

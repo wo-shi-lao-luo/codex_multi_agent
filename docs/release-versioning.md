@@ -26,14 +26,26 @@ Updating already confirmed version/date/release notes is metadata preparation, n
 
 Choose verification from the changed inputs and applicable due gate. For metadata-only preparation, run the paired-document checks above, check version/date/item alignment and outgoing scope, and run package validation once on the intended source. Do not run the package-validator regression suite, installation/deployment tests, or unrelated feature suites merely because the version or changelog changed. Run those relevant isolated suites when their implementation, assertions, dependencies or risk changed. Reuse only trustworthy reachable evidence with relevant input identity; invalidate affected evidence and honor any gate requiring a fresh result. A later delivery step can reuse valid checks rather than repeating them automatically, but still checks its own current index/history/target scope.
 
-## Before merging to master
+## Before merging to a release branch
 
-Prepare the release metadata in the same pull request. Choose a `VERSION` higher than the current `master` version, promote the pending notes in both changelogs, and synchronize both README release labels and the packaged version stamp. This applies to changes coming from a preview branch as well as direct contributions. Feature branches can keep pending notes while development continues.
+Development branches may keep pending notes under `Unreleased`. Pull requests to either release branch must set `VERSION` above the target's current version, prepare both changelogs, and synchronize the README release labels and packaged version stamp. Always verify against the current target commit.
 
-Before reporting a pull request ready to merge, check the candidate against the current target commit. Repeat the check if the target moves. GitHub's Master version workflow runs the same check against the pull request's base commit.
+## Promote Beta to master
+
+1. Review the changes on `master` since the previous synchronization. Bring each applicable hotfix into Beta and verify it there before selecting a candidate. A squash or equivalent fix is acceptable when the affected behavior is verified. Record the reviewed master commit and the exact tested Beta commit.
+2. Preview tags use `vX.Y.Z-beta.N`, such as `v2.1.1-beta.1`. The root `VERSION` remains numeric for installation and package generation. A stable release uses the same numeric version as the pinned candidate and reserves the plain `vX.Y.Z` tag. Creating tags and publishing releases require separate release authorization.
+3. Prepare a PR to `master` with the tested Beta tree, the stable README and changelogs, and `.github/release-promotion.json`. Record `betaCommit` and `masterBase` as full commit IDs. Include `betaPr` when using a same-repository PR to Beta. Both PRs may be reviewed in parallel. The stable merge check stays blocked until the pinned commit is on Beta or its PR is merged with exactly the tested tree. For a squash or rebase, the check verifies the merged tree on Beta using the merge commit from GitHub. Re-run the master check after Beta lands.
+4. The release check verifies the target version, the reviewed master base, the Beta commit and version, and the promoted tree. Only the paired README and CHANGELOG files and the promotion record may differ from the tested Beta tree. Require the release check on both protected branches with the latest target commit. If master advances, refresh the reviewed base, candidate, and affected evidence before merging. Keep the record for traceability on later stable hotfixes.
+
+## Publish a stable hotfix
+
+Start from the current `master` and increment its patch version according to the existing version rules. Bring the fix back to Beta when applicable, without copying master release metadata. For example, a `1.2.1` emergency fix can be folded into an unmerged `2.1.1` Beta PR without changing its target version. Use a new preview sequence number if an earlier preview tag already exists. If either target has already published `2.1.1` or a later version, incorporate the applicable fix into Beta, choose a new version above both branches (for example `2.1.2`), and recheck affected behavior before promotion.
+
+Run the release check for the actual target. For a local check of an in-flight Beta source, independently verify its exact head in GitHub, fetch that ref, and pass the verified commit as `-BetaPromotionPrHead`.
 
 ```powershell
-pwsh -NoProfile -File scripts/validate-docs.ps1 -ProjectRoot . -MasterBaseRef origin/master
+pwsh -NoProfile -File scripts/validate-docs.ps1 -ProjectRoot . -ReleaseBaseRef origin/master
+pwsh -NoProfile -File scripts/validate-docs.ps1 -ProjectRoot . -ReleaseBaseRef origin/Beta
 ```
 
 ## Before releasing

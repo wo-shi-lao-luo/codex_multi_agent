@@ -15,9 +15,9 @@ Applicable standards and conditional checks:
 Acceptance checks:
 Open questions:
 Brief start declaration: named roles/ownership and planned checks
-New-instruction delta: new outcome / same outcome / priority / status-only / pause; affected work and current ownership:
+New-instruction delta: new outcome / same outcome / priority / status-only / pause; Board task IDs and verified synchronization result:
 Actual executor focus, waiting order or evidenced parallel operations; delegation necessity and independent gates:
-Delegated work/check identifiers, related input revision, actual executor and confirmed assignment:
+Delegated/check task IDs, related parent/input revision, actual host handle, confirmed dispatch/assignment and read-back (when a Board is enabled):
 ```
 
 ## Work contract
@@ -33,7 +33,7 @@ Design outcome/readiness and affected blocked versus independent work (when full
 Planned roles and active tool catalog availability evidence:
 Lead serial responsibility or named parallel owner; independent Tester only when a distinct gate requires it; Reviewer when material:
 Checkout plan when parallel writers need isolation (optional): exact worktree path/branch per writer, pinned common base, shared-contract owners, separated resources, integration target/owner. See [isolated worktree guidance](isolated-worktrees.md); omit for shared-checkout or read-only work.
-Serial Lead execution (when used) and self-check evidence; preserve separately required independent gates:
+Lead-inline execution (when used) and self-check evidence; preserve separately required independent gates:
 Source versus active tool profile expectations and unavailable-role user decisions:
 Blueprint applicability and evidence:
 Blueprint path/revision and module IDs (when applicable):
@@ -115,7 +115,7 @@ Host-reported role identity: confirmed value | unknown (not reported)
 Source profile expectation; active tool definition; resolved model/effort: confirmed value | unknown
 Final known status; deviations and user-approved alternative evidence:
 Final user-facing actual roster: every created/used child for this task, or explicit none
-Check identifiers, actual executor and observed verification state:
+Board check task/related parent IDs, actual executor and observed lifecycle; historical omissions disclosed without fabricated past assignments:
 Related-task closeout: completed facts, remaining acceptance owner/trigger, stopped-write/process evidence, Release/read-back result and unresolved allocations:
 ```
 
@@ -146,7 +146,7 @@ UI review (when applicable): brief/baseline, integrated-page evidence, visual st
 Evidence inspected:
 Findings: impact, file reference, evidence
 Disposition and human decision: finding ID, certainty, trigger/path, mitigations, must-fix | human-decision | optional, decision owner/question/options/consequences, affected gate and permitted independent work
-Internal gate evidence when due: reviewed source snapshot, distinct observed checker, and recorded result; label Lead self-check as non-independent
+Internal gate evidence when due: requiredChecks, subject freeze, distinct actual principal, accepted checker submission/checkResults; explicitly non-independent self-check or absent machine gate
 PR assistance: change/impact map, issue/discussion/CI, contributor-code execution limits, draft versus authorized external action, updated-commit reconciliation
 Material finding closure (reuse existing issue/Work IDs): owner; applicable source revision; fixed/rejected/deferred/open disposition and authority/reason; changed scope; original-symptom and affected-regression evidence; required independent rereview and actual result/gap; remaining dependency restriction and next checkpoint
 Uncovered risk:

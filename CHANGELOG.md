@@ -2,6 +2,25 @@
 
 English | [简体中文](CHANGELOG.zh-CN.md)
 
+## [2.1.1] - 2026-11-29
+
+### Added
+
+- Bring the standalone Task Board to the stable branch. Switch between registered projects and sessions in one browser dashboard, open supported references in place, and handle final acceptance or intermediate human work from the cards.
+- Let users opt in to capture explicit Team feedback locally or route a redacted summary to a designated Codex chat. Keep delivery acknowledgments separate from storage receipts.
+
+### Changed
+
+- Show the entry point, steps, expected result, and requested feedback on cards awaiting human work. Flag older cards with incomplete instructions and show the next human action in the session sidebar.
+- Reuse a compatible Task Board runtime or provision the pinned runtime as needed on Windows x64. Check the selected package and the installed launcher during verification.
+- Promote the exact tested Beta candidate, pin the reviewed master base, and reconcile applicable stable hotfixes before promotion. Preserve each branch's published release notes.
+
+### Fixed
+
+- Show the checklist and what to report directly on human verification cards before opening the details.
+- Keep alternate package sources as data during installation, restore trusted-checkout checks, and run isolated package tests offline with the necessary Board inputs.
+- Keep stable promotion blocked until the tested Beta content has landed.
+
 ## [1.2.0] - 2026-11-23
 
 ### Added

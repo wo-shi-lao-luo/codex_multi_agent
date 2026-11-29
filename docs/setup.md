@@ -12,7 +12,7 @@ If a runtime is missing, follow its official installation instructions using the
 - [PowerShell on Ubuntu](https://learn.microsoft.com/en-us/powershell/scripting/install/install-ubuntu); other Linux distributions need their corresponding Microsoft installation instructions
 - [Codex CLI](https://learn.chatgpt.com/docs/codex/cli)
 
-Choose a runtime for the detected operating system and architecture. Dependency acquisition is a separate manual step: setup does not run a package manager, download software, log in, or send inference requests. Network and device-identifier approvals for earlier acceptance runs do not authorize new downloads or account activity.
+For `Doctor` and `Verify`, setup does not download or provision runtimes. Full `Install` prepares the Task Board launcher runtime unless `-Offline` is selected: it reuses compatible Node from inherited `PATH` or provisions pinned Node.js `26.13.0` into the private AgentsHome cache. This applies to implemented Windows/macOS/Linux paths; only Windows x64 has been verified. Runtime acquisition uses the pinned official archive with digest verification; setup does not run a package manager, log in, or send inference requests. Network and device-identifier approvals from earlier runs do not authorize new downloads or account activity.
 
 Client checks must run with external networking denied. macOS uses the operating system's Seatbelt sandbox. Linux needs a working `bwrap` executable and the namespace permissions needed by Bubblewrap. If the sandbox is absent or blocked by the host policy, setup stops with guidance. It does not retry the client without isolation, use `sudo`, or modify global AppArmor or sysctl policy.
 
@@ -30,6 +30,25 @@ The first command defaults to `Doctor`. It checks prerequisite readiness without
 
 For an optional user-level Team routing preference, add `-EnableTeamGuidance` to `-Action Install`. The option previews or appends a marked section in the selected Codex home's `AGENTS.md` after explicit opt-in. See [preview, enablement, and removal](codex-install.md#optional-team-routing-for-all-repositories).
 
+## Optional Task Board diagnostics and tests
+
+The Task Board runtime is not needed for ordinary questions, brief explanations, or standalone read-only consultation/review, and users may opt out of Board activation. Authorized execution tasks use the Board visibility checkpoint by default; if runtime prerequisites are unavailable, activation remains pending and independently safe authorized work may continue. Full installation provisions its launcher runtime unless `-Offline` is selected; offline mode forbids network acquisition and requires compatible Node on `PATH` or a verified `-RuntimeArchivePath`. `BoardDoctor` is informational: it selects the managed runtime when available, checks Node.js `>=26.13.0 <27` and actual built-in `node:sqlite` SQLite `>=3.54.0`, and never downloads or changes global configuration. `Doctor` and `Verify` are also download-free. `-WhatIf` is read-only and does not provision. Windows x64 is the only verified installation platform; macOS/Linux behavior remains unverified.
+
+```powershell
+pwsh -NoProfile -File ./scripts/setup-user.ps1 -Action BoardDoctor
+```
+
+Use `-BoardNodePath <path>` to select a one-shot diagnostic override. A missing/unsupported runtime is reported as Board unavailable; for an authorized execution task, Board activation remains pending while independently safe work may continue. The macOS/Linux `scripts/setup.sh` Install action delegates to the full installer and therefore provisions the runtime by default (or requires a compatible PATH runtime/local archive with `-Offline`). This path is implemented but remains unverified on macOS/Linux.
+
+Task Board source and package tests are separately opt-in. The opt-in runtime-install suite requires an explicit `-RuntimeArchivePath`. The existing `install-user` suite accepts `-TaskBoardNodePath` (launcher), `-NodePath` (direct), or `-RuntimeArchivePath`; it always runs offline. The normal full test run requires an actually compatible Board Node runtime or an explicit archive and never downloads one. Select `-Suite task-board` for source behavior or `-Suite task-board-package` for packaged runtime checks:
+
+```powershell
+pwsh -NoProfile -File ./scripts/test.ps1 -Suite task-board
+pwsh -NoProfile -File ./scripts/test.ps1 -Suite task-board-package -TaskBoardManifestSha256 '<reviewed-manifest-sha256>' -TaskBoardAppSha256 '<reviewed-app-sha256>'
+```
+
+Use `-TaskBoardNodePath <path>` to select the Node executable for either suite. The package suite's `CurrentPayload` check requires explicit manifest and application hashes that have already been reviewed for the candidate payload. Do not derive the expected hashes automatically from unreviewed source. See the [Task Board contract](../skills/team-core/references/task-coordination.md) for the optional capability boundary and current operation help for exact CLI fields.
+
 ## Optional integrations
 
 These integrations are not prerequisites for the Kit. Installing or updating the Kit does not install or enable them.
@@ -40,6 +59,14 @@ These integrations are not prerequisites for the Kit. Installing or updating the
 | [OpenSpec](https://github.com/Fission-AI/OpenSpec/tree/v1.13.2) | Specification, change and archive management. | The adapter supports `@fission-ai/openspec` **1.13.2**, PowerShell 7 and Node.js **20.19+**. Install separately with user approval, then explicitly enable integration in each target project; see the [supported profile, setup and recovery guide](../skills/team-core/references/openspec-integration.md). Do not substitute the latest upstream version without compatibility verification. |
 
 The Kit does not download or install Impeccable or enable its hooks. It is not a setup prerequisite. The reminder is informational; a link or file on disk does not prove the active client loaded the capability. Follow the adapter when a relevant task encounters a known installation that the active role cannot access. OpenSpec does not generate an installation reminder, and projects without an opt-in marker continue using the normal Kit workflow.
+
+## Optional local Team feedback
+
+Use `$team Enable local feedback capture` for your installation. It is disabled by default. When enabled, Team records a redacted summary when you explicitly identify a problem with current or directly related completed Team work. The direct local store is `~/.agents/codex-multi-agent/feedback/user-events/`. A chat can read the setting while its workspace policy blocks writes to that store. Capture requires the Team workflow and does not monitor chats in the background.
+
+Use `$team Review recent feedback` or `$team Disable local feedback capture`. Disabling preserves prior records for review. Promoting a finding requires your approval. See the [feedback recording contract](../skills/team-core/references/feedback-recording.md#capture-explicit-user-feedback).
+
+If project chats cannot write to the shared store, create a dedicated local Codex chat backed by a writable Git worktree and ask Team to bind it as the feedback receiver. One explicit binding per installation selects where new feedback goes. Approved redacted summaries appear in that chat's history, then the receiver saves them under that project's ignored `_work/team-feedback/` directory. An acknowledgment that a message was sent does not confirm that it was saved. This requires native chat messaging and any applicable host authorization. Review the inbox in the receiver chat. See [receiver setup and receipts](../skills/team-core/references/feedback-recording.md#optional-receiver-chat).
 
 ## Additional setup options
 
@@ -63,9 +90,9 @@ Use `-CodexHome` and `-AgentsHome` for explicit alternative installation roots. 
 
 ## What verification establishes
 
-Client probes use a fresh temporary `HOME` and `CODEX_HOME`, with no imported personal authentication or client configuration. They retain the caller's executable search `PATH` so an existing npm launcher can locate Node.js; other child environment values remain explicitly allowlisted. Compatibility is checked by the reported version and actual local initialization/Skill-list operations. `-TimeoutSeconds` bounds individual client probes, previews and Verify calls; the default is `120`, with a permitted range of `1` to `300` seconds. An authorized full Install waits for its finite trusted file transaction to finish rather than killing an active deployment at a universal wall-clock deadline; installer pipe collection remains bounded after process exit. Interrupted transactions retain the documented journal recovery path. The check does not substitute another client or model when a capability is missing.
+Client probes use a fresh temporary `HOME` and `CODEX_HOME`, with no imported personal authentication or client configuration. They retain the caller's executable search `PATH` so an existing npm launcher can locate Node.js; other child environment values remain explicitly allowlisted. Compatibility is checked by the reported version and actual local initialization/Skill-list operations. `-TimeoutSeconds` bounds individual client probes, previews and Verify calls; the default is `120`, with a permitted range of `1` to `300` seconds. An authorized full Install waits for its finite trusted file transaction to finish rather than killing an active deployment at a universal wall-clock deadline; dependency downloads, runtime probes and extraction retain their separate bounds, and installer pipe collection remains bounded after process exit. Interrupted transactions retain the documented journal recovery path. The check does not substitute another client or model when a capability is missing.
 
-After installation, setup requires successful receipt verification and client discovery of every expected kit Skill at its installed path. The expected names and count come from the selected source inventory. The probe creates an owned temporary `.agents/skills` alias to the selected installed Skill root and checks each returned path against the actual installed file. Unrelated personal Skills do not replace or satisfy any required kit entry. This checks that the tested client can parse and discover those installed resources; it does not prove that the user's existing configuration or currently open session has enabled them, and it does not establish account/model availability, loaded agent role or model identity, or a completed development workflow. Those require separate acceptance evidence.
+After installation, setup requires successful receipt verification and client discovery of every expected kit Skill at its installed path. The expected names and count come from the selected source inventory, currently 19 Skills, rather than a fixed discovery count. The probe creates an owned temporary `.agents/skills` alias to the selected installed Skill root and checks each returned path against the actual installed file. Unrelated personal Skills do not replace or satisfy any required kit entry. This checks that the tested client can parse and discover those installed resources; it does not prove that the user's existing configuration or currently open session has enabled them, and it does not establish account/model availability, loaded agent role or model identity, or a completed development workflow. Those require separate acceptance evidence.
 
 For an existing managed Skill with malformed content, an explicitly requested `-Action Install -Force` can proceed through the existing manager's backup/replacement flow after client compatibility checks. The pre-install probe does not require that broken installation to pass discovery; the fresh post-install probe still requires a valid receipt and complete discovery of the selected source's Skills. `Verify` remains strict and does not perform repairs. Linked paths and other deployment conflicts retain the manager's existing protections.
 

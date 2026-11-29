@@ -4,12 +4,14 @@
 [CmdletBinding()]
 param(
   [string]$ProjectRoot = (Split-Path -Parent $PSScriptRoot),
-  [ValidateNotNullOrEmpty()][string]$MasterBaseRef
+  [Alias('MasterBaseRef')][ValidateNotNullOrEmpty()][string]$ReleaseBaseRef,
+  [ValidatePattern('\A[0-9a-f]{40}\z')][string]$BetaPromotionPrHead
 )
 
 $ErrorActionPreference = 'Stop'
 $failures = [System.Collections.Generic.List[string]]::new()
 . (Join-Path $PSScriptRoot 'release-signals.ps1')
+. (Join-Path $PSScriptRoot 'release-promotion.ps1')
 
 # Compare ordered signals or sorted multisets supplied by callers; preserve duplicate entries.
 function Compare-Signals {
@@ -65,15 +67,16 @@ try {
   if ($failures.Count -eq 0) {
     $version = $contents['VERSION'].Trim()
     if ($version -notmatch '^\d+\.\d+\.\d+$') { $failures.Add('VERSION must be X.Y.Z.') }
-    if ($MasterBaseRef) {
-      $baseCommit = & git -C $root rev-parse --verify --end-of-options "${MasterBaseRef}^{commit}" 2>$null
-      if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve the master base commit.' }
+    if ($ReleaseBaseRef) {
+      $baseCommit = & git -C $root rev-parse --verify --end-of-options "${ReleaseBaseRef}^{commit}" 2>$null
+      if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve the target release commit.' }
       $baseVersion = (& git -C $root show "${baseCommit}:VERSION" 2>$null) -join ''
       if ($LASTEXITCODE -ne 0 -or $baseVersion -cnotmatch '^\d+\.\d+\.\d+$') {
-        throw 'Master base commit must contain a numeric VERSION.'
+        throw 'The target release commit must contain a numeric VERSION.'
       }
+      Assert-ReleasePromotion -Root $root -BaseCommit $baseCommit -Version $version -BetaPrHead $BetaPromotionPrHead
       if ([version]$version -le [version]$baseVersion) {
-        $failures.Add("VERSION $version must be newer than master VERSION $baseVersion.")
+        $failures.Add("VERSION $version must be newer than the target branch VERSION $baseVersion.")
       }
       $stamp = Join-Path $root 'skills/team-core/runtime/kit-version.txt'
       if (-not (Test-Path -LiteralPath $stamp -PathType Leaf) -or
@@ -108,8 +111,8 @@ try {
         $signals = @{}
         foreach ($name in $pair) {
           $signals[$name] = @(Get-ReleaseSignals $name $parts[$name].Prose $version $failures)
-          if ($MasterBaseRef -and $signals[$name] -clike 'Unreleased|*') {
-            $failures.Add("$name still has changes under Unreleased. Promote them to the new version before merging to master.")
+          if ($ReleaseBaseRef -and $signals[$name] -clike 'Unreleased|*') {
+            $failures.Add("$name still has changes under Unreleased. Promote them to the new version before merging to the release branch.")
           }
         }
         Compare-Signals 'CHANGELOG release/date/category/item structure' $signals[$english] $signals[$chinese]

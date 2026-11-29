@@ -10,7 +10,7 @@ Use one current finding/coverage record rather than a second tracker.
 
 1. **Pin the input.** Record repository, intended behavior, exact base/head commits
    or a dirty-diff/file manifest, scope and exclusions. Include relevant untracked
-   files and generated consumers. A caller-supplied
+   files and generated consumers. A Board freeze counter or caller-supplied
    fingerprint alone does not prove filesystem content unchanged.
 2. **Understand intent.** Read applicable requirements, issue, approved constraints,
    architecture and project rules. Identify preserved behavior and acceptance
@@ -121,9 +121,15 @@ routes findings to the owner. After repair, rerun affected checks and conduct an
 due rereview while preserving issue history.
 
 Respect the existing risk tier: a scoped Lead/author backcheck remains non-independent.
-When independent review is due, declare the gate before execution. Retain the
-reviewed snapshot, actual distinct checker and submitted result in the
-authoritative Work/Review record.
+When independent review is due on an enabled Board, declare
+`acceptancePolicy.requiredChecks` with `kind: independent-review` on the subject before
+execution, and link the distinct check task to its `frozen-submission`. Use actual
+distinct principal/role evidence, an accepted checker submission and
+`checkResults: [{ checkId, taskId, submissionId }]` at acceptance. An empty requiredChecks
+policy, `gatesSatisfied` boolean or reviewer-named card does not enforce review.
+Amend/reapprove existing contracts through normal reconciliation, never silently or
+retroactively. Without Board retain due independent evidence in the authoritative
+Work/Review record and state the absent machine gate; no replacement queue is needed.
 Confirm current source still matches reviewed content. Independent review is neither
 human acceptance nor authorization for Git delivery.
 

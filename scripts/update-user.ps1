@@ -4,6 +4,8 @@ param(
   [string]$AgentsHome = (Join-Path $HOME '.agents'),
   [string]$SourceRoot = (Split-Path -Parent $PSScriptRoot),
   [string]$GitRef,
+  [string]$RuntimeArchivePath,
+  [switch]$Offline,
   [switch]$EnableTeamGuidance,
   [switch]$Force
 )
@@ -20,6 +22,8 @@ $arguments = @{
   SourceRoot = $SourceRoot
 }
 if ($GitRef) { $arguments.GitRef = $GitRef }
+if ($RuntimeArchivePath) { $arguments.RuntimeArchivePath = $RuntimeArchivePath }
+if ($Offline) { $arguments.Offline = $true }
 if ($EnableTeamGuidance) { $arguments.EnableTeamGuidance = $true }
 if ($Force) { $arguments.Force = $true }
 if ($WhatIfPreference) { $arguments.WhatIf = $true }

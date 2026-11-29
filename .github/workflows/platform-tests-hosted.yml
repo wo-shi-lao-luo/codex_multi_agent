@@ -50,6 +50,11 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Set up the pinned Board runtime on this disposable runner
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '26.13.0'
+
       - name: Record native provenance and run local checks
         shell: pwsh
         run: |
