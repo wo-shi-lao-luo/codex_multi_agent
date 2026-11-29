@@ -271,6 +271,16 @@ button:active:not(:disabled) { background: #dbe8ff; }
 .manual-guide-steps li { padding-inline-start: 2px; white-space: pre-wrap; }
 .manual-guide-steps li + li { margin-top: 6px; }
 .manual-guide-expected { color: var(--muted); }
+.human-step-guidance {
+  margin-block: 8px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--border);
+}
+.task .human-step-guidance { font-size: 13px; }
+.human-step-guidance .human-step-result-prompt {
+  margin-block-start: 6px;
+  white-space: pre-wrap;
+}
 
 .task-detail {
   width: min(100% - 28px, 690px);

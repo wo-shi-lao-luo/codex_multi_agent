@@ -9,6 +9,7 @@ The two historical `0.10.1` preview records came from separate development branc
 ### Changed
 
 - Show the entry point, required actions, expected outcome, and result to report directly on dashboard cards that need human work. Mark legacy cards with incomplete instructions and show the next human action in the session sidebar.
+- Show the human verification checklist and what to report directly on list cards. Keep dependency setup and receipt validation in the trusted installer and run package fixtures offline.
 - Validate release notes against the target branch. Pin the tested Beta commit for stable promotion, and recheck the candidate when master receives a hotfix.
 
 ## [2.1.0] - 2026-11-27

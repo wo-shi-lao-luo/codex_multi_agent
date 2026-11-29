@@ -67,6 +67,13 @@ function Test-RuntimePin($Selected, $Trusted) {
 $committed = $false
 $dependency = $null
 try {
+  # Restore full package validation only for the trusted script's own checkout.
+  # Alternate directories and Git objects supply data to the deployment engine.
+  $trustedRoot = Split-Path -Parent $PSScriptRoot
+  if (-not $GitRef -and [IO.Path]::GetFullPath($SourceRoot) -ceq $trustedRoot) {
+    & (Join-Path $PSScriptRoot 'validate.ps1') | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'PACKAGE: Trusted checkout validation failed.' }
+  }
   $arguments = @('-Action','Deploy','-SourceRoot',$SourceRoot,'-CodexHome',$CodexHome,'-AgentsHome',$AgentsHome)
   if ($GitRef) { $arguments += @('-GitRef',$GitRef) }
   if ($Force) { $arguments += '-Force' }
@@ -104,18 +111,10 @@ try {
   if ($deployment.action -cne 'deployed') { throw 'DEPLOYMENT: Payload was not committed.' }
   $committed = $true
   $verified = Invoke-TrustedDeployment @('-Action','Verify','-CodexHome',$CodexHome,'-AgentsHome',$AgentsHome)
-  if ($verified.valid -cne $true) { throw 'DEPLOYMENT: Installed receipt verification failed.' }
-  if ($preview.boardRequired) {
-    $launcher = Join-Path $AgentsHome 'skills/team-core/scripts/task-board.ps1'
-    $reply = Invoke-BoardRuntimeProcess (Get-Process -Id $PID).Path @('-NoProfile','-File',
-      $launcher,'-AgentsHome',$AgentsHome,'runtime-doctor')
-    if (($reply.schemaVersion -isnot [long] -and $reply.schemaVersion -isnot [int]) -or
-        $reply.schemaVersion -ne 1 -or $reply.operation -cne 'runtime-doctor' -or
-        $reply.ok -isnot [bool] -or $reply.ok -cne $true) {
-      throw 'RUNTIME_PROTOCOL: Installed launcher returned an invalid response.'
-    }
-    Assert-BoardRuntimeVersions $reply.result
-    $dependency.diagnostic = $reply.result
+  # The trusted runtime probe ran before deployment. Verify the installed bytes
+  # without invoking code supplied by the selected package.
+  if ($verified.valid -cne $true -or $verified.packageDigest -cne $preview.packageDigest) {
+    throw 'DEPLOYMENT: Installed receipt verification failed.'
   }
   $deployment.installationComplete = $true
   $deployment.filesCommitted = $true

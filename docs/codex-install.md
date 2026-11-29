@@ -106,7 +106,9 @@ Verify in a fresh Codex chat with a normal engineering request that omits the Sk
 
 ## Check discovery and report
 
-After deployment, check the installed receipt/payload and the actual Task Board launcher health:
+The full installer checks the trusted checkout when it is the selected source, probes the required Node and SQLite runtime before deployment, and verifies the exact installed payload against its receipt. Alternate directories and Git refs supply package data. The installer does not launch code from the selected payload.
+
+After deployment, use receipt verification to check the installed files. For a source you trust to execute, run the installed Task Board launcher separately to check its health:
 
 ```powershell
 .\scripts\deploy-user.ps1 -Action Status
@@ -115,7 +117,7 @@ $launcher = Join-Path $HOME '.agents/skills/team-core/scripts/task-board.ps1'
 & $launcher -BoardArguments @('runtime-doctor')
 ```
 
-Full installation is complete only when receipt Verify succeeds and launcher doctor reports `available: true`. If either check fails or is unexpected, treat the operation as unsuccessful even if payload files were committed; inspect the status and follow [safe deployment](safe-deployment.md) to restore a verified snapshot or repair. Compare version and source provenance with the selected checkout. Keep receipts private: status and backup metadata can contain local paths or machine-specific details.
+The launcher is ready for Board use when its doctor reports `available: true`. If receipt verification or the separate launcher check fails, inspect the status and follow [safe deployment](safe-deployment.md) to restore a verified snapshot or repair. Compare version and source provenance with the selected checkout. Keep receipts private: status and backup metadata can contain local paths or machine-specific details.
 
 Open a fresh Codex conversation or restart the client if a newly installed Skill does not appear. Files on disk do not prove that the active client loaded a Skill or agent. See OpenAI's [Skills discovery guidance](https://learn.chatgpt.com/docs/build-skills) and [subagent guidance](https://learn.chatgpt.com/docs/agent-configuration/subagents) for their current discovery behavior. A packaged agent name or model assignment is not proof that the target account has that role or model available. If you want to check a named role or model, check availability in the target account/client separately; this optional check does not require the Kit to be installed first.
 

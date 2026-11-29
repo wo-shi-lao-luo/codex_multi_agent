@@ -78,6 +78,11 @@ function Invoke-BoardRuntimeProbe([string]$NodePath, [string]$CliPath) {
     $result = Invoke-BoardRuntimeProcess $NodePath @('-e', $code)
   }
   Assert-BoardRuntimeVersions $result
+  if (-not $CliPath) {
+    # Keep the same successful diagnostic fields when using the trusted fixed probe.
+    $result.reasonCode = 'READY'
+    $result.requirements = @{ node='>=26.13.0 <27'; sqlite='>=3.54.0' }
+  }
   return $result
 }
 
@@ -141,7 +146,10 @@ function Save-BoardRuntimeArchive([string]$Archive, [string]$Destination) {
       $cancel.Token).GetAwaiter().GetResult()
     try {
       if ([int]$response.StatusCode -ne 200) { throw 'RUNTIME_DOWNLOAD: Official download failed.' }
-      $input = $response.Content.ReadAsStreamAsync($cancel.Token).GetAwaiter().GetResult()
+      # .NET Core 3.1 lacks a cancellation-token overload for opening the stream.
+      $streamTask = $response.Content.ReadAsStreamAsync()
+      $streamTask.Wait($cancel.Token)
+      $input = $streamTask.GetAwaiter().GetResult()
       $output = [IO.File]::Create($Destination)
       try {
         $buffer = [byte[]]::new(65536)

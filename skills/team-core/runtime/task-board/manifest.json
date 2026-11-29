@@ -279,7 +279,7 @@
     },
     {
       "path": "packages/task-board/web/dashboard.css",
-      "sha256": "768326f3ab92f652ea9996690ee389af4774895bd5f98842adde7a4d2df7e8dc"
+      "sha256": "a03cfa816f009956c3de9944d05e517857802d054e19b9ca15dbb4a745b29e22"
     },
     {
       "path": "packages/task-board/web/dashboard.html",
@@ -287,7 +287,7 @@
     },
     {
       "path": "packages/task-board/web/dashboard.js",
-      "sha256": "9821c84566ea5c51ef0f9b42a39d4e006236419a6df9fe00e2c0c120429d532c"
+      "sha256": "f0f195cc0a21b1ffe70702d77beac3d3a46c791742e061773995036e489dc366"
     },
     {
       "path": "packages/task-board/web/index.html",
@@ -577,7 +577,7 @@
     },
     {
       "path": "web/dashboard.css",
-      "sha256": "768326f3ab92f652ea9996690ee389af4774895bd5f98842adde7a4d2df7e8dc"
+      "sha256": "a03cfa816f009956c3de9944d05e517857802d054e19b9ca15dbb4a745b29e22"
     },
     {
       "path": "web/dashboard.html",
@@ -585,7 +585,7 @@
     },
     {
       "path": "web/dashboard.js",
-      "sha256": "9821c84566ea5c51ef0f9b42a39d4e006236419a6df9fe00e2c0c120429d532c"
+      "sha256": "f0f195cc0a21b1ffe70702d77beac3d3a46c791742e061773995036e489dc366"
     },
     {
       "path": "web/index.html",

@@ -68,6 +68,19 @@ function Copy-TestPackage {
   foreach ($item in $items) {
     Copy-Item -LiteralPath (Join-Path $source $item) -Destination $destination -Recurse -Force
   }
+  # Keep the generated Board paired with the exact inputs used by package validation.
+  if (Test-Path -LiteralPath (Join-Path $source 'skills/team-core/runtime/task-board')) {
+    $boardSource = Join-Path $destination 'packages'
+    New-Item -ItemType Directory -Path $boardSource -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $source 'packages/task-board') -Destination $boardSource -Recurse
+    Copy-Item -LiteralPath (Join-Path $source '.gitattributes') -Destination $destination
+    foreach ($name in 'LICENSE','LICENCE','COPYING') {
+      foreach ($relative in $name,"$name.txt","$name.md") {
+        $license = Join-Path $source $relative
+        if (Test-Path -LiteralPath $license -PathType Leaf) { Copy-Item -LiteralPath $license -Destination $destination }
+      }
+    }
+  }
   if ($Profile -eq 'Narrow') {
     foreach ($relative in @('docs/formatter-tool.md')) {
       $target = Join-Path $destination $relative
@@ -87,6 +100,12 @@ function Copy-TestPackage {
       Copy-Item -LiteralPath $document.FullName -Destination $destination
     }
   }
+}
+
+# Fixture installs are offline; the runner can supply an explicitly selected archive.
+function Get-TestOfflineInstallArguments {
+  '-Offline'
+  if ($env:CODEX_KIT_TEST_RUNTIME_ARCHIVE) { '-RuntimeArchivePath'; $env:CODEX_KIT_TEST_RUNTIME_ARCHIVE }
 }
 
 # A complete hidden-file-inclusive manifest detects additions, removals and byte edits.

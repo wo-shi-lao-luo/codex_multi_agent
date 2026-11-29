@@ -69,7 +69,7 @@ function Run-Script([string]$Path, [string[]]$Arguments = @()) {
 # Formatter documents are required existing validator links, not invented fixtures.
 function Copy-Package {
   Copy-TestPackage -SourceRoot $repo -DestinationRoot $package `
-    -Profile Narrow -IncludeConfig $true
+    -Profile PublicDocs -IncludeConfig $true
 }
 
 # The actual validator must match expected validity; retain diagnostics on mismatch.
@@ -111,8 +111,8 @@ try {
     # Expected: source, installed bytes and receipt hashes agree only in fake homes.
     $codexHome = Join-Path $sandbox 'fake-codex'
     $agentsHome = Join-Path $sandbox 'fake-agents'
-    $install = Run-Script (Join-Path $package 'scripts/install-user.ps1') @(
-      '-CodexHome', $codexHome, '-AgentsHome', $agentsHome
+    $install = Run-Script (Join-Path $package 'scripts/install-user.ps1') (
+      (@('-CodexHome', $codexHome, '-AgentsHome', $agentsHome) + @(Get-TestOfflineInstallArguments))
     )
     Assert ($install.Exit -eq 0) "WEB03 fake-home installation failed: $($install.Error)"
     $receipt = Get-Content -LiteralPath (
