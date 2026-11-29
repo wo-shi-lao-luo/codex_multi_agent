@@ -39,7 +39,7 @@ Development branches may keep pending notes under `Unreleased`. Pull requests to
 
 ## Publish a stable hotfix
 
-Start from the current `master` and increment its patch version according to the existing version rules. Bring the fix back to Beta when applicable, without copying master release metadata. For example, a `1.2.1` emergency fix can be folded into a `2.1.1` candidate without changing that candidate's version. If master has already published `2.1.1` or a later version, incorporate the applicable fix into Beta, choose a new version above master (for example `2.1.2`), and recheck affected behavior before promotion.
+Start from the current `master` and increment its patch version according to the existing version rules. Bring the fix back to Beta when applicable, without copying master release metadata. For example, a `1.2.1` emergency fix can be folded into an unmerged `2.1.1` Beta PR without changing its target version. Use a new preview sequence number if an earlier preview tag already exists. If either target has already published `2.1.1` or a later version, incorporate the applicable fix into Beta, choose a new version above both branches (for example `2.1.2`), and recheck affected behavior before promotion.
 
 Run the release check for the actual target. For a local check of an in-flight Beta source, independently verify its exact head in GitHub, fetch that ref, and pass the verified commit as `-BetaPromotionPrHead`.
 
