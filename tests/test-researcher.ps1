@@ -118,7 +118,7 @@ try {
 
   $codex = Join-Path $sandbox 'fake-codex'
   $agents = Join-Path $sandbox 'fake-agents'
-  $targets = @('-CodexHome', $codex, '-AgentsHome', $agents)
+  $targets = @('-CodexHome', $codex, '-AgentsHome', $agents) + @(Get-TestOfflineInstallArguments)
   # RS-03 preview: fresh explicit fake homes stay absent.
   # Expected: successful real preview creates neither target.
   $preview = Invoke-ResearcherScript 'scripts/install-user.ps1' ($targets + '-WhatIf')

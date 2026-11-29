@@ -5,7 +5,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'helpers/platform.ps1')
+. (Join-Path $PSScriptRoot 'helpers/package-test.ps1')
 $root = Split-Path -Parent $PSScriptRoot
 $installer = Join-Path $root 'scripts\install-user.ps1'
 $updater = Join-Path $root 'scripts\update-user.ps1'
@@ -62,7 +62,39 @@ function Get-InstalledPath {
 try {
   New-Item -ItemType Directory -Path $testRoot -ErrorAction Stop | Out-Null
   & (Join-Path $PSScriptRoot 'test-team-guidance.ps1')
-  & $installer -CodexHome $codexHome -AgentsHome $agentsHome @runtimeArguments
+  # A trusted checkout missing a required Agent must fail preview before creating homes.
+  $invalidSource = Join-Path $testRoot 'missing-profile'
+  $copyArguments = @{
+    SourceRoot = $root
+    DestinationRoot = $invalidSource
+    Profile = 'PublicDocs'
+    IncludeConfig = $true
+  }
+  Copy-TestPackage @copyArguments
+  Remove-Item -LiteralPath (Join-Path $invalidSource 'agents/team-tester.toml')
+  $invalidInstaller = Join-Path $invalidSource 'scripts/install-user.ps1'
+  $invalidCodexHome = Join-Path $testRoot 'invalid-codex'
+  $invalidAgentsHome = Join-Path $testRoot 'invalid-agents'
+  $invalidPreview = Invoke-TestPowerShell -Arguments @(
+    '-File', $invalidInstaller, '-CodexHome', $invalidCodexHome,
+    '-AgentsHome', $invalidAgentsHome, '-Offline', '-WhatIf'
+  )
+  Assert-Condition (
+    $invalidPreview.ExitCode -eq 1 -and $invalidPreview.Output -match 'team-tester'
+  ) 'Trusted checkout validation did not report the missing Agent.'
+  Assert-Condition (
+    -not (Test-Path -LiteralPath $invalidCodexHome) -and
+    -not (Test-Path -LiteralPath $invalidAgentsHome)
+  ) 'Rejected preview created installation homes.'
+
+  # A valid install returns a successful trusted runtime probe and a receipt for the selected package.
+  $installation = & $installer -CodexHome $codexHome -AgentsHome $agentsHome @runtimeArguments |
+    Out-String | ConvertFrom-Json
+  Assert-Condition (
+    $installation.installationComplete -and $installation.filesCommitted -and
+    $installation.dependency.diagnostic.available -and
+    $installation.dependency.diagnostic.reasonCode -ceq 'READY'
+  ) "Initial installation did not report a verified runtime and committed payload. $($installation.reason)"
 
   $receiptPath = Join-Path $agentsHome 'codex-multi-agent\\install-receipt.json'
   Assert-Condition (Test-Path -LiteralPath $receiptPath) 'Initial installation did not create a receipt.'
@@ -102,6 +134,9 @@ try {
 
   $receipt = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json -ErrorAction Stop
   Assert-Condition ($receipt.schemaVersion -eq 2) 'Installation receipt has an unexpected schema version.'
+  Assert-Condition (
+    $installation.packageDigest -ceq $receipt.packageDigest
+  ) 'Initial installation did not verify the same package recorded in its receipt.'
   Assert-Condition ($receipt.kitVersion -eq (Get-Content -LiteralPath (Join-Path $root 'VERSION') -Raw).Trim()) 'Installation receipt has an unexpected kit version.'
   Assert-Condition (@($receipt.files).Count -eq $packageFiles.Count) 'Installation receipt does not cover every packaged file exactly once.'
   foreach ($packageRelativePath in $packageFiles.Keys) {

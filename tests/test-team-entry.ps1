@@ -126,17 +126,7 @@ function Fixture([string]$Relative, [string]$Body) {
 function Copy-Package {
   Copy-TestPackage -SourceRoot $repo -DestinationRoot $package `
     -Profile PublicDocs -IncludeConfig $true
-  # The shipped generated Board requires its exact source inputs, even in a routing fixture.
-  # Preserve actual bytes; never remove the runtime or weaken its validator to get a pass.
-  foreach ($relative in @('.gitattributes','packages/task-board','LICENSE','LICENCE','COPYING',
-      'LICENSE.txt','LICENSE.md','LICENCE.txt','LICENCE.md','COPYING.txt','COPYING.md')) {
-    $source = Join-Path $repo $relative
-    if (Test-Path -LiteralPath $source) {
-      $target = Join-Path $package $relative
-      [IO.Directory]::CreateDirectory((Split-Path -Parent $target)) | Out-Null
-      Copy-Item -LiteralPath $source -Destination $target -Recurse
-    }
-  }
+
 }
 
 # Invoke the actual copied consumer and retain failure diagnostics. Validator
@@ -290,9 +280,8 @@ This fixture establishes no native behavior or installation acceptance.
     # Expected: three source/installed/receipt hashes agree in owned fake homes only.
     $codexHome = Join-Path $sandbox 'fake-codex'
     $agentsHome = Join-Path $sandbox 'fake-agents'
-    $installed = Run-Script (Join-Path $package 'scripts/install-user.ps1') @(
-      '-CodexHome', $codexHome, '-AgentsHome', $agentsHome
-    )
+    $installArguments = @('-CodexHome', $codexHome, '-AgentsHome', $agentsHome) + @(Get-TestOfflineInstallArguments)
+    $installed = Run-Script (Join-Path $package 'scripts/install-user.ps1') $installArguments
     Assert ($installed.Exit -eq 0) "TE06 fake-home installation failed: $($installed.Error)"
     $receipt = Get-Content -LiteralPath (
       Join-Path $agentsHome 'codex-multi-agent/install-receipt.json'

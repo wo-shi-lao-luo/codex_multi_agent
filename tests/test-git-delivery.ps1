@@ -558,7 +558,7 @@ try {
 
     $package = Join-Path $sandbox 'package'
     Copy-TestPackage -SourceRoot $repo -DestinationRoot $package `
-      -Profile Narrow -IncludeConfig $false
+      -Profile PublicDocs -IncludeConfig $true
     $validator = Join-Path $package 'scripts/validate.ps1'
     $valid = Run-Native $pwshExe @('-NoProfile', '-File', $validator)
     Assert ($valid.Exit -eq 0) "GD06a: intact copied package rejected: $($valid.Out) $($valid.Error)"
@@ -614,18 +614,18 @@ try {
   }
 
   if ($InstallCopyOnly) {
-    # GD10: helper fixes after the full installer run must reach the final payload.
+    # GD10: helper fixes must reach the final payload through the offline deployment engine.
     # Expected: one fresh fake-home install has exact final bytes and receipt hashes
     # for all four delivery assets; no real Codex/agents home is used.
     $codexFixture = Join-Path $sandbox 'fake-codex'
     $agentsFixture = Join-Path $sandbox 'fake-agents'
     # Reuse the approved controlled package boundary: required distributable units
-    # and validator-linked formatter docs, excluding other owners' local work trees.
+    # and validator-linked public docs, excluding other owners' local work trees.
     $sourceFixture = Join-Path $sandbox 'install-source'
     Copy-TestPackage -SourceRoot $repo -DestinationRoot $sourceFixture `
-      -Profile Narrow -IncludeConfig $true
+      -Profile PublicDocs -IncludeConfig $true
     $installed = Run-Native $pwshExe @(
-      '-NoProfile', '-File', (Join-Path $sourceFixture 'scripts/install-user.ps1'),
+      '-NoProfile', '-File', (Join-Path $sourceFixture 'scripts/deploy-user.ps1'), '-Action', 'Deploy',
       '-CodexHome', $codexFixture, '-AgentsHome', $agentsFixture
     )
     Assert ($installed.Exit -eq 0) "GD10: fake-home install failed: $($installed.Error)"
