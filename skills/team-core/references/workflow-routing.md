@@ -26,6 +26,7 @@ Planning authorizes only its bounded planning deliverable, not production code, 
 
 | User intent and current evidence | Route |
 | --- | --- |
+| The user identifies a problem or substantive improvement to a current or directly related Team result, including while asking for advice | Apply [source-chat feedback capture](feedback-recording.md#capture-explicit-user-feedback) to the observation first, then answer or act within the requested scope. A later approval alone continues the task. |
 | A low-risk fact, explanation, or question needs no coordinated workflow | Answer directly; no forced task record, role call, tests, or feedback close. |
 | The user asks Codex to carry out engineering work, without choosing a direct workflow or opting out | Select the applicable existing path below from current intent, authorization, evidence, and risk. Automatic eligibility does not infer implementation permission or task complexity; retain existing gates. |
 | The user explicitly chooses an existing workflow or opts out of Team | Honor that choice directly; automatic Team eligibility does not override it. |

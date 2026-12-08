@@ -351,7 +351,7 @@ function Get-SetupPreview([string]$Output, [string]$CodexHome, [string]$AgentsHo
       $counts[$operation.operation]++
     }
     $plan = @{codexHome=$CodexHome;agentsHome=$AgentsHome;unitCount=@($parsed.operations).Count;operations=$counts}
-    if ($parsed.teamGuidance.action -cin @('append','create','already-enabled')) {
+    if ($parsed.teamGuidance.action -cin @('append','create','upgrade','already-enabled')) {
       $plan.teamGuidance = $parsed.teamGuidance.action
     }
     return $plan
