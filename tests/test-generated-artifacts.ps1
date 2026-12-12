@@ -545,7 +545,7 @@ try {
   & $documentation -Action RecordReview -ProjectRoot $root -ReviewInput '_work/review-input.json' | Out-Null
   & $documentation -Action RecordReview -ProjectRoot $root -ReviewInput '_work/review-input.json' | Out-Null
   $archived = @(Get-ChildItem "$root/docs/governance/reviews/archive" -File)
-  Assert ($archived.Count -ge 2) 'Repeated review did not retain historical evidence.'
+  Assert ($archived.Count -eq 1 -and $archived[0].Extension -ceq '.json') 'Repeated review must retain the prior assessment as a single JSON archive.'
   $before = @(Get-ChildItem $root -Recurse -Force -File | ForEach-Object { $_.FullName + ':' + (Get-FileHash $_.FullName).Hash }) -join ','
   & $documentation -Action Scan -ProjectRoot $root | Out-Null
   & $documentation -Action Status -ProjectRoot $root | Out-Null

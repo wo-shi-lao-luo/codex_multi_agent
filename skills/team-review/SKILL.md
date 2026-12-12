@@ -44,13 +44,13 @@ When reviewing application AI behavior or its evaluation evidence, also read the
 
 The `team-reviewer` remains the independent review owner. Request `team-ai-architect` only when a material AI-specific design question needs a bounded read-only assessment; involve `team-architect` for overall software-architecture boundaries and let the Lead coordinate cross-boundary findings.
 
-When the reviewed diff includes code, comments, or tests, read and apply the relevant [code comment contract](../team-core/references/code-comments.md) sections. Compare required layered comments and per-test explanations with behavior/assertions; report missing obligations as contract gaps, not stylistic preferences.
+Apply the [code comment contract](../team-core/references/code-comments.md) to changed code and tests. Check claims against behavior. Accept clear names and assertions as test explanations.
 
 When reviewing changed code layout, read and apply the relevant [code readability contract](../team-core/references/code-readability.md) sections; follow project conventions and report concrete issues, not taste. Formatting alone does not authorize behavior changes.
 
 When returning a confirmed finding for implementation, link it to the owning issue and its existing repair history under the [repair and diagnosis loop guard](../team-core/references/repair-loop-guard.md), and require the [repair decision check](../team-core/references/repair-loop-guard.md#repair-decision-check) before the first or materially changed proposal. Review the evidence and applicability rather than relying on a self-declared general-fix label; a review finding does not create a fresh retry budget. When the reviewed diff already contains a repair, inspect its actual branch, mechanism, applicability, relevant variant/boundary evidence, and any required bounded workaround approval—not only the next proposal.
 
-When a Blueprint governs the project, read the [Project Blueprint contract](../team-core/references/project-blueprint.md) in full. Compare the diff to declared modules/file responsibilities and explicit refactor approval; respect declined/deferred decisions. Structural review is semantic, not document-validation alone.
+When a Blueprint governs the project, read the [Project Blueprint contract](../team-core/references/project-blueprint.md) in full. Compare the diff to declared modules/file responsibilities and approval for structural changes; respect declined/deferred decisions. Structural review is semantic, not document-validation alone.
 
 For a material migration, also use the conditional [architecture and contract migration guide](../team-core/references/architecture-migration.md) to review old-rule-to-target traceability, affected consumers and owners, compatibility/state transitions, invalidated evidence, and separate component/product/verification completion claims.
 

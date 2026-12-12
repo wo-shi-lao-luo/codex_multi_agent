@@ -4,6 +4,16 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 The two historical `0.10.1` preview records came from separate development branches. Both retain their original release text and dates, `2026-10-04` and `2026-10-10`.
 
+## [2.2.0] - 2026-12-12
+
+### Changed
+
+- Let the Lead own a complete UI flow and make local implementation decisions within the approved scope. Delegate for expertise or independent checks. Keep permission boundaries and required acceptance checks in place.
+- Use evidence of progress to decide when to pause diagnosis. Explicit user limits still apply.
+- Check for feedback on existing Team results before routing a request, including questions about a specific problem. Recording still requires opt-in.
+- Archive each superseded documentation review as JSON with the full Markdown report embedded. Keep existing archives intact. Use `documentation.ps1 -Action Status` with `-Scope` and `-Task` to see what changed before reusing a review.
+- Add `-RequireAutomatedEvidence` to `stage-verification.ps1 -Action Validate` to flag missing automated results while keeping pending manual checks visible.
+
 ## [2.1.2] - 2026-12-09
 
 ### Changed
