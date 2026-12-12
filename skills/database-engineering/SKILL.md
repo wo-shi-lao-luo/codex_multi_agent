@@ -37,7 +37,7 @@ Use parameterized queries and least-privilege access. A forward-only migration i
 
 ## Execute and verify
 
-Read the [code comment](../team-core/references/code-comments.md) and [code readability](../team-core/references/code-readability.md) contracts in full for assigned SQL/code/tests. Follow layered comment and per-test explanation requirements, project formatting, and the formatting-only freeze boundary; record self-check outcomes and gaps. Review-only work reports without editing.
+Read the [code comment](../team-core/references/code-comments.md) and [code readability](../team-core/references/code-readability.md) contracts for assigned SQL/code/tests. Check clear behavior and assertions, project formatting, and the formatting-only freeze boundary; record self-check outcomes and gaps. Review-only work reports without editing.
 
 Run the narrowest safe validation available and preserve data-change accounting/recovery evidence. For a standalone small fix, use the [small-task test rule](../team-core/references/test-acceptance-contract.md#tier-selection-reuse-and-resource-limits); data/migration risk, unknown impact and repository gates can require broader checks.
 

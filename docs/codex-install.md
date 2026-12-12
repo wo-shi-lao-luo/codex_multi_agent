@@ -98,7 +98,7 @@ If you want Codex to start engineering tasks through Team by default, explicitly
 .\scripts\update-user.ps1 -EnableTeamGuidance -WhatIf
 ```
 
-The option appends one marked section to the selected Codex home's `AGENTS.md` and backs up its original bytes. A missing file is created. Repeating the option recognizes the same section and preserves later edits. A nonempty `AGENTS.override.md`, an edited managed section, or an unsafe path requires separate review. Omitting the option leaves the global instructions alone.
+The option appends one marked section to the selected Codex home's `AGENTS.md` and backs up its original bytes. A missing file is created. Repeating the option recognizes the current section. An exact older Kit section can be upgraded with the same explicit option and a backup; surrounding user edits are preserved. A nonempty `AGENTS.override.md`, an edited managed section, or an unsafe path requires separate review. Omitting the option leaves the global instructions alone.
 
 To enable just this preference for an already-installed Kit, run `.\scripts\enable-team-guidance.ps1 -WhatIf`, then run it again without `-WhatIf`. Pass the same `-CodexHome` and `-AgentsHome` when you use custom homes. The instruction covers engineering tasks, keeps small tasks on the light path, and respects explicit user choices. To turn it off, remove the section between its begin and end markers while keeping the rest of the file. Kit rollback handles the managed payload separately.
 

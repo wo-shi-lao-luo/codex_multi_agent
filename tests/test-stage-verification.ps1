@@ -143,6 +143,44 @@ try {
   Set-ValidPacket -Path $packet -FinalManualStatus 'manual pending'
   & $scriptPath -Action Validate -ProjectRoot $testRoot -StageSlug 'tdd-smoke' | Out-Null
 
+  # A planning packet can validate while its automated case is still outstanding.
+  $baseline = Get-Content -LiteralPath $packet -Raw
+  $check = @{ Action='Validate'; ProjectRoot=$testRoot; StageSlug='tdd-smoke'; RequireAutomatedEvidence=$true }
+  & $scriptPath @check | Out-Null
+  foreach ($unverified in @('planned', 'written', 'failing as intended', 'manual pending', 'manually verified')) {
+    Set-Content -LiteralPath $packet -Value $baseline.Replace('| passing |', "| $unverified |")
+    & $scriptPath -Action Validate -ProjectRoot $testRoot -StageSlug 'tdd-smoke' | Out-Null
+    Invoke-ExpectFailure { & $scriptPath @check } "Accepted unverified automation: $unverified"
+  }
+  # A test-after rationale cannot stand in for observed results. A manual-only
+  # judgment and a scoped exception remain visible for separate Lead review.
+  $after = $baseline.Replace('| test-first |','| test-after |').Replace('| not applicable | team-tester |','| legacy runner | team-tester |')
+  foreach ($invalid in @(
+    ($baseline -replace '\| [^|\r\n]+ failed before parser implementation \|', '| pending |')
+    $baseline.Replace('Relevant test rerun after refactor passed','not run')
+    $after.Replace('legacy runner','required for non-test-first')
+  )) {
+    Set-Content -LiteralPath $packet -Value $invalid
+    & $scriptPath -Action Validate -ProjectRoot $testRoot -StageSlug 'tdd-smoke' | Out-Null
+    Invoke-ExpectFailure { & $scriptPath @check } 'Placeholder evidence was accepted at handoff.'
+  }
+  Set-Content -LiteralPath $packet -Value $after
+  & $scriptPath @check | Out-Null
+  $pending = $after -replace '\| [^|\r\n]+ passed after parser implementation \|', '| pending |'
+  Assert-Condition ($pending -cne $after) 'Test fixture did not replace the Green result.'
+  Set-Content -LiteralPath $packet -Value $pending
+  Invoke-ExpectFailure { & $scriptPath @check } 'Test-after accepted pending Green evidence.'
+  $exception = $after.Replace('| passing |','| exception accepted |')
+  Set-Content -LiteralPath $packet -Value $exception.Replace('legacy runner','required for non-test-first')
+  Invoke-ExpectFailure { & $scriptPath @check } 'Template prompt counted as an exception decision.'
+  Set-Content -LiteralPath $packet -Value $exception.Replace('legacy runner','User deferred legacy runner on fixture M01')
+  $report = & $scriptPath @check | ConvertFrom-Json
+  Assert-Condition ($report.exceptions.Count -eq 1) 'Exception was hidden.'
+  Set-Content -LiteralPath $packet -Value $after.Replace('| test-after |','| manual-or-environmental |').Replace('| passing |','| manual pending |')
+  $report = & $scriptPath @check | ConvertFrom-Json
+  Assert-Condition ($report.manualRows.Count -eq 1) 'Manual judgment was hidden.'
+  Set-Content -LiteralPath $packet -Value $baseline -NoNewline
+
   # Scenario: an existing schema2 packet has no new subsection; an author then
   # adds concrete programmatic and rendered-observation choices for a future run.
   # Expected: both forms validate, byte-for-byte authored choices stay unchanged,
