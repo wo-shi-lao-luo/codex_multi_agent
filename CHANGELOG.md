@@ -2,6 +2,12 @@
 
 English | [简体中文](CHANGELOG.zh-CN.md)
 
+## [2.1.2] - 2026-12-12
+
+### Changed
+
+- Fold confirmed changes into existing documentation sections at task close. Successive changes to one topic can be consolidated at a defined stage checkpoint. Keep acceptance evidence and necessary decision history in their existing records.
+
 ## [2.1.1] - 2026-11-29
 
 ### Added
