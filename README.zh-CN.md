@@ -20,7 +20,7 @@
 
 `master` 是默认安装分支，提供稳定版本。试用后续版本请参阅 [`Beta`](https://github.com/wo-shi-lao-luo/codex_multi_agent/tree/Beta)。可用模型和权限取决于你的 Codex 账号及客户端。请核对实际改动和验证结果。
 
-当前版本: `2.1.1`
+当前版本: `2.1.2`
 
 本次稳定版包含独立的浏览器任务看板，可切换项目和会话，在卡片上处理人工交接，并扩展 Team 反馈和任务规划。详情见[更新日志](CHANGELOG.zh-CN.md)。完整 Windows x64 用户安装器会复用符合要求的 Node.js `>=26.13.0 <27`／SQLite `>=3.54.0`，否则将固定版本 Node.js `26.13.0` 配置到私有缓存，并校验官方归档摘要；不会修改 `PATH` 或安装全局 npm 包。`-WhatIf` 不下载也不配置运行时。底层仅部署 payload 的命令仍保持离线。阅读 Team 指引无需 Node.js；执行 Board 命令则需要运行时，并通过已安装的 `task-board.ps1` 启动器运行，适用时明确说明例外或安全降级。默认测试运行需要兼容的 Board 运行时或显式提供运行时归档，不会联网回退。macOS 和 Linux 的运行时安装尚未验证。详见[安装说明](docs/codex-install.md)、[设置与诊断](docs/setup.md)、[Task Board 契约](skills/team-core/references/task-coordination.md)、[设计](docs/task-coordination-design.md)和[实施计划](docs/task-coordination-plan.md)。完整安装会验证运行时与安装回执。对信任的安装可另行运行启动器 doctor，Codex 会话实际加载情况也需单独核验。
 
