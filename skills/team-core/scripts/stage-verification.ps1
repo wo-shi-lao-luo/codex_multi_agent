@@ -8,10 +8,15 @@ param(
   [string]$StageTitle,
   [string]$BlueprintPath,
   # Optional read-only validation of an archived canonical packet; Initialize/Archive keep their paths.
-  [string]$PacketPath
+  [string]$PacketPath,
+  [switch]$RequireAutomatedEvidence
 )
 
 $ErrorActionPreference = 'Stop'
+if ($RequireAutomatedEvidence -and $Action -ne 'Validate') {
+  throw 'RequireAutomatedEvidence applies only to Validate.'
+}
+$script:UnverifiedValues = @('planned', 'not applicable', 'pending', 'blocked', 'failed', 'skipped', 'not run', 'unknown', 'n/a', 'tbd', 'required for non-test-first')
 . (Join-Path $PSScriptRoot 'platform-filesystem.ps1')
 $script:FinalManualStatuses = @('manual pending', 'manually verified', 'failed', 'deferred by user')
 $script:Tracks = @('test-first', 'test-after', 'manual-or-environmental')
@@ -159,6 +164,8 @@ function Test-Packet {
   }
   Test-CoverageCategoryDecisions -Content $content -Errors $errors
   $matrix = Get-MatrixRows -Content $content -Errors $errors
+  $exceptions = [Collections.Generic.List[string]]::new()
+  $manualRows = [Collections.Generic.List[string]]::new()
   foreach ($cells in $matrix.Rows) {
     $behavior = $cells[0]
     $track = $cells[3].ToLowerInvariant()
@@ -175,6 +182,31 @@ function Test-Packet {
     }
     if ($script:Tracks -notcontains $track) { $errors.Add("Behavior '$behavior' has an unsupported track '$($cells[3])'.") }
     if ($script:RowStatuses -notcontains $status) { $errors.Add("Behavior '$behavior' has an unsupported status '$($cells[10])'.") }
+
+    # Keep ordinary planning validation permissive. At handoff, surface excluded
+    # rows separately so a manual judgment or exception never counts as a pass.
+    if ($RequireAutomatedEvidence) {
+      if ($track -ne 'test-first' -and $alternativeEvidence -in $script:UnverifiedValues) {
+        $errors.Add("Incomplete alternative evidence or reason for '$behavior'.")
+      }
+      if ($status -eq 'exception accepted') {
+        $exceptions.Add($behavior)
+        if (!$alternativeEvidence -or $alternativeEvidence -in $script:UnverifiedValues) {
+          $errors.Add("Missing exception decision for '$behavior'.")
+        }
+      } elseif ($track -eq 'manual-or-environmental') {
+        $manualRows.Add($behavior)
+      } elseif ($status -ne 'passing') {
+        $errors.Add("Outstanding automated behavior '$behavior' ($testIdentity): $status.")
+      } elseif (!$testIdentity -or !$greenEvidence -or
+          $testIdentity -in $script:UnverifiedValues -or
+          $greenEvidence -in $script:UnverifiedValues) {
+        $errors.Add("Missing automated test identity or Green evidence for '$behavior'.")
+      } elseif ($track -eq 'test-first' -and
+          ($redEvidence -in $script:UnverifiedValues -or $refactorEvidence -in $script:UnverifiedValues)) {
+        $errors.Add("Missing Red evidence or refactor verification for '$behavior'.")
+      }
+    }
 
     if ($track -eq 'test-first') {
       if ([string]::IsNullOrWhiteSpace($testIdentity)) { $errors.Add("Test-first behavior '$behavior' is missing a test identity.") }
@@ -197,7 +229,8 @@ function Test-Packet {
     }
   }
 
-  [PSCustomObject]@{ valid = ($errors.Count -eq 0); finalManualStatus = $finalManualStatus; errors = @($errors) }
+  [PSCustomObject]@{ valid = ($errors.Count -eq 0); finalManualStatus = $finalManualStatus; errors = @($errors)
+    exceptions = $exceptions.ToArray(); manualRows = $manualRows.ToArray() }
 }
 
 $paths = Get-StagePaths -Root $ProjectRoot -Slug $StageSlug
@@ -308,7 +341,12 @@ Assess unit, integration, contract/API, E2E, regression, manual, component/UI, a
 $validation = Test-Packet -PacketPath $paths.Packet
 if (-not $validation.valid) { throw ("Packet validation failed:`n- " + ($validation.errors -join "`n- ")) }
 if ($Action -eq 'Validate') {
-  [PSCustomObject]@{ action = 'validated'; packetPath = $paths.Packet; finalManualStatus = $validation.finalManualStatus } | ConvertTo-Json
+  $result = [ordered]@{ action = 'validated'; packetPath = $paths.Packet; finalManualStatus = $validation.finalManualStatus }
+  if ($RequireAutomatedEvidence) {
+    $result.exceptions = $validation.exceptions
+    $result.manualRows = $validation.manualRows
+  }
+  $result | ConvertTo-Json
   exit 0
 }
 

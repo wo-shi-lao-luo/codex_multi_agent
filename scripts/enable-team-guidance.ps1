@@ -11,13 +11,15 @@ $ErrorActionPreference = 'Stop'
 $utf8 = [Text.UTF8Encoding]::new($false, $true)
 $begin = '<!-- codex-multi-agent:team-guidance:begin -->'
 $end = '<!-- codex-multi-agent:team-guidance:end -->'
-$block = @(
+$routing = 'For repository-backed engineering design, planning, implementation, bug fixes, testing, review, or delivery, first read the available `$team` skill and follow its routing and selected workflow. Briefly state the selected path before starting. Use its light path and executor self-check for eligible small tasks. Answer ordinary questions directly and honor a workflow the user explicitly selects. If the Team workflow applies and the skill is unavailable, report that limitation.'
+$feedbackRouting = 'Before routing a message about an existing Team result, check whether the user points out a concrete problem or explicitly requests a substantive improvement to that result, including in screenshots or a question asking what to do. If so, read `$team` and follow its opt-in feedback capture procedure before giving advice or making changes. A standalone new requirement or a later confirmation alone does not create a feedback event.'
+$header = @(
   $begin
   '## Codex Multi-Agent Kit task routing'
   ''
-  'For repository-backed engineering design, planning, implementation, bug fixes, testing, review, or delivery, first read the available `$team` skill and follow its routing and selected workflow. Briefly state the selected path before starting. Use its light path and executor self-check for eligible small tasks. Answer ordinary questions directly and honor a workflow the user explicitly selects. If the Team workflow applies and the skill is unavailable, report that limitation.'
-  $end
-) -join "`n"
+)
+$block = ($header + @($feedbackRouting, '', $routing, $end)) -join "`n"
+$legacyBlock = ($header + @($routing, $end)) -join "`n"
 
 function Get-PlainGuidanceItem([string]$Path, [bool]$Directory) {
   try { $item = Get-Item -LiteralPath $Path -Force -ErrorAction Stop }
@@ -71,9 +73,18 @@ $markers = [regex]::Matches($normalized, [regex]::Escape('<!-- codex-multi-agent
 if ($markers.Count -eq 2 -and [regex]::IsMatch($normalized, $markedBlock)) {
   return @{action='already-enabled'; path=$target; backup=$null}
 }
-if ($markers.Count -gt 0) { throw 'TEAM_GUIDANCE_CONFLICT: Existing Team guidance was changed; review it before editing.' }
+$legacyMatch = $null
+if ($markers.Count -eq 2) {
+  # Accept only the exact block emitted by earlier versions, with either supported newline style.
+  $legacyLf = [regex]::Escape($legacyBlock)
+  $legacyCrlf = [regex]::Escape($legacyBlock.Replace("`n", "`r`n"))
+  $legacyMatch = [regex]::Match($document, "(?m)^(?:$legacyLf|$legacyCrlf)(?=\r?$)")
+}
+if ($markers.Count -gt 0 -and -not $legacyMatch.Success) {
+  throw 'TEAM_GUIDANCE_CONFLICT: Existing Team guidance was changed; review it before editing.'
+}
 
-$operation = if ($targetItem) { 'append' } else { 'create' }
+$operation = if ($legacyMatch.Success) { 'upgrade' } elseif ($targetItem) { 'append' } else { 'create' }
 if (-not $PSCmdlet.ShouldProcess($target, 'Enable Team task routing guidance')) {
   return @{action=$operation; path=$target; backup=$null}
 }
@@ -81,17 +92,27 @@ if (-not [IO.File]::Exists((Join-Path $AgentsHome 'skills/team/SKILL.md'))) {
   throw 'TEAM_GUIDANCE_SKILL: Team must be installed in the selected Agents home first.'
 }
 
-$newline = if ($document.Contains("`r`n")) { "`r`n" } elseif ($document.Contains("`n")) { "`n" } else { [Environment]::NewLine }
-$separator = if (-not $document.Length -or $document.EndsWith($newline + $newline)) { '' }
-  elseif ($document.EndsWith($newline)) { $newline } else { $newline + $newline }
-$suffix = $utf8.GetBytes($separator + $block.Replace("`n", $newline) + $newline)
+if ($legacyMatch.Success) {
+  $newline = if ($legacyMatch.Value.Contains("`r`n")) { "`r`n" } else { "`n" }
+  $start = $legacyMatch.Index
+  # Keep the original prefix, including any UTF-8 BOM. Encode the suffix without normalizing user text.
+  $offset = $original.Length - $utf8.GetByteCount($document.Substring($start))
+  $suffix = $utf8.GetBytes($block.Replace("`n", $newline) + $document.Substring($start + $legacyMatch.Length))
+} else {
+  $newline = if ($document.Contains("`r`n")) { "`r`n" }
+    elseif ($document.Contains("`n")) { "`n" } else { [Environment]::NewLine }
+  $separator = if (-not $document.Length -or $document.EndsWith($newline + $newline)) { '' }
+    elseif ($document.EndsWith($newline)) { $newline } else { $newline + $newline }
+  $offset = $original.Length
+  $suffix = $utf8.GetBytes($separator + $block.Replace("`n", $newline) + $newline)
+}
 $backup = $null
 $null = [IO.Directory]::CreateDirectory($homePath)
 $mode = if ($targetItem) { [IO.FileMode]::Open } else { [IO.FileMode]::CreateNew }
 $stream = [IO.File]::Open($target, $mode, [IO.FileAccess]::ReadWrite, [IO.FileShare]::Read)
 try {
-  # Recheck the bytes while holding a write handle. Retain the original prefix
-  # in place and append only after a durable, exact backup of existing content.
+  # Recheck the bytes while holding a write handle. Write only after a durable,
+  # exact backup of existing content.
   if ($targetItem) {
     $current = [IO.MemoryStream]::new()
     try {
@@ -108,14 +129,18 @@ try {
     } finally { $snapshot.handle.Dispose() }
   }
   try {
+    $stream.Position = $offset
     $stream.Write($suffix, 0, $suffix.Length)
+    $stream.SetLength($offset + $suffix.Length)
     $stream.Flush($true)
   } catch {
+    $stream.Position = $offset
+    $stream.Write($original, $offset, $original.Length - $offset)
     $stream.SetLength($original.Length)
     $stream.Flush($true)
     throw
   }
 } finally { $stream.Dispose() }
 
-$action = if ($targetItem) { 'appended' } else { 'created' }
+$action = if ($operation -ceq 'upgrade') { 'upgraded' } elseif ($targetItem) { 'appended' } else { 'created' }
 return @{action=$action; path=$target; backup=$backup}

@@ -84,7 +84,9 @@ try {
   Assert (-not (Test-Path "$sandbox/docs/architecture")) 'Initialization imposed optional docs.'
   Reject { & $script -Action Validate -ProjectRoot $sandbox -Scope login -Task 'Add login' } 'UNCHECKED'
   Reject { & $script -Action Initialize -ProjectRoot $sandbox } 'EXISTS'
-  Record (New-Review)
+  $firstReview=New-Review
+  $firstReview.report += "`r`n`r`n初审记录 · 保留原文。`n"
+  Record $firstReview
   & $script -Action Validate -ProjectRoot $sandbox -Scope login -Task 'Add login' | Out-Null
   $legacyState=Get-Content "$sandbox/docs/governance/documentation.json" -Raw | ConvertFrom-Json
   Assert ($legacyState.policyVersion -eq 2) 'Legacy fixture did not publish a policy2 assessment.'
@@ -110,12 +112,14 @@ try {
   $freshScan=& $script -Action Scan -ProjectRoot $sandbox | ConvertFrom-Json
   Assert ('notes/extra.md' -in $freshScan.documents.path) 'Configured extra document disappeared.'
   $archives=@(Get-ChildItem "$sandbox/docs/governance/reviews/archive" -File)
-  Assert (@($archives | Where-Object {
-    (Get-FileHash -LiteralPath $_.FullName).Hash -eq $legacyReportHash
-  }).Count -eq 1) 'Legacy report bytes were not retained.'
-  Assert (@($archives | Where-Object {
-    (Get-FileHash -LiteralPath $_.FullName).Hash -eq $legacyRecordHash
-  }).Count -eq 1) 'Legacy review record bytes were not retained.'
+  Assert ($archives.Count -eq 1 -and $archives[0].Extension -ceq '.json') 'Re-review must archive exactly one JSON file.'
+  $legacyArchive=$archives[0].FullName
+  Assert ((Get-FileHash -LiteralPath $legacyArchive).Hash -eq $legacyRecordHash) 'Legacy review record bytes were not retained.'
+  $archivedReview=Get-Content -LiteralPath $legacyArchive -Raw -Encoding utf8 | ConvertFrom-Json
+  # Reconstruct the old sidecar to model a project with an existing JSON/Markdown archive pair.
+  $legacySidecar=[IO.Path]::ChangeExtension($legacyArchive,'.md')
+  [IO.File]::WriteAllText($legacySidecar,$archivedReview.assessment.report,[Text.UTF8Encoding]::new($false))
+  Assert ((Get-FileHash -LiteralPath $legacySidecar).Hash -eq $legacyReportHash) 'Archived JSON did not reproduce the original Markdown bytes.'
   # Scenario: authored evidence or its input attempts to use current governance with different casing.
   # Expected: reject self-dependencies and protected input locations before publishing a replacement review.
   $initialStateHash=(Get-FileHash -LiteralPath "$sandbox/docs/governance/documentation.json" -Algorithm SHA256).Hash
@@ -142,17 +146,32 @@ try {
   Record $chainReview
   & $script -Action Validate -ProjectRoot $sandbox -Scope login -Task 'Add login' | Out-Null
   Set-Content "$sandbox/app/AGENTS.override.md" '# Newly effective nested rules'
+  # A different review may already have advanced the global inventory.
+  Set-Content "$sandbox/docs/legacy/old.md" '# Changed historical wording'
+  $second=New-Review
+  $second.scope='other'
+  Record $second
+  $delta=& $script -Action Status -Scope login -Task 'Add login' -ProjectRoot $sandbox | ConvertFrom-Json
+  Assert ($delta.changed.Count -eq 1 -and $delta.changed[0] -ceq 'docs/legacy/old.md') 'Lost scope-specific change.'
+  Assert ($delta.changedDependencies.Count -eq 1 -and $delta.changedDependencies[0] -ceq 'app/AGENTS.override.md') 'Missed newly present dependency.'
+  Assert (!$delta.taskChanged -and !$delta.policyChanged -and $null -eq $delta.documents) 'Scoped status should return only the review delta.'
+  $otherTask=& $script -Action Status -Scope login -Task 'Change login' -ProjectRoot $sandbox | ConvertFrom-Json
+  Assert ($otherTask.taskChanged) 'Changed task was treated as the reviewed task.'
+  Reject { & $script -Action Status -Scope unknown -Task 'Add login' -ProjectRoot $sandbox } 'UNCHECKED'
+  [IO.File]::WriteAllText("$sandbox/docs/legacy/old.md",$baselineLegacy)
   Reject { & $script -Action Validate -ProjectRoot $sandbox -Scope login -Task 'Add login' } 'STALE'
   Remove-Item -LiteralPath "$sandbox/app/AGENTS.override.md"
   Remove-Item -LiteralPath "$sandbox/app"
   Record (New-Review)
   Reject { & $script -Action Validate -ProjectRoot $sandbox -Scope login -Task 'Remove login' } 'STALE'
-  # Scenario: an assessment is replaced after genuine re-review. Expected: retain previous report bytes outside current pointers.
-  $initialReport=Get-ChildItem -LiteralPath "$sandbox/docs/governance/reviews" -File -Filter '*.md' | Select-Object -First 1
-  $initialReportHash=(Get-FileHash -LiteralPath $initialReport.FullName -Algorithm SHA256).Hash
-  Record (New-Review)
-  $archivedReports=@(Get-ChildItem -LiteralPath "$sandbox/docs/governance/reviews/archive" -Recurse -File -Filter '*.md')
-  Assert (@($archivedReports | Where-Object { (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash -eq $initialReportHash }).Count -gt 0) 'Previous assessment bytes not archived.'
+  # Further reviews publish readable current Markdown and preserve the existing historical pair.
+  $revised=New-Review
+  $revised.report += "`nRechecked the applicable project instructions."
+  Record $revised
+  Assert ([string]::Equals([IO.File]::ReadAllText("$sandbox/docs/governance/reviews/login.md"),$revised.report,[StringComparison]::Ordinal)) 'Current Markdown does not reflect the new review.'
+  $historyMd=@(Get-ChildItem -LiteralPath "$sandbox/docs/governance/reviews/archive" -File -Filter '*.md')
+  Assert ($historyMd.Count -eq 1 -and $historyMd[0].FullName -ceq $legacySidecar) 'Re-review changed the legacy Markdown archive inventory.'
+  Assert ((Get-FileHash -LiteralPath $legacySidecar).Hash -eq $legacyReportHash -and (Get-FileHash -LiteralPath $legacyArchive).Hash -eq $legacyRecordHash) 'Re-review modified the existing historical pair.'
   # Scenario: another scope is reviewed, then docs change and only login is reassessed. Expected: logout remains stale.
   $other=New-Review; $other.scope='logout'; $other.task='Audit logout'; $other.runnableWork=@('logout')
   Record $other

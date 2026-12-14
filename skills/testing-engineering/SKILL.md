@@ -73,7 +73,7 @@ Apply [manual scope and automated coverage](../team-core/references/test-accepta
 
 For visible UI changes, apply the [UI delivery contract](../team-core/references/ui-quality.md). Keep functional test results separate from rendered-page observations and visual status. Component/E2E assertions and screenshot-diff checks do not replace inspection for hierarchy, consistency and usability. Record unobserved states honestly; agent inspection does not complete user-only manual checks.
 
-Apply the [code comment contract](../team-core/references/code-comments.md): meet its layered minimums for files, interfaces and internal business logic, and provide scenario/expected-result explanations for every in-scope test case, even simple ones. Self-check documentation against behavior and assertions; record scope, outcome, exemptions and gaps in the Verification record. For review-only work, inspect and report without editing.
+Apply the [code comment contract](../team-core/references/code-comments.md). Check that the scenario and outcome are clear from the test and that its assertions cover the claim. Add context only where needed. Report gaps without editing during review.
 
 Apply the shared [code readability contract](../team-core/references/code-readability.md) to assigned tests. Follow the project formatter/configuration and preserve the purpose/expected-result explanation for each independent scenario; formatting-only work must not change assertions or test behavior.
 

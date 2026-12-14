@@ -51,7 +51,7 @@ Expected result:
 Progress (when substantial/multi-phase): expected output, next checkpoint, estimate or `unknown`; update actual phase/result, remaining work and coarse cause evidence:
 Shared contract or compatibility concern:
 Verification:
-Persistent issue guard (when applicable; see [repair and diagnosis loop guard](repair-loop-guard.md)): acceptance/conditions/deviation identity; mode and user authorization; prior history reference; diagnostic/repair allocation; external research question/sources/applicability and local validation (when relevant); whether the single evidence-qualified ordinary extension is used; long-operation progress checkpoints; stop condition:
+Persistent issue guard (see [repair and diagnosis loop guard](repair-loop-guard.md)): issue identity, authority, prior evidence, explicit limits, progress or stalls, next discriminating check and stop condition:
 Repair decision summary (before first proposal and each materially changed strategy; see [repair decision check](repair-loop-guard.md#repair-decision-check)): approved behavior/failure class; causal layer and evidence or unresolved hypothesis; applicable conditions and boundary; smallest verification and known uncertainty; case-specific workaround approval and limits, if any:
 Test execution choices (before implementation): entrypoint and real boundary, runner/command, observation mode and rationale, browser/visual checkpoints, iteration and first-usable-chain checks, named due acceptance checkpoints, and any API/integration evidence used to reduce duplicate browser permutations (see [efficient test execution](test-acceptance-contract.md#efficient-test-execution)):
 Tier/reuse plan (when applicable): target test/CASE IDs; selected tier and rationale; prior artifact input identity/provenance or rerun trigger; deferred check owner, scope/status, next concrete trigger/checkpoint and flush condition; known failure dependencies; expansion/full-suite gates; forecast or `unknown`; user hard budget, if any:
@@ -96,7 +96,7 @@ UI functional evidence (when applicable):
 UI visual status: verified | issues remain | not verified | not applicable (reason)
 UI rendered evidence: revision, route/page, viewport, state, observation or screenshot reference
 UI fixes, re-inspection and remaining gaps:
-Persistent issue guard (when applicable; see [repair and diagnosis loop guard](repair-loop-guard.md)): issue identity (acceptance + conditions + deviation); mode and user authorization; repair failures / diagnostic rounds and prior history reference; external research question, sources, applicability, adopted/rejected evidence and local validation; extension used/remaining; next allowed attempt and stop condition:
+Persistent issue handoff (see [repair and diagnosis loop guard](repair-loop-guard.md)): history reference, findings and verification, remaining authority, consecutive stalls and next check:
 Repair decision summary (when proposing or materially changing a repair strategy; see [repair decision check](repair-loop-guard.md#repair-decision-check)): responsible layer and mechanism/hypothesis evidence; applicability and boundary; proportionate verification; uncertainty; whether the proposal is a general fix or an explicitly approved bounded workaround:
 Long operation checkpoint (when applicable): expected progress evidence, checkpoint, observed state, continue/pause decision:
 Migration batch status (when applicable): pilot/module and real test/load chain; baseline and issue attribution; batch owner, checkpoint and remaining groups:
@@ -128,9 +128,9 @@ Hypothesis:
 Discriminating check:
 Result: supported | rejected | inconclusive
 Next investigation or fix scope:
-Guard history reference / completed diagnostic round and consecutive completed rounds without useful evidence/narrowing:
+Issue history, remaining explicit limits and consecutive steps without new evidence across diagnosis and repair:
 External research (if triggered): sanitized question; source and version/platform/trigger fit; finding and source type (official/upstream/community); adopted | rejected | inconclusive; local discriminating check and result:
-Ordinary repair extension gate (if applicable): evidence supports a materially new strategy beyond every failed strategy; original authorization and user budget checked; extension used (yes/no); repair attempts remaining; stop condition:
+Progress check: new evidence, hypothesis changed, next discriminating step or required decision:
 ```
 
 ## Review coverage record

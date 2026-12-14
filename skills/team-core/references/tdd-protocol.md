@@ -20,7 +20,7 @@ Apply the [manual scope and automated coverage contract](test-acceptance-contrac
 
 Use the target repository's equivalent QA convention when one exists; otherwise use `scripts/stage-verification.ps1` to create `docs/verification/active/<stage-slug>.md`. Its TDD behavior matrix maps each material behavior to risk, test layer, track, test identity, Red/Green/refactor evidence, exception rationale, owner, status, and manual evidence.
 
-Run `stage-verification.ps1 -Action Validate` after the contract is filled and again before handoff. Validation is read-only. It rejects ambiguous packet structure, missing required fields, unsupported tracks or statuses, non-test-first rows without a concrete reason, and completed test-first rows without evidence.
+Run `stage-verification.ps1 -Action Validate` after the contract is filled and again before handoff. Validation is read-only. It rejects ambiguous packet structure, missing required fields, unsupported tracks or statuses, non-test-first rows without a concrete reason, and completed test-first rows without evidence. For the [human acceptance checkpoint](test-acceptance-contract.md#readiness-for-human-acceptance), add `-RequireAutomatedEvidence` and reconcile the reported exceptions and manual cases.
 
 ## Status and exceptions
 
