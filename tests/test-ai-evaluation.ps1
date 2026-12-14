@@ -149,8 +149,8 @@ try {
   # Scenario AE-03: new AI Tester model/effort drifts from the approved profile.
   # Expected: reject both substitutions; restored new and existing profiles pass.
   foreach ($mutation in @(
-    @{ before = 'model = "gpt-6.2-sol"'; after = 'model = "gpt-6-luna"' }
-    @{ before = 'model_reasoning_effort = "medium"'; after = 'model_reasoning_effort = "low"' }
+    @{ before = 'model = "gpt-6.3-astra"'; after = 'model = "gpt-6.2-sol"' }
+    @{ before = 'model_reasoning_effort = "high"'; after = 'model_reasoning_effort = "medium"' }
   )) {
     try {
       $content = Get-Content -LiteralPath $profilePath -Raw

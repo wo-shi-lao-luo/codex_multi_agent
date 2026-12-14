@@ -20,7 +20,7 @@ Use this Kit when you want repeatable development handoffs instead of writing a 
 
 You are on the `Beta` branch, the preview branch for upcoming Kit changes. Changes to `Beta` go through pull requests. For the default installation, see [`master`](https://github.com/wo-shi-lao-luo/codex_multi_agent/tree/master). Model availability and permissions depend on your Codex account and client. Its instructions and validators do not guarantee runtime behavior, lower costs, or better results; inspect the actual changes and verification evidence.
 
-Current release: `2.2.0` (Beta preview)
+Current release: `2.2.1` (Beta preview)
 
 The Beta line includes a standalone browser Task Board with project and session switching, human handoffs on cards, and expanded Team feedback and task planning. See the [changelog](CHANGELOG.md) for details. The full Windows x64 user installer reuses a compatible Node.js `>=26.13.0 <27`/SQLite `>=3.54.0` pair or provisions pinned Node.js `26.13.0` into a private cache; it verifies the official archive digest and does not change `PATH` or install global npm packages. `-WhatIf` does not download or provision. The lower-level payload deployer stays offline. Team guidance can be read without Node; executing Board commands requires its runtime through the installed `task-board.ps1` launcher, with explicit exemption or safe degradation when applicable. The default test run requires a compatible Board runtime or an explicitly supplied runtime archive and has no network fallback. macOS and Linux runtime installation remain unverified. See [installation](docs/codex-install.md), [setup and diagnostics](docs/setup.md), the [Task Board contract](skills/team-core/references/task-coordination.md), [design](docs/task-coordination-design.md), and [implementation plan](docs/task-coordination-plan.md). Full installation verifies the runtime and installation receipt. Run the launcher doctor separately on a trusted installation; actual Codex-session loading is checked separately.
 
@@ -57,18 +57,19 @@ For research that needs dataset profiling, statistical analysis, feature/split d
 
 | Role | Model | Reasoning effort |
 | --- | --- | --- |
-| Architect | `gpt-6.2-sol` | xhigh |
+| Architect | `gpt-6.3-astra` | high |
 | Explorer | `gpt-6-luna` | medium |
 | Researcher | `gpt-6-luna` | medium |
 | Docs maintainer | `gpt-6-luna` | high |
-| Designer | `gpt-6.2-sol` | medium |
+| Designer | `gpt-6.3-astra` | medium |
 | Data scientist | `gpt-6.2-sol` | high |
 | Frontend, Backend, Tester | `gpt-6.2-sol` | medium |
-| AI Tester | `gpt-6.2-sol` | medium |
-| Database specialist, Reviewer | `gpt-6.2-sol` | high |
+| AI Tester | `gpt-6.3-astra` | high |
+| Database specialist | `gpt-6.2-sol` | high |
+| Reviewer | `gpt-6.3-astra` | high |
 | AI simulation actor basic | `gpt-6-luna` | medium |
 | AI simulation actor advanced | `gpt-6.2-sol` | medium |
-| AI architect | `gpt-6.2-sol` | xhigh |
+| AI architect | `gpt-6.3-astra` | xhigh |
 | AI engineer | `gpt-6.2-sol` | medium |
 | Code maintainer | `gpt-6-luna` | medium |
 | Git delivery checker | `gpt-6-luna` | high |
@@ -77,7 +78,7 @@ For the Lead, select GPT-6.2 Sol / medium for everyday development or GPT-6.2 As
 
 These are workload choices, not measured quality guarantees. See the official [subagent model guidance](https://learn.chatgpt.com/docs/agent-configuration/subagents). Confirm availability in the target account/client before use.
 
-Architect uses GPT-6.2 Sol / xhigh to budget more reasoning for architecture tradeoffs; the Astra Lead checks material decisions before implementation. Higher effort is not evidence of equivalence to Astra. See the [official model guidance](https://developers.openai.com/api/docs/models/gpt-6.2-sol); evaluate omissions, rework and completion time on representative projects.
+The Lead checks material design decisions before implementation. The five GPT-6.3 Astra profiles apply only to the named roles above. They do not change the Lead or generic subagent defaults. Compare omissions, rework and completion time on representative projects.
 
 The kit does not implement automatic model fallback. Keep previous model assignments in Git history as a manual recovery reference, not a second active profile. If a model is unavailable or shows a reproducible regression, first identify the cause and confirm a replacement is available; make an explicit, scoped configuration change with matching validator updates and verification. Do not silently switch models or assume a legacy model bypasses service outages or account limits.
 

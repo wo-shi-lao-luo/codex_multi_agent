@@ -20,7 +20,7 @@
 
 当前是 `Beta` 分支，用于试用尚未转正的工具包改动。`Beta` 的改动通过 PR 合入。默认安装请参阅 [`master`](https://github.com/wo-shi-lao-luo/codex_multi_agent/tree/master)。可用模型和权限取决于你的 Codex 账号及客户端。指引和校验器不能保证实际运行行为、成本降低或结果改善；请检查真实修改和验证证据。
 
-当前版本: `2.2.0`（Beta 预览版）
+当前版本: `2.2.1`（Beta 预览版）
 
 Beta 预览分支提供独立的浏览器任务看板，可切换项目和会话，在卡片上处理人工交接，也包含扩展后的 Team 反馈和任务规划。详情见[更新日志](CHANGELOG.zh-CN.md)。完整 Windows x64 用户安装器会复用符合要求的 Node.js `>=26.13.0 <27`／SQLite `>=3.54.0`，否则将固定版本 Node.js `26.13.0` 配置到私有缓存，并校验官方归档摘要；不会修改 `PATH` 或安装全局 npm 包。`-WhatIf` 不下载也不配置运行时。底层仅部署 payload 的命令仍保持离线。阅读 Team 指引无需 Node.js；执行 Board 命令则需要运行时，并通过已安装的 `task-board.ps1` 启动器运行，适用时明确说明例外或安全降级。默认测试运行需要兼容的 Board 运行时或显式提供运行时归档，不会联网回退。macOS 和 Linux 的运行时安装尚未验证。详见[安装说明](docs/codex-install.md)、[设置与诊断](docs/setup.md)、[Task Board 契约](skills/team-core/references/task-coordination.md)、[设计](docs/task-coordination-design.md)和[实施计划](docs/task-coordination-plan.md)。完整安装会验证运行时与安装回执。对信任的安装可另行运行启动器 doctor，Codex 会话实际加载情况也需单独核验。
 
@@ -57,18 +57,19 @@ Beta 预览分支提供独立的浏览器任务看板，可切换项目和会话
 
 | 角色 | 模型 | 推理强度 |
 | --- | --- | --- |
-| 架构师 | `gpt-6.2-sol` | xhigh |
+| 架构师 | `gpt-6.3-astra` | high |
 | 探索员 | `gpt-6-luna` | medium |
 | 信息收集 | `gpt-6-luna` | medium |
 | 文档维护者 | `gpt-6-luna` | high |
-| Designer | `gpt-6.2-sol` | medium |
+| Designer | `gpt-6.3-astra` | medium |
 | Data scientist | `gpt-6.2-sol` | high |
 | 前端、后端、测试 | `gpt-6.2-sol` | medium |
-| AI 测试员 | `gpt-6.2-sol` | medium |
-| 数据库专家、审查员 | `gpt-6.2-sol` | high |
+| AI 测试员 | `gpt-6.3-astra` | high |
+| 数据库专家 | `gpt-6.2-sol` | high |
+| 审查员 | `gpt-6.3-astra` | high |
 | AI 模拟角色基础档 | `gpt-6-luna` | medium |
 | AI 模拟角色高级档 | `gpt-6.2-sol` | medium |
-| AI 架构师 | `gpt-6.2-sol` | xhigh |
+| AI 架构师 | `gpt-6.3-astra` | xhigh |
 | AI 工程师 | `gpt-6.2-sol` | medium |
 | 代码维护者 | `gpt-6-luna` | medium |
 | Git 交付检查员 | `gpt-6-luna` | high |
@@ -77,7 +78,7 @@ Lead 日常开发建议使用 GPT-6.2 Sol / medium，复杂架构和跨模块排
 
 这些模型分配是工作负载选择，不代表经过测量的质量保证。请参阅官方[子智能体模型指南](https://learn.chatgpt.com/docs/agent-configuration/subagents)，并在目标账号和客户端中确认模型是否可用。
 
-架构师使用 GPT-6.2 Sol / xhigh，为架构权衡投入更多推理；Astra Lead 会在实施前检查重要决策。推理强度更高并不代表效果等同于 Astra。请参阅[官方模型指南](https://developers.openai.com/api/docs/models/gpt-6.2-sol)，并用有代表性的项目评估遗漏、返工和完成时间。
+Lead 在实施前检查重要设计决策。GPT-6.3 Astra 仅用于上表指定的五个角色，不改变 Lead 或通用子智能体的默认配置。可在有代表性的项目中对比遗漏、返工和完成时间。
 
 本工具包没有自动模型回退机制。Git 历史中的旧模型分配可作为人工恢复时的参考，但不要同时启用第二套配置。如果模型不可用或出现可复现的退化，应先查明原因并确认替代模型可用，再进行范围明确的配置修改，同时更新对应的校验器并完成验证。不要静默切换模型，也不要假定旧模型能够绕过服务中断或账号限额。
 
