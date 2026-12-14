@@ -3,7 +3,7 @@
 param([switch]$DesignExplorationOnly, [switch]$KitVersionOnly)
 
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'helpers/platform.ps1')
+. (Join-Path $PSScriptRoot 'helpers/package-test.ps1')
 $root = Split-Path -Parent $PSScriptRoot
 $temporaryParent = (Get-TestTemporaryParent)
 $testRootName = "codex-multi-agent-validate-test-" + [Guid]::NewGuid().ToString('N')
@@ -35,33 +35,8 @@ function Invoke-CopiedValidator {
 }
 
 try {
-  New-Item -ItemType Directory -Path $testRoot -ErrorAction Stop | Out-Null
-  # Copy both release histories because reciprocal language navigation is a real local link;
-  # this fixture completeness does not make Chinese documentation an installer prerequisite.
-  foreach ($item in 'agents', 'skills', 'scripts', 'VERSION', 'CHANGELOG.md', 'CHANGELOG.zh-CN.md') {
-    Copy-Item -LiteralPath (Join-Path $root $item) -Destination $testRoot -Recurse -Force -ErrorAction Stop
-  }
-  $linkedFiles = @('docs/formatter-tool.md')
-  # Board-enabled branches validate the Board inputs and the local setup references.
-  if (Test-Path -LiteralPath (Join-Path $root 'scripts/build-task-board.mjs') -PathType Leaf) {
-    $packages = New-Item -ItemType Directory -Path (Join-Path $testRoot 'packages')
-    Copy-Item -LiteralPath (Join-Path $root 'packages/task-board') `
-      -Destination $packages.FullName -Recurse -Force
-    Copy-Item -LiteralPath (Join-Path $root '.gitattributes') -Destination $testRoot -Force
-    $linkedFiles += @(
-      'docs/setup.md'
-      'docs/platform-support.md'
-      'docs/safe-deployment.md'
-      '.github/workflows/platform-tests-hosted.yml'
-    )
-  }
-  # Fixture completeness: release and Skill links retain their repository targets.
-  # Expected: copied source paths resolve without fabricated files or relaxed validation.
-  foreach ($relative in $linkedFiles) {
-    $destination = Join-Path $testRoot $relative
-    [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($destination)) | Out-Null
-    Copy-Item -LiteralPath (Join-Path $root $relative) -Destination $destination
-  }
+  # Keep the isolated validator's complete link targets, including setup and installation guides.
+  Copy-TestPackage -SourceRoot $root -DestinationRoot $testRoot -Profile PublicDocs -IncludeConfig $true
 
   # Scenario: an intact package. Expected: validation succeeds before mutations.
   Assert-Condition (Invoke-CopiedValidator -ShowFailure) 'Baseline validation failed in an isolated package copy.'
@@ -174,19 +149,21 @@ try {
   Assert-Condition (Invoke-CopiedValidator) 'Validation failed after restoring the shared handoff contract.'
 
   # Scenario: shipped roles use the approved GPT-6 allocation.
-  # Expected: Architect uses 6.2 Sol/xhigh, Tester stays medium, and Explorer retains Luna/medium.
+  # Expected: only the five selected roles use Astra. Other roles retain their Sol or Luna profiles.
   $approvedProfiles = @{
-    'team-architect' = @('gpt-6.2-sol', 'xhigh')
+    'team-architect' = @('gpt-6.3-astra', 'high')
+    'team-designer' = @('gpt-6.3-astra', 'medium')
+    'team-ai-tester' = @('gpt-6.3-astra', 'high')
     'team-backend-engineer' = @('gpt-6.2-sol', 'medium')
     'team-database-specialist' = @('gpt-6.2-sol', 'high')
     'team-docs-maintainer' = @('gpt-6-luna', 'high')
     'team-explorer' = @('gpt-6-luna', 'medium')
     'team-frontend-engineer' = @('gpt-6.2-sol', 'medium')
-    'team-reviewer' = @('gpt-6.2-sol', 'high')
+    'team-reviewer' = @('gpt-6.3-astra', 'high')
     'team-tester' = @('gpt-6.2-sol', 'medium')
     'team-ai-simulation-actor-basic' = @('gpt-6-luna', 'medium')
     'team-ai-simulation-actor-advanced' = @('gpt-6.2-sol', 'medium')
-    'team-ai-architect' = @('gpt-6.2-sol', 'xhigh')
+    'team-ai-architect' = @('gpt-6.3-astra', 'xhigh')
     'team-ai-engineer' = @('gpt-6.2-sol', 'medium')
   }
   foreach ($role in $approvedProfiles.Keys) {

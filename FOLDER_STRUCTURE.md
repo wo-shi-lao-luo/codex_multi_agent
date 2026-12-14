@@ -14,13 +14,13 @@ The toolkit source is the current editable master. `scripts/setup.sh` and `scrip
 
 - `agents/` — native Codex custom-agent TOML files.
 - `agents/team-docs-maintainer.toml` — Luna/high documentation specialist; bounded assigned-doc maintenance and evidence-backed findings.
-- `agents/team-designer.toml` — Sol/medium conditional page-design specialist; returns a concrete brief or isolated prototype and does not own production page files.
+- `agents/team-designer.toml` — Astra/medium page-design specialist for a concrete brief or isolated prototype. Does not own production page files.
 - `agents/team-researcher.toml` — Luna/medium optional external evidence collector with bounded peer handoffs; Lead owns scope and shared budget.
 - `agents/team-data-scientist.toml` — Sol/high on-demand analyst/model-prototyping role; bounded research and prototype ownership, with no automatic paid compute/data/model downloads or independent acceptance/trading authority.
 - `agents/team-ai-simulation-actor-basic.toml` and `team-ai-simulation-actor-advanced.toml` — bounded read-only AI workflow actors with the same behavior contract and basic/advanced profiles.
-- `agents/team-ai-architect.toml` — Sol/xhigh read-only AI-domain architect, separate from software-wide `team-architect`.
+- `agents/team-ai-architect.toml` — Astra/xhigh read-only AI-domain architect, separate from software-wide `team-architect`.
 - `agents/team-ai-engineer.toml` — Sol/medium implementation role for assigned AI prompts, context, model/tool protocols and workflow state.
-- `agents/team-ai-tester.toml` — Sol/medium specialist for assigned application AI behavior evaluation; production behavior remains with its implementation owner.
+- `agents/team-ai-tester.toml` — Astra/high specialist for assigned application AI behavior evaluation. Production behavior remains with its implementation owner.
 - `agents/team-code-maintainer.toml` — Luna/medium role for assigned, behavior-preserving code formatting after ownership is frozen.
 - `agents/team-delivery-checker.toml` — Luna/high read-only role for conditional Git delivery policy and evidence assessment.
 - `skills/` — reusable Codex Skills. `$team` is the recommended unified composition entry, available for task-matched engineering requests and explicit invocation; other `team-*` Skills remain direct workflow entrypoints. `team-project-rules` also routes from task-time evidence checks in `$team-plan`/`$team-dev`. `team-core` bundles shared contracts and routing references for installation.

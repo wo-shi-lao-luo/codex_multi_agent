@@ -4,6 +4,12 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 The two historical `0.10.1` preview records came from separate development branches. Both retain their original release text and dates, `2026-10-04` and `2026-10-10`.
 
+## [2.2.1] - 2026-12-15
+
+### Changed
+
+- Switch five roles to `gpt-6.3-astra`. Architect, Reviewer and AI Tester use `high`, AI Architect uses `xhigh`, and Designer uses `medium`. Other model assignments stay unchanged.
+
 ## [2.2.0] - 2026-12-12
 
 ### Changed
