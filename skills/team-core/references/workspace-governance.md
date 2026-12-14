@@ -2,6 +2,16 @@
 
 Use this contract for repository file placement, organization, movement, rename, archive, and cleanup decisions. It complements [file responsibilities and placement](file-ownership.md) for implementation paths and [documentation governance](documentation-governance.md) for document authority and lifecycle. It does not require a new directory tree, inventory, registry, or cleanup pass for every task.
 
+## Select one owner per path
+
+Before creating, moving or archiving files, resolve the affected source and destination against the nearest applicable project instructions, folder map and actual use. Look for a maintained application, runnable entrypoint, build/test setup or an explicit engineering scope. A Git checkout, a folder named Demo, a file extension or an incidental rendering script alone cannot decide ownership. Check only the relevant paths. If ownership is unclear, leave the affected material in place and ask a focused question before changing it.
+
+- **Inside a software project**, the project's engineering rules govern placement, naming, retention, cleanup and Git handling for all files, including presentations and exports. Give content specialists the allowed output and work paths. They may render and verify content without introducing a second folder map, archive, cleanup pass or one-current-version policy. Keep supported versions, fixtures and acceptance evidence. Decide whether to track a finished deliverable from project policy.
+- **Outside the project**, leave business and personal files to their own workspace rules. A parent cleanup stops at an engineering root, including a nested project or linked worktree. Do not recurse into it, relocate it, or move a containing folder that would relocate it without explicit authorization for that project. For an authorized relocation, check worktree links, paths, running users and Board bindings before moving and verify them afterwards.
+- **Mixed tasks** can cross the boundary through an authorized handoff. For example, build a deck with project-owned scratch, then export only the requested deliverable to a customer folder. The destination manages its own copy. Keep sources and private intermediates in their original scope. Treat an independent runnable prototype or in-app demo as engineering work. Screenshots, a demo video or a one-off export script outside the project stay with the owning deliverable.
+
+Use these rules even when no personal file-management Skill is installed. Reuse the ordinary task brief and placement check.
+
 ## Establish the project map
 
 Before creating or moving a material file, inspect the target repository's `FOLDER_STRUCTURE.md` or its documented equivalent, plus the relevant nearby paths and project instructions. Treat the map as a guide to folder purpose, file roles, and lifecycle. It should explain important directories and canonical entrypoints, not enumerate ordinary files. If the project has no map and a material structural change needs one, create a concise map when authorized, following existing conventions. Respect a declined or user-maintained map and request a decision for disputed ownership. Do not create one just to satisfy a template.
@@ -24,7 +34,9 @@ State lifecycle so readers can tell what to follow. Use the project's existing l
 
 Before a move, rename, archive, or cleanup, verify the exact target and scope, inspect references and relevant Git changes, preserve unrelated concurrent edits, and check destination collisions. Confirm whether a file is source, generated output, user material, active evidence, or historical material. After an authorized move, search for stale references and verify links and entrypoints. Do not delete, overwrite, broadly relocate, or reorganize uncertain, user-owned, or active material to make a map look tidy. Ask the Lead/user where authority or retention is ambiguous. Structural refactoring and target instruction-file edits continue to require their existing approval boundaries.
 
-Keep disposable task work inside the task's explicitly owned `_work/<task>/` subtree. Reusable test code and helpers belong in `tests/` or `scripts/`; durable requirements and procedures belong in their canonical docs. Protect local outputs by following [generated-artifact Git protection](generated-artifacts.md), including its distinction between an ignore rule, tracked content, and permission to write or clean a path. A broad ignore rule does not authorize access to sibling work, deletion, untracking, or history rewriting.
+Keep disposable task work inside the task's explicitly owned `_work/<task>/` subtree by default. Follow [generated-artifact Git protection](generated-artifacts.md) before writing. If the project specifies a different scratch path, verify its ownership and effective local protection separately. The Work helper accepts only its documented paths. Never move private scratch into a visible archive during cleanup.
+
+Reusable tests and helpers belong in `tests/` or `scripts/` and durable requirements and procedures in their canonical docs. A broad ignore rule does not authorize access to sibling work, deletion, untracking, or history rewriting.
 
 ## Keep the process proportional
 
