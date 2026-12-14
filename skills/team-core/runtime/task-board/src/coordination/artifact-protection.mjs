@@ -1,4 +1,4 @@
-/** Protect exact local output scopes before CLI writes; never change Git's index or broad user policy. */
+/** Protect bounded local output scopes before CLI writes, without changing Git's index. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -70,7 +70,9 @@ function conflictingInclude(file, scope, line) {
   if (!rule) return false;
   const relative = path.relative(path.dirname(file), scope).replaceAll('\\', '/');
   if (relative.startsWith('..')) return true; // Policy is already inside the protected scope.
-  if (!rule.startsWith('/') && !rule.includes('/')) return true;
+  if (!rule.startsWith('/') && !rule.includes('/')) {
+    return /[?*\[]/.test(rule) || relative.split('/').includes(rule);
+  }
   const prefix = rule.replace(/^\//, '').split(/[?*\[]/, 1)[0].replace(/\/$/, '');
   return !prefix || relative === prefix || relative.startsWith(`${prefix}/`)
     || prefix.startsWith(`${relative}/`);
@@ -105,8 +107,35 @@ function literalPolicy(root, repoRoot, relative) {
   return false;
 }
 
+/** A portable rule must not quietly hide pre-existing user files or override nested exceptions.
+ * Check Git-visible paths without walking ignored caches or reading unrelated file contents.
+ */
+function checkWorkExpansion(root) {
+  // Git's pathspec glob does not inherit core.ignorecase.
+  const ignoreCase = git(root, ['config', '--type=bool', '--get', 'core.ignorecase'], true);
+  const glob = ignoreCase.trim() === 'true' ? ':(glob,icase)' : ':(glob)';
+  const paths = git(root, ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--',
+    glob + '**/_work/**', glob + '**/_work', ':(glob)**/.gitignore']);
+  for (const relative of paths.split('\0').filter(Boolean)) {
+    if (/(^|\/)_work(\/|$)/i.test(relative)) {
+      fail('Existing _work content needs a placement decision before expanding ignore policy.');
+    }
+    const lines = policy(path.join(root, relative)).text.split(/\r?\n/);
+    // Git cannot report directory-only exceptions for a future directory. Check
+    // the included basename as well as explicitly mentioned descendants.
+    if (lines.some(line => {
+      if (!line.startsWith('!')) return false;
+      const pattern = line.slice(1).trimEnd().replaceAll('\\', '').toLowerCase();
+      const name = path.posix.basename(pattern);
+      return /(^|\/)_work(\/|$)/.test(pattern) || path.posix.matchesGlob('_work', name);
+    })) {
+      fail('Resolve explicit _work include policy before expanding protection.');
+    }
+  }
+}
+
 /** Establish all policies before any database/output write; policy conflicts never untrack artifacts.
- * Work scopes may append one exact rule. Custom scopes require an existing effective literal rule.
+ * A new Work rule covers scratch at any depth. Custom scopes require existing literal policy.
  */
 export function protectArtifacts({ projectRoot, boardPath, destinations = [], allowAppend = true }) {
   const root = fs.realpathSync(inspectPath(projectRoot));
@@ -133,7 +162,7 @@ export function protectArtifacts({ projectRoot, boardPath, destinations = [], al
     return contained(root, directory);
   }).filter(item => item.absolute !== board.absolute
     && !item.absolute.startsWith(board.absolute + path.sep))];
-  const additions = [];
+  let needsWorkRule = false;
   for (const scope of new Map(scopes.map(item => [item.absolute, item])).values()) {
     if (git(root, ['ls-files', '-z', '--', `:(literal)${scope.relative}`]).length) {
       fail('Artifact scope contains tracked files.');
@@ -144,7 +173,14 @@ export function protectArtifacts({ projectRoot, boardPath, destinations = [], al
     }));
     // Git resolves precedence and negation ordering. An excluded directory prevents traversal,
     // so neither unrelated exceptions nor descendant includes can expose any of its contents.
-    if (literalPolicy(root, repoRoot, scope.relative)) continue;
+    const sessionScope = /^_work\/task-board\/sessions\/v1\/[a-f0-9]{64}$/.test(scope.relative);
+    if (literalPolicy(root, repoRoot, scope.relative)) {
+      // Old CLI versions appended session-specific rules. Only upgrade on an authorized write.
+      const lines = policies[0].text.split(/\r?\n/);
+      if (allowAppend && sessionScope && lines.includes(`/${scope.relative}/`)
+          && !lines.includes('_work/') && !lines.includes('/_work/')) needsWorkRule = true;
+      continue;
+    }
     for (const { file, text } of policies) {
       // Without a directory exclusion proof, explicit includes still block policy mutation.
       if (text.split(/\r?\n/)
@@ -155,20 +191,21 @@ export function protectArtifacts({ projectRoot, boardPath, destinations = [], al
     if (!allowAppend) fail('Artifact scope needs an existing effective literal ignore policy.');
     const workScope = /^_work\/[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(scope.relative)
       && scope.relative.length <= 86;
-    const sessionScope = /^_work\/task-board\/sessions\/v1\/[a-f0-9]{64}$/.test(scope.relative);
     if (!workScope && !sessionScope) fail('Custom artifact scope needs an effective literal ignore rule.');
-    additions.push(`/${scope.relative}/`);
+    needsWorkRule = true;
   }
-  if (additions.length) {
+  if (needsWorkRule) {
+    checkWorkExpansion(root);
     const file = path.join(root, '.gitignore');
     if (git(root, ['check-ignore', '--no-index', '--', '.gitignore'], true)) {
       fail('Project policy file is itself ignored; exact local protection cannot be established.');
     }
     const original = policy(file);
+    if (original.text.split(/\r?\n/).includes('_work/')) fail('Existing _work/ policy is ineffective.');
     const newline = original.text.includes('\r\n') ? '\r\n' : '\n';
     const separator = original.bytes.length && !original.text.endsWith('\n') ? newline : '';
-    fs.writeFileSync(file, Buffer.concat([original.bytes,
-      Buffer.from(separator + additions.join(newline) + newline)]));
+    if (!policy(file).bytes.equals(original.bytes)) fail('Ignore policy changed concurrently.');
+    fs.appendFileSync(file, separator + '_work/' + newline);
     for (const scope of scopes) {
       if (!literalPolicy(root, repoRoot, scope.relative)) {
         fail('Appended artifact policy is not effective.');

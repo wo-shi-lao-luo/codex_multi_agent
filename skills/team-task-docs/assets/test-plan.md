@@ -12,6 +12,8 @@ Record the requirements source, baseline, build under test, environment, account
 
 ## Coverage and execution
 
+For a replacement, include an [incoming-user rehearsal](../../team-core/references/architecture-migration.md#replacement-and-default-entrypoints). State the observable signal that distinguishes the intended implementation from a successful run of its predecessor.
+
 Use [risk-based case derivation](../../team-core/references/test-acceptance-contract.md#derive-cases-from-the-changed-behavior) to build the mapping from changed behavior and its affected consumers. Include automated-only cases where a business rule, integration or AI behavior matters even without a matching manual step. Use the existing coverage and TDD sections when a canonical packet applies.
 
 | Behavior and source | Case ID and conditions | Expected result and relevant side effects | Test layer, entrypoint, fixture and required capabilities | Earliest executable checkpoint, due checkpoint and evidence |

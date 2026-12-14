@@ -107,6 +107,13 @@ usually preserves superseded implementations. A `legacy/` folder alone is not li
 management. Review never authorizes deletion, relocation, deduplication or redesign.
 Record broader historical debt separately with impact and a bounded follow-up scope.
 
+For a material replacement, compare the declared current documents and folder map with
+their bodies, default commands, package/build/test entrypoints and the implementation
+actually reached. Check that prior surfaces have a supported disposition and that a
+revision note did not leave stale normative instructions in the canonical body. Follow
+the focused [migration guide](architecture-migration.md#replacement-and-default-entrypoints);
+do not turn a routine change review into a repository-wide stale-file scan.
+
 ## Internal development review
 
 Writer hands off approved intent/constraints, change summary, exact snapshot, checks
