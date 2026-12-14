@@ -7,7 +7,7 @@
     },
     {
       "path": "VERSION",
-      "sha256": "fe650098093fad42070e8a2cacfb216a6c416af57bd26dd6ff479fef69f8bc71"
+      "sha256": "91930425f31d5132e78e0ad7195620e435121a2fdf87cf655f8323aa45ae0468"
     },
     {
       "path": "packages/task-board/package.json",
@@ -75,7 +75,7 @@
     },
     {
       "path": "packages/task-board/src/cli/help.mjs",
-      "sha256": "d6eb8281fd5910cf52a53ac8fe21632c077b42fb165ea351505fd0a2bae43ae5"
+      "sha256": "7473a5cb338c614fc1f87243f173524ba5738022fe0e3ed54349fdfe5e7d7d86"
     },
     {
       "path": "packages/task-board/src/cli/maintenance.mjs",
@@ -87,7 +87,7 @@
     },
     {
       "path": "packages/task-board/src/coordination/artifact-protection.mjs",
-      "sha256": "f7f909f2753e1e458ede917ad24f293a9a7dd24ea20ae39c0e0485abfe79087f"
+      "sha256": "7910a2fc27441e2a6d1e87b600b057a3606645a2523f3e2ec4b733fc99ed34c9"
     },
     {
       "path": "packages/task-board/src/coordination/dispatch.mjs",
@@ -373,7 +373,7 @@
     },
     {
       "path": "src/cli/help.mjs",
-      "sha256": "d6eb8281fd5910cf52a53ac8fe21632c077b42fb165ea351505fd0a2bae43ae5"
+      "sha256": "7473a5cb338c614fc1f87243f173524ba5738022fe0e3ed54349fdfe5e7d7d86"
     },
     {
       "path": "src/cli/maintenance.mjs",
@@ -385,7 +385,7 @@
     },
     {
       "path": "src/coordination/artifact-protection.mjs",
-      "sha256": "f7f909f2753e1e458ede917ad24f293a9a7dd24ea20ae39c0e0485abfe79087f"
+      "sha256": "7910a2fc27441e2a6d1e87b600b057a3606645a2523f3e2ec4b733fc99ed34c9"
     },
     {
       "path": "src/coordination/dispatch.mjs",

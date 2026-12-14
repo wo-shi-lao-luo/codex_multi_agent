@@ -118,15 +118,17 @@ function Test-WorkPolicy {
       )
     }
 
-    # WI-02: absent broad policy retains default exact-task protection and idempotence.
-    # Expected: only /_work/task/ added; sibling remains stageable and output retained.
+    # WI-02: new projects protect every scratch directory from the first write.
+    # Expected: one portable rule protects sibling and nested scratch, never durable files.
     $root = New-Repo 'work-policy-default'
     $result = & $helper -Action Protect -ProjectRoot $root -Profile Work `
       -WorkPath '_work/task' | ConvertFrom-Json
     Assert (@($result.rulesAdded).Count -eq 1 -and
-      $result.rulesAdded[0] -eq '/_work/task/') 'WI-02: default ignore broadened.'
+      $result.rulesAdded[0] -ceq '_work/') 'WI-02: portable scratch rule missing.'
     Fixture $root '_work/task/output.txt'
     Fixture $root '_work/sibling/user.txt'
+    Fixture $root 'apps/demo/_work/next/probe.txt'
+    Fixture $root 'apps/demo/tests/keep.txt'
     $ignoreHash = (Get-FileHash "$root/.gitignore").Hash
     $repeat = & $helper -Action Protect -ProjectRoot $root -Profile Work `
       -WorkPath '_work/task' | ConvertFrom-Json
@@ -135,7 +137,39 @@ function Test-WorkPolicy {
     Git $root @('add', '--all') | Out-Null
     $indexed = Git $root @('ls-files', '--cached')
     Assert ('_work/task/output.txt' -notin $indexed -and
-      '_work/sibling/user.txt' -in $indexed) 'WI-02: selected task/sibling scope incorrect.'
+      '_work/sibling/user.txt' -notin $indexed -and
+      'apps/demo/_work/next/probe.txt' -notin $indexed -and
+      'apps/demo/tests/keep.txt' -in $indexed) 'WI-02: scratch or durable scope incorrect.'
+
+    # A narrow rule previously written by the Kit can be extended without losing BOM or CRLF.
+    $root = New-Repo 'legacy-work'
+    $old = "`u{feff}# Codex Team Kit: exact local artifacts (Work)`r`n/_work/task/`r`n"
+    Fixture $root '.gitignore' $old
+    Fixture $root '_work/task/old.txt'
+    & $helper -Action Protect -ProjectRoot $root -Profile Work -WorkPath '_work/task' | Out-Null
+    $policy = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes("$root/.gitignore"))
+    Assert ($policy.StartsWith($old) -and $policy.EndsWith("`r`n_work/`r`n")) 'Legacy policy upgrade lost user bytes.'
+
+    # A broader rule must never silently hide existing nested source or override an include.
+    foreach ($kind in @('tracked','source','include','ignored-policy','class','negated-class','wildcard','alias')) {
+      $root = New-Repo "conflict-$kind"
+      if ($kind -eq 'ignored-policy') { Fixture $root '.gitignore' ".gitignore`n" }
+      elseif ($kind -eq 'include') { Fixture $root 'app/.gitignore' "!_work/`n" }
+      elseif ($kind -eq 'class') { Fixture $root 'app/.gitignore' "!_wo[r]k/`n" }
+      elseif ($kind -eq 'negated-class') { Fixture $root 'app/.gitignore' '!_wo[!x]k/' }
+      elseif ($kind -eq 'wildcard') { Fixture $root 'app/.gitignore' "!_work*/`n" }
+      elseif ($kind -eq 'alias') {
+        Git $root @('config','core.ignorecase','true') | Out-Null
+        Fixture $root 'app/_WORK/source.txt'
+      }
+      else {
+        Fixture $root 'app/_work/code.txt'
+        if ($kind -eq 'tracked') { Git $root @('add','--','app/_work/code.txt') | Out-Null }
+      }
+      $before = Get-WorkFixtureFingerprint $root
+      Reject { & $helper -Action Protect -ProjectRoot $root -Profile Work -WorkPath '_work/task' } 'ARTIFACTS'
+      Assert ((Get-WorkFixtureFingerprint $root) -eq $before) "Conflict $kind mutated project."
+    }
 
     # WI-03: force-staged exact task remains a finding despite broad user policy.
     # Expected: Check names indexed-local-artifact; Protect fails with no byte/index writes.
@@ -475,15 +509,15 @@ try {
   Reject { & $helper -Action Check -ProjectRoot $root -Profile Documentation } 'GIT'
   Assert (-not (Test-Path "$root/.gitignore")) 'Broken Git caused ignore mutation.'
 
-  # CASE-GA-06: only the exact task-owned work subtree is protected.
-  # Expected: user work and durable evidence stay stageable; unsafe traversal is rejected.
+  # CASE-GA-06: the policy protects scratch, while write ownership stays bounded.
+  # Expected: sibling scratch stays local; unsafe traversal is rejected.
   $root = New-Repo 'work'
   & $helper -Action Protect -ProjectRoot $root -Profile Work -WorkPath '_work/generated-artifacts' | Out-Null
   Fixture $root '_work/generated-artifacts/render.png'
   Fixture $root '_work/user/reference.png'
   Git $root @('add', '--all') | Out-Null
   $staged = Git $root @('diff', '--cached', '--name-only')
-  Assert ('_work/generated-artifacts/render.png' -notin $staged -and '_work/user/reference.png' -in $staged) 'Work ignore scope wrong.'
+  Assert ('_work/generated-artifacts/render.png' -notin $staged -and '_work/user/reference.png' -notin $staged) 'Work ignore scope wrong.'
   $hash = (Get-FileHash "$root/.gitignore").Hash
   Reject { & $helper -Action Protect -ProjectRoot $root -Profile Work -WorkPath '../outside' } 'PATH|UNSAFE|outside|escape|relative'
   Reject { & $helper -Action Protect -ProjectRoot $root -Profile Work -WorkPath '_work' } 'PATH|UNSAFE|bounded|task|scope|ARTIFACTS'

@@ -20,7 +20,7 @@ Use this Kit when you want repeatable development handoffs instead of writing a 
 
 You are on the `Beta` branch, the preview branch for upcoming Kit changes. Changes to `Beta` go through pull requests. For the default installation, see [`master`](https://github.com/wo-shi-lao-luo/codex_multi_agent/tree/master). Model availability and permissions depend on your Codex account and client. Its instructions and validators do not guarantee runtime behavior, lower costs, or better results; inspect the actual changes and verification evidence.
 
-Current release: `2.2.1` (Beta preview)
+Current release: `2.2.2` (Beta preview)
 
 The Beta line includes a standalone browser Task Board with project and session switching, human handoffs on cards, and expanded Team feedback and task planning. See the [changelog](CHANGELOG.md) for details. The full Windows x64 user installer reuses a compatible Node.js `>=26.13.0 <27`/SQLite `>=3.54.0` pair or provisions pinned Node.js `26.13.0` into a private cache; it verifies the official archive digest and does not change `PATH` or install global npm packages. `-WhatIf` does not download or provision. The lower-level payload deployer stays offline. Team guidance can be read without Node; executing Board commands requires its runtime through the installed `task-board.ps1` launcher, with explicit exemption or safe degradation when applicable. The default test run requires a compatible Board runtime or an explicitly supplied runtime archive and has no network fallback. macOS and Linux runtime installation remain unverified. See [installation](docs/codex-install.md), [setup and diagnostics](docs/setup.md), the [Task Board contract](skills/team-core/references/task-coordination.md), [design](docs/task-coordination-design.md), and [implementation plan](docs/task-coordination-plan.md). Full installation verifies the runtime and installation receipt. Run the launcher doctor separately on a trusted installation; actual Codex-session loading is checked separately.
 
@@ -161,6 +161,8 @@ The Lead can design and implement a page directly. Delegate design to `team-desi
 Restart Codex if a newly installed Skill is not immediately visible.
 
 ## Operating rules
+
+[Workspace governance](skills/team-core/references/workspace-governance.md) follows the project folder map and keeps current guidance separate from historical evidence. For system replacements, check what the default commands actually run. New scratch protection defaults to `_work/` at any depth. Team checks staged changes and outgoing history for scratch files. Existing tracked files and conflicting policies require review.
 
 Before implementing a component or capability, check suitable internal code, existing dependencies and framework facilities before considering external projects or a custom implementation. Apply the [reuse and third-party guidance](skills/team-core/references/reuse-and-third-party.md) when external selection or adoption is relevant: assess fit, code quality, maintenance, integration cost and the actual license. GitHub stars/forks are signals, not quality guarantees or minimum thresholds. Keep source/version provenance and required notices; unresolved rights pause the affected adoption. No forced web search, new dependency, extra agent or blanket upstream audit is introduced.
 

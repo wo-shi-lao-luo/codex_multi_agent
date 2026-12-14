@@ -45,6 +45,7 @@ The toolkit source is the current editable master. `scripts/setup.sh` and `scrip
 - `skills/team-doc-check/` — documentation readiness/adoption entrypoint; distributed Skill source, not repository discovery configuration.
 - `skills/team-project-rules/` — entrypoint for reviewing, drafting and maintaining target-project `AGENTS.md` files.
 - `skills/team-core/references/documentation-governance.md` — task-scoped sufficiency, topic-scoped document authority, semantic consolidation and conflict handling, ambiguity and legacy contract with runtime schema.
+- `skills/team-core/references/workspace-governance.md` — portable folder-map use, canonical document homes, workspace changes, lifecycle and proportional cleanup rules.
 - `skills/team-core/references/isolated-worktrees.md` — conditional managed-worktree binding, frozen local handoff, Lead-owned integration, recovery and cleanup for parallel production writers.
 - skills/team-core/references/task-coordination.md — optional Board executor identity, Lead-inline/self-check, independent evidence, workspace registry and assignment protocol.
 - `skills/team-core/references/external-research.md` — bounded source quality, citation and same-task peer research handoff contract.
@@ -104,7 +105,7 @@ The toolkit source is the current editable master. `scripts/setup.sh` and `scrip
 - `docs/PRD/` — product requirements when needed; do not create an empty folder merely for template completeness.
 - `docs/legacy/` — confirmed superseded project documentation, preserving replacement/reason and references; no automatic age-based moves.
 - `docs/examples/` — reproducible maintainer-run examples with source, tests and redacted evidence; examples are not installation/adoption or automated human-acceptance claims.
-- `docs/` — architecture, source-attribution notes, technical use guides, and approved system-design specifications.
+- `docs/` — durable, project-facing documentation. Keep one current canonical body per enduring topic and link to it from an existing index or, when useful, `docs/README.md`. Put product requirements in `docs/PRD/`, use established architecture/development/API/testing folders for their durable sources, and reserve `docs/legacy/` for confirmed superseded material. Task plans/designs are scoped review inputs; task-level evidence stays in the applicable verification record. Consolidate confirmed durable changes into the canonical body. Create only categories the project needs. See `skills/team-core/references/documentation-governance.md` and `workspace-governance.md`.
 - `docs/ai-simulation.md` — target-project local simulation workflow, evidence limits and engineering handoff guide.
 - `docs/formatter-tool.md` — repository-facing navigation and verification-maintenance notes for the installed formatter tool; the portable Skill reference is normative.
 - `docs/superpowers/specs/` — local dated architectural designs; retained on disk but ignored by Git and absent from fresh clones.
@@ -125,7 +126,9 @@ Keep this repository as the source of truth. Do not edit installed copies under 
 
 Keep `backlog/` and `docs/superpowers/` local only. Do not force-add their contents or link required public setup/runtime instructions to them. Removing existing entries from Git tracking preserves local files; the deletion reaches the remote branch after commit and push, without erasing historical commits. Shared authoritative requirements and reusable workflow contracts belong in versioned locations outside these local-only directories.
 
-Keep task work under one explicitly owned `_work/<task>/` subtree. Reusable tests, helper source and authoritative documents belong in `tests/`, `scripts/` or `docs/`, as appropriate. The root `/_work/` ignore policy preserves local files; it does not delete them, remove tracked files from the index, grant ownership of sibling tasks, or authorize cleanup.
+Keep task work under one explicitly owned `_work/<task>/` subtree. Reusable tests, helper source and authoritative documents belong in `tests/`, `scripts/` or `docs/`, as appropriate. The `_work/` directory rule applies at every depth and preserves local files; it does not delete them, remove tracked files from the index, grant ownership of sibling tasks, or authorize cleanup.
+
+Before creating or moving material files, check this map and the relevant existing paths. Update the map only when an important folder purpose, canonical entrypoint, or durable lifecycle rule changes. It describes important locations and ownership, not every file; it does not replace the canonical document or project instructions.
 
 ## Archive policy
 

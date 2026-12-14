@@ -19,6 +19,51 @@ function actualGit(t, ignore) {
   return { root, git, policy: () => fs.readFileSync(path.join(root, '.gitignore'), 'utf8') };
 }
 
+// An authorized fresh write can upgrade an old digest rule. Audit-only calls must leave it alone.
+test('portable policy upgrades a legacy Board rule only on write', t => {
+  const boardPath = '_work/task-board/sessions/v1/' + 'b'.repeat(64);
+  const prior = '/' + boardPath + '/\n';
+  const f = actualGit(t, prior);
+  protectArtifacts({ projectRoot: f.root, boardPath, allowAppend: false });
+  assert.equal(f.policy(), prior);
+  for (let i = 0; i < 2; i++) protectArtifacts({ projectRoot: f.root, boardPath });
+  assert.equal(f.policy(), prior + '_work/\n');
+  assert.match(f.git(['check-ignore', '--', 'sub/_work/next/private']), /next/);
+});
+
+// These nested exceptions can reopen scratch even after an ancestor rule is installed.
+for (const rule of ['!_work/', '!_wo[!x]k/', '!_wo[r]k/', '!_work*/', '!_w?rk/']) {
+  test('portable policy respects nested Git pattern ' + rule, t => {
+    const f = actualGit(t, '!.env.example\n');
+    fs.mkdirSync(path.join(f.root, 'app'));
+    fs.writeFileSync(path.join(f.root, 'app/.gitignore'), rule + '\n');
+    assert.throws(() => protectArtifacts({ projectRoot: f.root, boardPath: '_work/board' }),
+      { code: 'ARTIFACTS' });
+    assert.equal(f.policy(), '!.env.example\n');
+  });
+}
+
+// Before widening, stop for an existing nested source, tracked file, alias or ignored policy.
+for (const kind of ['source', 'tracked', 'alias', 'ignored-policy']) {
+  test('portable policy preserves project intent: ' + kind, t => {
+    const prior = kind === 'ignored-policy' ? '.gitignore\n' : '!.env.example\n';
+    const f = actualGit(t, prior);
+    if (kind === 'alias') {
+      f.git(['config', 'core.ignorecase', 'true']);
+      fs.mkdirSync(path.join(f.root, 'sub/_Work'), { recursive: true });
+      fs.writeFileSync(path.join(f.root, 'sub/_Work/name'), 'existing');
+    }
+    if (['source', 'tracked'].includes(kind)) {
+      fs.mkdirSync(path.join(f.root, 'sub/_work'), { recursive: true });
+      fs.writeFileSync(path.join(f.root, 'sub/_work/code'), 'data');
+      if (kind === 'tracked') f.git(['add', '--', 'sub/_work/code']);
+    }
+    assert.throws(() => protectArtifacts({ projectRoot: f.root, boardPath: '_work/board' }),
+      { code: 'ARTIFACTS' });
+    assert.equal(f.policy(), prior);
+  });
+}
+
 // Unrelated exceptions and negations overridden by directory exclusion cannot expose descendants.
 // Expect real Git-backed protection to reuse each literal policy without changing any bytes.
 for (const ignore of [

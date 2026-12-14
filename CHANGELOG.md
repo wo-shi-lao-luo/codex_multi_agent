@@ -4,6 +4,13 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 The two historical `0.10.1` preview records came from separate development branches. Both retain their original release text and dates, `2026-10-04` and `2026-10-10`.
 
+## [2.2.2] - 2026-12-15
+
+### Changed
+
+- Follow the project folder map, reconcile current documentation in place and verify the real default entrypoints when replacing a system.
+- Protect new scratch directories with a portable `_work/` rule while keeping write access task-specific. Team delivery checks now block added or modified scratch files in staged changes and outgoing history, including nested paths.
+
 ## [2.2.1] - 2026-12-15
 
 ### Changed

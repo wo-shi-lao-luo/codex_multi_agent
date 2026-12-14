@@ -140,6 +140,15 @@ project, or infer a release merely from version-file changes. Keep generated loc
 runtime artifacts separate from versionable project evidence under the canonical
 [generated-artifact contract](generated-artifacts.md).
 
+For a material project or subsystem replacement, use the existing migration
+trace and closure evidence to verify the current documentation and the actual
+default build, start, or usage commands from the outgoing snapshot. Confirm
+which implementation those commands exercise. Review the displaced entry
+points against their approved disposition, including supported coexistence,
+deprecation, or archival. Follow the affected surfaces and their consumers,
+including defaults that may still point to the old implementation.
+[Architecture and contract migration](architecture-migration.md).
+
 ## Bounded combined delivery
 
 For combined commit/push/install work, assess the source once with the named
@@ -259,12 +268,22 @@ Install cannot be mechanically ready with an incomplete Git-visible source
 snapshot. This is an observation window, not a lock against concurrent writers.
 Recheck before action.
 
-Generated-artifact detection uses candidates from default `docs/` Documentation
-and OpenSpec rules in the canonical contract. It does not infer arbitrary DocsRoot
-or Work ownership. Indexed/outgoing `_work/` candidates require an explicit scope
-decision. The checker must check the configured DocsRoot and each exact owned
-WorkPath with the canonical rules; do not broadly classify all project work as
-Kit-generated. Formal specs/PRDs/stage packets remain versionable.
+Generated-artifact detection uses candidates from the default `docs/`
+Documentation and OpenSpec rules. The checker also checks the configured
+DocsRoot and each exact owned WorkPath with the canonical rules. Formal
+specs, PRDs, and stage packets remain versionable.
+
+The helper blocks staged additions or modifications under a literal `_work/`
+directory at any depth for Commit. Matching follows the repository's
+`core.ignorecase` setting and reports the exact Git paths. For Push,
+PullRequest, Merge, and Release
+with a resolved outgoing range, it checks every outgoing commit for those
+changes, including files added and then deleted. These checks catch forced
+staging even where ignore rules are effective. Already-tracked scratch that
+is unchanged or only deleted in the checked scope does not block delivery.
+The findings identify the paths for local inspection and correction. Inspect
+conflicting project policy with the user before correcting it. Any index
+cleanup or changes to published history require their own authority.
 
 ## Semantic report and freshness
 

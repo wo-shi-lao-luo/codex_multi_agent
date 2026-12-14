@@ -38,7 +38,7 @@ Assert-ArtifactPlain $root
 $DocsRoot = Resolve-ArtifactRelative $DocsRoot
 if ($Profile -eq 'Work') {
   $WorkPath = Resolve-ArtifactRelative $WorkPath
-  if ($WorkPath -notmatch '^_work/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$' -or $WorkPath.Length -gt 86) { throw 'PATH: WorkPath must name one explicitly owned _work/<bounded-task-slug> subtree.' }
+  if ($WorkPath -cnotmatch '^_work/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$' -or $WorkPath.Length -gt 86) { throw 'PATH: WorkPath must name one explicitly owned _work/<bounded-task-slug> subtree.' }
 } elseif ($WorkPath) { throw 'PATH: WorkPath is valid only for the Work profile.' }
 $governance = "$DocsRoot/governance"
 $uuidGlob = ('[0-9a-f]' * 32)
@@ -50,7 +50,7 @@ $rules = switch ($Profile) {
     foreach ($extension in @('json','md')) { "/$governance/reviews/*.$extension.$uuidGlob.tmp" }
   }
   OpenSpec { '/openspec/.team-recovery/'; '/openspec/.team-archive.lock' }
-  Work { "/$WorkPath/" }
+  Work { '_work/' }
 }
 $localDirectories = switch ($Profile) { Documentation { "$governance/reviews" } OpenSpec { 'openspec/.team-recovery' } Work { $WorkPath } }
 $scanRoots = switch ($Profile) { Documentation { $governance } OpenSpec { 'openspec/.team-recovery' } Work { $WorkPath } }
@@ -231,6 +231,41 @@ if ($Action -eq 'Check') {
 }
 if ($violations.Count) { throw ('ARTIFACTS: Existing index/include policy requires a user decision before local output generation: ' + (($violations | ForEach-Object { "$($_.path) [$($_.reason)]" }) -join ', ')) }
 
+# Before introducing a basename rule, inspect Git-visible paths across the affected
+# project, including nested policies. Do not crawl ignored caches or open user data.
+function Assert-WorkPolicyExpansion {
+  # Git's pathspec glob does not inherit core.ignorecase.
+  $casePolicy = Invoke-ArtifactGit @('config','--type=bool','--get','core.ignorecase') @(0,1)
+  $glob = if ($casePolicy.output.Trim() -eq 'true') { ':(glob,icase)' } else { ':(glob)' }
+  $paths = Invoke-ArtifactGit @(
+    'ls-files','-z','--cached','--others','--exclude-standard','--',
+    "$glob**/_work/**","$glob**/_work",':(glob)**/.gitignore'
+  )
+  foreach ($relative in $paths.output.Split([char]0, [StringSplitOptions]::RemoveEmptyEntries)) {
+    if ($relative -match '(^|/)_work(/|$)') {
+      throw "ARTIFACTS: Existing _work content needs a placement decision before expanding ignore policy: $relative"
+    }
+    $file = Join-Path $root $relative
+    Assert-ArtifactPlain $file
+    if (Test-Path -LiteralPath $file -PathType Leaf) {
+      foreach ($line in [IO.File]::ReadLines($file)) {
+        # A future directory cannot be probed with check-ignore. Match its basename
+        # against negated patterns, including classes, plus explicit descendant rules.
+        if (-not $line.StartsWith('!')) { continue }
+        $pattern = $line.Substring(1).TrimEnd().Replace('\','').TrimEnd('/')
+        $name = ($pattern -split '/')[-1]
+        # PowerShell -like does not implement Git's negated character classes.
+        $ambiguousClass = $name.Contains('[!') -or $name.Contains('[^')
+        if ($ambiguousClass -or $pattern -match '(^|/)_work(/|$)' -or '_work' -like $name) {
+          throw "ARTIFACTS: Resolve explicit _work include policy in $relative before expanding protection."
+        }
+      }
+    }
+  }
+  $ignoredPolicy = Invoke-ArtifactGit @('check-ignore','--no-index','--','.gitignore') @(0,1)
+  if ($ignoredPolicy.code -eq 0) { throw 'ARTIFACTS: Project .gitignore is itself ignored.' }
+}
+
 # Reuse only project ignore policy, never a global exclude file. Missing rules are
 # appended to this project's file; ancestors outside ProjectRoot are never edited.
 $bytes = [byte[]]::new(0)
@@ -238,7 +273,10 @@ if (Test-Path -LiteralPath $ignorePath) { $bytes = [IO.File]::ReadAllBytes($igno
 try { $text = [Text.UTF8Encoding]::new($false,$true).GetString($bytes).TrimStart([char]0xfeff) } catch { throw 'ARTIFACTS: .gitignore is not UTF-8; inspect its encoding before protection.' }
 $lines = @($text -split '\r?\n')
 $missing = @($rules | Where-Object { $_ -cnotin $lines -and $_.TrimStart('/') -cnotin $lines })
-if ($Profile -eq 'Work' -and $missing.Count) {
+if ($Profile -eq 'Work') {
+  # A matching line alone does not prove that Git will ignore the chosen directory.
+  $missing = @('_work/')
+  $hasWorkPolicy = $false
   # Honor effective literal project policy for this task or its _work parent.
   # Broader staging policy does not expand task ownership or the audits above.
   $taskDirectory = [IO.Path]::GetFullPath((Join-Path $root $WorkPath))
@@ -270,16 +308,30 @@ if ($Profile -eq 'Work' -and $missing.Count) {
         $sourceDirectory + [IO.Path]::DirectorySeparatorChar,
         $pathComparison)) { continue }
     if ($covered.Equals($taskDirectory,$pathComparison) -or $covered.Equals($workDirectory,$pathComparison)) {
+      $hasWorkPolicy = $true
       $missing = @()
+      # Older Kit releases emitted a separate anchored rule for every task.
+      # Upgrade those rules on a safe write, without removing any user lines.
+      if ($lines -ccontains "# Codex Team Kit: exact local artifacts (Work)" -and
+          $lines -ccontains "/$WorkPath/" -and $lines -cnotcontains '_work/' -and
+          $covered.Equals($taskDirectory,$pathComparison)) { $missing = @('_work/') }
       break
     }
   }
 }
-if ($Profile -eq 'Work' -and $actual.Count -gt 0 -and $missing.Count) { throw 'ARTIFACTS: Nonempty WorkPath ownership is uncertain without an accepted existing ignore rule; user decision required.' }
+if ($Profile -eq 'Work' -and $missing.Count) {
+  if ($actual.Count -and -not $hasWorkPolicy) {
+    throw 'ARTIFACTS: Nonempty WorkPath ownership is uncertain without an accepted existing ignore rule.'
+  }
+  if ($lines -ccontains '_work/') { throw 'ARTIFACTS: Existing _work/ rule is ineffective.' }
+  Assert-WorkPolicyExpansion
+}
 if ($missing.Count) {
   $eol = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
   $separator = if ($bytes.Length -gt 0 -and -not $text.EndsWith("`n")) { $eol } else { '' }
-  $suffix = [Text.Encoding]::UTF8.GetBytes($separator + '# Codex Team Kit: exact local artifacts (' + $Profile + ')' + $eol + ($missing -join $eol) + $eol)
+  $header = if ($Profile -eq 'Work') { '# Codex Team Kit: local scratch directories' }
+            else { "# Codex Team Kit: exact local artifacts ($Profile)" }
+  $suffix = [Text.Encoding]::UTF8.GetBytes($separator + $header + $eol + ($missing -join $eol) + $eol)
   Assert-ArtifactPlain $ignorePath
   $stream = [IO.File]::Open($ignorePath,[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
   try {
@@ -289,6 +341,10 @@ if ($missing.Count) {
     try { $stream.Position = $stream.Length; $stream.Write($suffix,0,$suffix.Length); $stream.Flush($true) }
     catch { $stream.SetLength($bytes.Length); throw }
   } finally { $stream.Dispose() }
+  if ($Profile -eq 'Work') {
+    $effective = Invoke-ArtifactGit @('check-ignore','--no-index','--',"$WorkPath/") @(0,1)
+    if ($effective.code -ne 0) { throw 'ARTIFACTS: Appended work protection is ineffective. Inspect policy before writing.' }
+  }
   $result.rulesAdded = $missing
 }
 $result.status = 'protected'

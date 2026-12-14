@@ -20,7 +20,7 @@
 
 当前是 `Beta` 分支，用于试用尚未转正的工具包改动。`Beta` 的改动通过 PR 合入。默认安装请参阅 [`master`](https://github.com/wo-shi-lao-luo/codex_multi_agent/tree/master)。可用模型和权限取决于你的 Codex 账号及客户端。指引和校验器不能保证实际运行行为、成本降低或结果改善；请检查真实修改和验证证据。
 
-当前版本: `2.2.1`（Beta 预览版）
+当前版本: `2.2.2`（Beta 预览版）
 
 Beta 预览分支提供独立的浏览器任务看板，可切换项目和会话，在卡片上处理人工交接，也包含扩展后的 Team 反馈和任务规划。详情见[更新日志](CHANGELOG.zh-CN.md)。完整 Windows x64 用户安装器会复用符合要求的 Node.js `>=26.13.0 <27`／SQLite `>=3.54.0`，否则将固定版本 Node.js `26.13.0` 配置到私有缓存，并校验官方归档摘要；不会修改 `PATH` 或安装全局 npm 包。`-WhatIf` 不下载也不配置运行时。底层仅部署 payload 的命令仍保持离线。阅读 Team 指引无需 Node.js；执行 Board 命令则需要运行时，并通过已安装的 `task-board.ps1` 启动器运行，适用时明确说明例外或安全降级。默认测试运行需要兼容的 Board 运行时或显式提供运行时归档，不会联网回退。macOS 和 Linux 的运行时安装尚未验证。详见[安装说明](docs/codex-install.md)、[设置与诊断](docs/setup.md)、[Task Board 契约](skills/team-core/references/task-coordination.md)、[设计](docs/task-coordination-design.md)和[实施计划](docs/task-coordination-plan.md)。完整安装会验证运行时与安装回执。对信任的安装可另行运行启动器 doctor，Codex 会话实际加载情况也需单独核验。
 
@@ -161,6 +161,8 @@ Lead 可以直接设计并实现页面。需要专业设计支持或独立判断
 如果新安装的 Skill 没有立即显示，请重启 Codex。
 
 ## 工作约定
+
+[工作区管理](skills/team-core/references/workspace-governance.md)遵循项目目录约定，分开存放现行说明和历史证据。替换系统时要核对默认命令实际运行的实现。新增临时目录保护时，默认用 `_work/` 覆盖各层级的临时文件。Team 会检查暂存区和待推送的提交历史。遇到已跟踪文件或规则冲突时需要先核实。
 
 实现组件或能力前，先看能否复用项目内部代码、已有依赖和框架能力，再考虑外部项目或自行实现。需要选择或引入外部内容时，按[复用与第三方指引](skills/team-core/references/reuse-and-third-party.md)检查适配程度、代码质量、维护情况、接入成本和实际许可证。GitHub Star/Fork 只是参考信号，不是质量保证，也没有最低数量门槛。保留来源、版本和必要声明；使用许可不明确时，暂停引入受影响的内容。不强制联网搜索、添加依赖、调用额外 Agent 或审计整个上游项目。
 
