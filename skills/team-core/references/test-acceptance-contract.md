@@ -18,7 +18,7 @@ Before implementation, walk the affected requirements, design and existing behav
 
 Match depth to the affected mechanism:
 
-- **Presentation-only UI:** check the changed view and relevant responsive, accessibility, or visual behavior. Add interaction, state, or cross-boundary scenarios wherever the UI change affects them.
+- **Visible UI:** derive [rendered coverage](ui-quality.md#rendered-coverage) for affected regions, layouts and states, including accessibility and impacted consumers. Include interaction and boundary scenarios wherever the change affects them.
 - **Bounded deterministic work:** check representative valid input, a meaningful boundary or invalid input, and the expected error or unchanged state where applicable.
 - **Business logic and workflows:** cover each materially distinct rule or outcome, invalid values, state transitions, interactions with existing rules or consumers, and failure and recovery. Assess permissions, persistence, side effects, retries, duplicates and concurrency when those can affect the outcome. Prefer unit or API/integration checks for rule combinations and keep E2E for distinct user journeys.
 - **AI integration or AI behavior:** cover both the deterministic application path and the applicable [AI coverage dimensions](ai-evaluation.md#cover-affected-ai-boundaries). Include independent criteria for behavior, boundary assertions for wiring and state, and a representative live integrated path when real connectivity or runtime behavior is material and authorized.
@@ -151,7 +151,7 @@ This is task-time synchronization when new input is encountered, not a backgroun
 
 ## Verification and closure
 
-For visible UI work, apply the [UI delivery contract](ui-quality.md). Include rendered-page inspection in the existing packet and record functional and visual results separately; aesthetic inspection normally uses the manual-or-environmental track, while deterministic UI behavior retains practical automated tests. Agent visual evidence never changes the user-only final manual status. Existing packet schema and archival rules remain unchanged.
+For visible UI work, apply the [UI delivery contract](ui-quality.md). Reconcile each due [rendered combination](ui-quality.md#rendered-coverage) with its actual observations, even when one run covers several cases. Include inspection in the existing packet and record functional and visual results separately. Keep deterministic UI behavior in practical automated tests and aesthetic inspection on the manual-or-environmental track. Agent visual evidence never changes the user-only final manual status. Existing packet schema and archival rules remain unchanged.
 
 When a packet applies, reconcile each row as `planned`, `written`, `failing as intended`, `passing`, `manual pending`, `manually verified`, or `exception accepted`. Never mark human-only checks passed without user evidence. Run `stage-verification.ps1 -Action Validate` before handoff. Archive only when the packet's unique `Final manual status` is `manually verified` or `deferred by user`; otherwise keep the packet active and link it in the Handoff.
 

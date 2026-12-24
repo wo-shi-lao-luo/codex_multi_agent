@@ -4,6 +4,12 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 The two historical `0.10.1` preview records came from separate development branches. Both retain their original release text and dates, `2026-10-04` and `2026-10-10`.
 
+## [2.2.3] - 2026-12-24
+
+### Changed
+
+- Check what users can see and operate across affected UI regions, layouts and states. Separate confirmed blockers from missing evidence and flag pixel differences for review.
+
 ## [2.2.2] - 2026-12-15
 
 ### Changed

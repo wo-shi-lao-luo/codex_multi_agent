@@ -71,7 +71,7 @@ Apply [manual scope and automated coverage](../team-core/references/test-accepta
 
 ## Execute and verify
 
-For visible UI changes, apply the [UI delivery contract](../team-core/references/ui-quality.md). Keep functional test results separate from rendered-page observations and visual status. Component/E2E assertions and screenshot-diff checks do not replace inspection for hierarchy, consistency and usability. Record unobserved states honestly; agent inspection does not complete user-only manual checks.
+For visible UI changes, apply the [UI delivery contract](../team-core/references/ui-quality.md). Exercise each required combination through actual navigation or scrolling and inspect the content after transitions. Keep functional test results separate from rendered observations and visual status. Component/E2E assertions and screenshot-diff checks do not replace inspection for hierarchy, consistency and usability. Report uncovered combinations. Agent inspection does not complete user-only manual checks.
 
 Apply the [code comment contract](../team-core/references/code-comments.md). Check that the scenario and outcome are clear from the test and that its assertions cover the claim. Add context only where needed. Report gaps without editing during review.
 

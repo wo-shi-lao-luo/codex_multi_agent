@@ -69,7 +69,7 @@ Task object/state -> action -> expected visible consequence and recovery (when i
 Content and action priorities:
 Visual baseline, existing pages/components/styles and reference paths:
 Page/flow owner and authorized page/shared-style files:
-Target viewports, states and core interactions:
+Required UI combinations (region × supported layout × state/action), expected outcomes and grouping rationale:
 ```
 
 ## Verification record
@@ -94,7 +94,7 @@ Comment self-check (code changes): files/interfaces/internal logic inspected, te
 Readability self-check (code changes): formatter/configuration used; layout/naming/JSX review; semantic data and existing test explanations preserved; formatting-only behavior boundary, outcome, and gaps:
 UI functional evidence (when applicable):
 UI visual status: verified | issues remain | not verified | not applicable (reason)
-UI rendered evidence: revision, route/page, viewport, state, observation or screenshot reference
+UI rendered evidence per combination: revision, screen/region, size, trigger/state, expected vs observed outcome, evidence reference
 UI fixes, re-inspection and remaining gaps:
 Persistent issue handoff (see [repair and diagnosis loop guard](repair-loop-guard.md)): history reference, findings and verification, remaining authority, consecutive stalls and next check:
 Repair decision summary (when proposing or materially changing a repair strategy; see [repair decision check](repair-loop-guard.md#repair-decision-check)): responsible layer and mechanism/hypothesis evidence; applicability and boundary; proportionate verification; uncertainty; whether the proposal is a general fix or an explicitly approved bounded workaround:
@@ -142,7 +142,7 @@ Coverage: correctness | tests | data | unfamiliar area
 System/maintenance coverage: callers, contracts, placement/layering, shared versus independent semantics, inheritance, generated copies, old-code disposition; concrete impact and exclusions
 Comment review (code changes): scope, layered minimums, per-test scenario/expected results, semantic/assertion consistency, exemptions and gaps
 Readability review (code changes): target formatter/conventions, concrete layout concerns, meaningful literals preserved, style preferences excluded, outcome and gaps
-UI review (when applicable): brief/baseline, integrated-page evidence, visual status and unobserved states
+UI review (when applicable): brief/baseline, required vs observed combinations on the integrated build, blockers, visual status and gaps
 Evidence inspected:
 Findings: impact, file reference, evidence
 Disposition and human decision: finding ID, certainty, trigger/path, mitigations, must-fix | human-decision | optional, decision owner/question/options/consequences, affected gate and permitted independent work
