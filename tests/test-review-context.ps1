@@ -65,6 +65,24 @@ Assert-Contains 'skills/team-core/references/ui-quality.md' '](ui-design-and-eva
 $uiMethodPath = Join-Path $root 'skills/team-core/references/ui-design-and-evaluation.md'
 if (-not (Test-Path -LiteralPath $uiMethodPath -PathType Leaf)) { throw 'ASSERTION_FAILED: Missing packaged UI design and diagnosis method' }
 
+# Scenario: a narrow toolbar and a wide panel both pass, but the narrow panel was never inspected.
+# Expected: planning and readiness point to one rule that rejects combining disjoint observations.
+$uiQuality = 'skills/team-core/references/ui-quality.md'
+$coverageAnchor = 'ui-quality.md#rendered-coverage'
+foreach ($path in 'skills/team-task-docs/assets/test-plan.md', 'skills/team-core/references/test-acceptance-contract.md') {
+  Assert-Contains $path $coverageAnchor 'Planning and readiness must reach the same rendered coverage rule'
+}
+Assert-Contains $uiQuality '## Rendered coverage' 'The shared coverage link must resolve'
+Assert-Contains $uiQuality 'ui-coverage.md' 'The rendered inspection method must be reachable'
+$coverageGuide = 'skills/team-core/references/ui-coverage.md'
+Assert-Contains $coverageGuide 'narrow' 'Keep the mixed-viewport counterexample'
+Assert-Contains $coverageGuide 'not verified' 'Missing combinations must remain unverified'
+
+# Scenario: a screenshot changes while all visible content and controls still work.
+# Expected: the shared method distinguishes a review signal from a confirmed blocker.
+Assert-Contains $coverageGuide 'pixel difference' 'Image comparison alone cannot establish a defect'
+Assert-Contains $coverageGuide 'issues remain' 'Keep confirmed defects distinct from missing evidence'
+
 # Scenario: the selected document set is prepared, reviewed, or adopted at a later
 # execution checkpoint. Each entry must reach the corresponding packaged procedure.
 foreach ($route in @(

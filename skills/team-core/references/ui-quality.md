@@ -32,6 +32,16 @@ For a new interface, implement and inspect one representative page or core flow 
 
 The owner delivers the complete assigned experience, including loading, empty, failure and success behavior as applicable. Future-stage functionality may remain out of scope, but current-stage UI must be coherent and clearly identify unavailable behavior; never use stage boundaries to justify a visibly unfinished assembled page.
 
+## Rendered coverage
+
+Plan and verify each required **affected region × supported layout × meaningful state**
+on the integrated build. Include downstream users of shared UI. Follow the
+[inspection and triage guide](ui-coverage.md) for sizing, scrolling, dynamic
+content, evidence and regression decisions. Use the existing case or handoff,
+even for a small fix. One observation can cover several combinations only when
+it actually shows each outcome. Never infer a missing combination from separate
+passes for its dimensions.
+
 ## Separate functional and visual verification
 
 Functional tests and builds do not establish visual quality. For applicable changes, use available browser tools to inspect the actual rendered, integrated page, including below the fold and important interaction states. Cover declared desktop and narrow-screen sizes unless the supported environment has a justified narrower scope. Use representative content, long labels/text and realistic data density. Do not expose sensitive production data or perform unapproved external actions to obtain evidence.
@@ -52,7 +62,7 @@ For task inputs, bounded adjacent user-perspective observations, finding classif
 
 Record functional results separately from visual status: `verified`, `issues remain`, `not verified`, or `not applicable` with a reason. If the app cannot run, credentials are missing or no visual tool is available, continue safe work and report `not verified`; code review cannot silently substitute for rendered inspection. Never claim external-release visual readiness in that state.
 
-At integration, the Lead checks that evidence covers the final assembled revision. Recheck affected pages after integration changes that invalidate prior evidence. An assigned reviewer inspects available rendered evidence against the brief and names uncovered states; code-only review remains code-only. Do not add reviewers solely because the workflow has roles.
+At integration, the Lead reconciles required combinations against final-build observations, including omissions in the plan. Recheck affected combinations after integration changes. Report failures and gaps separately. An open blocker or missing due evidence prevents a readiness claim for that scope. Record any explicit user-approved exception with its risk and scope, never as a pass. An assigned reviewer checks that assessment against the brief and actual evidence. Code-only review remains code-only. Do not add reviewers solely because the workflow has roles.
 
 ## Handoff and stage compatibility
 

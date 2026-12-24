@@ -2,6 +2,8 @@
 
 For bounded same-task factual/evidence communication between existing child peers, apply the Lead-granted [peer communication contract](peer-communication.md). The grant does not change the Lead's task, permission, ownership, acceptance or integration authority.
 
+For placement, folder maps, durable documentation and file lifecycle, [select one owner per path](workspace-governance.md#select-one-owner-per-path). Apply engineering rules to in-project outputs even when a content specialist produces them. Pass the relevant paths and limits to writers. Small tasks use the same local check without a full inventory.
+
 This contract gives team workflows a shared execution shape. It is a harness for producing evidence-backed engineering work, not a replacement for repository instructions or domain expertise.
 
 Ordinary child agents share the task filesystem. When the Lead chooses separate checkouts for parallel production writers, apply the conditional [isolated worktree guidance](isolated-worktrees.md); it does not alter this lifecycle or authorize Git delivery.

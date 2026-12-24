@@ -24,7 +24,7 @@ Do not use without an inspectable scope. Do not turn a review into a style rewri
 
 Read the [shared code-review method](../team-core/references/code-review-method.md) for the applicable internal or external-PR mode. Follow its evidence procedure, structure/reuse/lifecycle checks, separate certainty/impact/disposition, human-decision handoff and snapshot freshness rules. Keep risk-proportional scope and this Skill's read-only boundary; its evaluation section is conditional on authorized review-quality evaluation.
 
-For reviews covering visible UI changes, apply the [UI delivery contract](../team-core/references/ui-quality.md). Inspect available final-page evidence against the UI brief, not only the component diff. Record which routes, viewports and states were inspected; code-only evidence cannot establish visual quality. Do not relabel agent inspection as user approval.
+For visible UI changes, apply the [UI delivery contract](../team-core/references/ui-quality.md). Trace affected consumers from the diff and brief, then match required region, layout and state combinations to final rendered observations. Flag omitted combinations and unsupported readiness claims even when all scripts pass. Code-only evidence cannot establish visual quality. Do not relabel agent inspection as user approval.
 
 1. Record the baseline, changed files, intended behavior, and relevant tests or verification already run.
 2. Read the diff and enough surrounding code to trace changed inputs, outputs, error handling, authorization, data effects, concurrency, compatibility, and observable behavior.

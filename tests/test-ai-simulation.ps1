@@ -98,7 +98,7 @@ try {
   $definition=@{schemaVersion=1;flowId='demo';revision='v1';contextPolicyPath="$base/context-policy.md";rules=@("$base/rules.md");nodes=$nodes;cases=@(@{id='case-one';description='Synthetic greeting';input='hello';expectedCriteria=@('greeting')});models=@{target=@{name='flash-like';provider='prototype'};simulation=@{requestedModel='gpt-6-luna';requestedEffort='medium';relation='proxy'}};budget=@{maxCalls=6;maxCallsPerCase=4;maxRecordBytes=16384}}
   Write-Json "$base/definition.json" $definition
   # SIM-02: valid definition validation is read-only; initialization protects bounded raw evidence.
-  # Expected: validation leaves the tree unchanged and Git ignores the exact work path, not all _work.
+  # Expected: validation leaves the tree unchanged and Git ignores all scratch, including sibling runs.
   $before=Fingerprint $fixture
   Invoke-Simulation Validate | Out-Null
   Assert-Condition ((Fingerprint $fixture) -eq $before) 'Validate wrote files.'
@@ -184,7 +184,7 @@ try {
   & git -C $fixture check-ignore --quiet --no-index '_work/ai-sim-fixture/probe.json'
   Assert-Condition ($LASTEXITCODE -eq 0) 'Run work path not ignored.'
   & git -C $fixture check-ignore --quiet --no-index '_work/unrelated/probe.json'
-  Assert-Condition ($LASTEXITCODE -ne 0) 'Unrelated work path was broadly ignored.'
+  Assert-Condition ($LASTEXITCODE -eq 0) 'Sibling scratch was exposed.'
   # SIM-03: unknown IDs, traversal, wrong context/history, tools and oversized input are invalid.
   # Expected: each rejected record leaves all existing evidence unchanged.
   foreach ($mutation in @(
@@ -349,12 +349,12 @@ try {
   Assert-Condition ((Get-Content -LiteralPath "$fixture/.gitignore" -Raw).Trim() -eq '/unrelated-cache/') 'Missing-protection rejection silently restored user policy.'
   [IO.File]::WriteAllBytes("$fixture/.gitignore",$ignoreBytes)
   # SIM-03 follow-up: restored exact protection permits an otherwise valid date-looking input.
-  # Expected: preserve string bytes and keep unrelated Work paths versionable.
+  # Expected: preserve string bytes and retain scratch protection.
   Invoke-Simulation RecordCall 'call.json' 'run-context' | Out-Null
   & git -C $fixture check-ignore --quiet --no-index '_work/ai-sim-fixture/probe.json'
   Assert-Condition ($LASTEXITCODE -eq 0) 'Record did not restore exact work protection.'
   & git -C $fixture check-ignore --quiet --no-index '_work/unrelated/probe.json'
-  Assert-Condition ($LASTEXITCODE -ne 0) 'Record restored an overbroad work ignore.'
+  Assert-Condition ($LASTEXITCODE -eq 0) 'Record lost sibling scratch protection.'
   $dateFile=Get-ChildItem -LiteralPath "$fixture/_work/ai-sim-fixture/runs/run-context/calls" -File | Sort-Object Name | Select-Object -Last 1
   $dateRecord=[Text.Json.JsonDocument]::Parse((Get-Content -LiteralPath $dateFile.FullName -Raw))
   try { Assert-Condition ($dateRecord.RootElement.GetProperty('record').GetProperty('suppliedInput').GetProperty('currentInput').GetString() -ceq '2026-10-05T00:00:00Z') 'ISO-looking supplied input was date-coerced.' }
