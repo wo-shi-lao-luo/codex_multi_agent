@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- Read-only session view. The local service authorizes all content shown here. -->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>开发观察台</title>
+  <link rel="stylesheet" href="./observer.css">
+  <script src="./observer.js" defer></script>
+</head>
+<body>
+  <header class="view-header">
+    <div class="frame header-inner">
+      <div>
+        <h1>开发观察台</h1>
+        <p id="session-label" class="session-label" hidden></p>
+      </div>
+      <div class="connection">
+        <p id="connection" class="connection-status" data-state="loading" role="status">正在连接</p>
+        <p id="sync-time" class="sync-time" hidden></p>
+        <button id="retry" class="button retry" type="button" hidden>重新连接</button>
+      </div>
+    </div>
+  </header>
+  <main class="frame workspace">
+    <section class="tasks-section" aria-labelledby="task-title">
+      <div class="section-header">
+        <h2 id="task-title" tabindex="-1">任务进展</h2>
+        <p id="task-summary" class="secondary" hidden></p>
+      </div>
+      <p id="task-notice" class="empty">正在读取本会话任务…</p>
+      <ul id="task-list" class="task-list" hidden></ul>
+    </section>
+    <aside class="activity-section" aria-labelledby="activity-title">
+      <div class="section-header">
+        <h2 id="activity-title">Agent 活动</h2>
+      </div>
+      <p id="activity-notice" class="activity-notice">正在读取活动数据…</p>
+      <ol id="activity-list" class="activity-list" hidden></ol>
+    </aside>
+    <noscript>启用 JavaScript 后即可查看本会话进展。</noscript>
+  </main>
+  <dialog id="preview" aria-labelledby="preview-title">
+    <header class="preview-header">
+      <h2 id="preview-title"></h2>
+      <form method="dialog"><button type="submit" class="button" autofocus>关闭预览</button></form>
+    </header>
+    <pre id="preview-content" class="preview-content" tabindex="0"></pre>
+  </dialog>
+</body>
+</html>

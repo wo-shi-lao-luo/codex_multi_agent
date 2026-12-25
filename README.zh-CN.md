@@ -24,9 +24,9 @@
 
 Beta 预览分支提供独立的浏览器任务看板，可切换项目和会话，在卡片上处理人工交接，也包含扩展后的 Team 反馈和任务规划。详情见[更新日志](CHANGELOG.zh-CN.md)。完整 Windows x64 用户安装器会复用符合要求的 Node.js `>=26.13.0 <27`／SQLite `>=3.54.0`，否则将固定版本 Node.js `26.13.0` 配置到私有缓存，并校验官方归档摘要；不会修改 `PATH` 或安装全局 npm 包。`-WhatIf` 不下载也不配置运行时。底层仅部署 payload 的命令仍保持离线。阅读 Team 指引无需 Node.js；执行 Board 命令则需要运行时，并通过已安装的 `task-board.ps1` 启动器运行，适用时明确说明例外或安全降级。默认测试运行需要兼容的 Board 运行时或显式提供运行时归档，不会联网回退。macOS 和 Linux 的运行时安装尚未验证。详见[安装说明](docs/codex-install.md)、[设置与诊断](docs/setup.md)、[Task Board 契约](skills/team-core/references/task-coordination.md)、[设计](docs/task-coordination-design.md)和[实施计划](docs/task-coordination-plan.md)。完整安装会验证运行时与安装回执。对信任的安装可另行运行启动器 doctor，Codex 会话实际加载情况也需单独核验。
 
-已授权的执行任务默认启用会话 Board，单个主 Agent 也能供人观察进度。小任务可只用一张卡，不因此增加 Agent、审查、测试或文档；普通问答、独立咨询及用户退出保留明确例外，缺少前置条件时必须说明原因。启用后会为独立看板记录进度。打开独立看板即可查看该会话。这属于工作流指引，不是原生任务启动钩子。
+启用可选的 Team Observer 后，已授权的执行任务可以请求在 Codex Desktop 右侧显示当前会话，包括单个 Lead 执行的任务。观察页面只读，打开功能取决于当前宿主。普通问答、独立咨询和用户退出仍属例外。Lead 在关键节点汇报进展，任务协调和人工验收继续遵守原有保护。
 
-安装后的 `activate-board.ps1` 提供统一的启用与恢复入口。可选的 `board-session-hook.ps1` 仅在支持它的宿主中、经过单独注册和信任后提供检查点提醒；安装不会启用该钩子。提醒、帮助或运行时探测成功，均不授予执行权限，也不代表 Board 已实际可见。详见[激活与钩子指引](skills/team-core/references/task-coordination.md#unified-activation-entry)。
+可选观察台通过注册的 MCP 和生命周期 Hooks 获取会话活动。需要在 Codex 中单独检查并信任 Hooks。未注册 Observer 时，已有安装保留旧版只记录的行为。打开请求进入队列不能证明面板已经可见。详见[开发观察台约定](skills/team-core/references/task-coordination.md#development-observer)和[安装选项](docs/codex-install.md#optional-team-observer)。
 
 ## 工作流入口
 
@@ -131,7 +131,7 @@ pwsh -NoProfile -File ./scripts/install-user.ps1
 pwsh -NoProfile -File ./scripts/update-user.ps1
 ```
 
-详尽的源码选择、预览和发现检查步骤见[Codex 安装指南](docs/codex-install.md)。更新入口使用与安装器相同的收据、`-WhatIf` 预览、冲突保护和 `-Force` 备份行为；不会修改 `~/.codex/config.toml`。安装、升级和降级由同一个部署管理器处理。目标版本不再包含、但由收据管理的组件会被移除，包括保留 Skills 中已经过时的文件。遇到未知或已修改的内容时会阻止替换，除非显式使用 `-Force` 先备份。请参阅[安全部署](docs/safe-deployment.md)，了解如何在尝试新版本前固定经过测试的稳定快照、离线恢复、降级或在不改动当前检出版本的情况下部署本地 Git 提交。备份和恢复管理器有意放在 agent/Skill 发现路径之外；项目数据不会随工具包回退。
+详尽的源码选择、预览和发现检查步骤见[Codex 安装指南](docs/codex-install.md)。更新入口使用与安装器相同的收据、`-WhatIf` 预览、冲突保护和 `-Force` 备份行为；只有显式启用集成选项时才会修改对应的 Codex 配置。安装、升级和降级由同一个部署管理器处理。目标版本不再包含、但由收据管理的组件会被移除，包括保留 Skills 中已经过时的文件。遇到未知或已修改的内容时会阻止替换，除非显式使用 `-Force` 先备份。请参阅[安全部署](docs/safe-deployment.md)，了解如何在尝试新版本前固定经过测试的稳定快照、离线恢复、降级或在不改动当前检出版本的情况下部署本地 Git 提交。备份和恢复管理器有意放在 agent/Skill 发现路径之外；项目数据不会随工具包回退。
 
 要在不改动实际 Codex 或 Skills 目录的情况下验证可分发的软件包，请运行：
 
@@ -148,7 +148,7 @@ pwsh -NoProfile -File ./scripts/validate-docs.ps1 -ProjectRoot .
 pwsh -NoProfile -File ./tests/test-bilingual-docs.ps1
 ```
 
-安装器会把 agents 复制到 `~/.codex/agents`，把 Skills（包括内部 `team-core` 策略包和反馈运行时）复制到 `~/.agents/skills`。它不会覆盖或合并 `~/.codex/config.toml`。可选的 [`config/recommended-config.toml`](config/recommended-config.toml) 建议每个会话最多同时打开六个子线程，不计 Lead。如果之前合并过旧版本，请将 `max_concurrent_threads_per_session` 从 `3` 手动改为 `6`。当前 Codex 会话实际允许的上限可能更低；配置值不能证明设置已加载，也不能证明六个线程当前可用。
+安装器会把 agents 复制到 `~/.codex/agents`，把 Skills（包括内部 `team-core` 策略包和反馈运行时）复制到 `~/.agents/skills`。除非你明确启用受管理的集成，否则 `~/.codex/config.toml` 保持不变。可选的 [`config/recommended-config.toml`](config/recommended-config.toml) 建议每个会话最多同时打开六个子线程，不计 Lead。如果之前合并过旧版本，请将 `max_concurrent_threads_per_session` 从 `3` 手动改为 `6`。当前 Codex 会话实际允许的上限可能更低；配置值不能证明设置已加载，也不能证明六个线程当前可用。
 
 安装器写入前会先验证工具包。使用 `-WhatIf` 可预览操作。如果目标位置已有文件或 Skill 目录，且收据没有记录为未改动的安装内容，安装器就会停止；只有在确实希望备份并替换冲突内容时才使用 `-Force`。即使使用 `-Force`，也会拒绝受管理路径中的链接或大小写冲突。默认情况下，安装收据和备份保存在 `~/.agents/codex-multi-agent/`。
 

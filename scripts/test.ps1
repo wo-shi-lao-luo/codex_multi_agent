@@ -31,6 +31,7 @@ $checks = @(
   @{name='validate-docs';path='scripts/validate-docs.ps1';arguments=@('-ProjectRoot',$root)},
   @{name='agent-concurrency';path='tests/test-agent-concurrency.ps1';arguments=@()},
   @{name='board-activation';path='tests/test-board-activation.ps1';arguments=@()},
+  @{name='observer-install';path='tests/test-observer-install.ps1';arguments=@();optIn=$true},
   @{name='agent-documentation';path='tests/test-agent-documentation.ps1';arguments=@()},
   @{name='ai-capability-contracts';path='tests/test-ai-capability-contracts.ps1';arguments=@()},
   @{name='ai-development-guidance';path='tests/test-ai-development-guidance.ps1';arguments=@()},
@@ -88,7 +89,7 @@ if ($Suite.Count -gt 0) {
 # Role delivery fixtures exercise the full offline installer with the same selected runtime.
 $roleInstallSuites = @('data-science','optional-designer','researcher','team-entry','web-engineering')
 if ($TaskBoardNodePath) {
-  foreach ($check in $checks | Where-Object { $_.name -in @('task-board', 'task-board-package', 'install-user') }) {
+  foreach ($check in $checks | Where-Object { $_.name -in @('task-board', 'task-board-package', 'install-user', 'observer-install') }) {
     $check.arguments += @('-NodePath', $TaskBoardNodePath)
   }
 }

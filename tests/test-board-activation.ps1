@@ -7,9 +7,9 @@ function Require([bool]$Value, [string]$Message) { if (-not $Value) { throw $Mes
 # BA01: authorized execution has a default visibility checkpoint.
 # BA05: human visibility must not depend on a second agent or inflate a small task.
 # Expected: the previous multi-Agent-only activation policy fails this new requirement.
-Require ($contract.Contains('single-Agent execution')) 'BA05: single-Agent visibility default missing.'
-foreach ($term in @('one task card','does not raise the workflow risk tier',
-    'real milestones','Do not invent progress percentages','lead-inline')) {
+Require ($contract.Contains('single-Agent work')) 'BA05: single-Agent visibility default missing.'
+foreach ($term in @('one task card','Direct serial work needs no legacy request',
+    'actual milestones','Never invent progress','lead-inline')) {
   Require ($contract.Contains($term)) "BA06: missing proportional visibility boundary: $term"
 }
 # Expected: the old discretionary-only policy fails before production changes.
@@ -19,12 +19,12 @@ foreach ($entry in @('skills/team/SKILL.md','skills/team-dev/SKILL.md',
   # BA02: each dispatch entry reaches the same authority rather than defining another rule.
   # Expected: automatic and direct entry paths both retain the checkpoint link.
   $text = Get-Content (Join-Path $root $entry) -Raw
-  Require ($text.Contains('task-coordination.md#default-activation-checkpoint')) "BA02: activation edge missing in $entry"
+  Require ($text.Contains('task-coordination.md#development-observer')) "BA02: observer edge missing in $entry"
 }
 # BA03: exceptions and degradation are explicit; existing unsafe Boards cannot be replaced.
 # Expected: lightweight work, opt-out and missing prerequisites do not silently bypass policy.
-foreach ($term in @('user opt-out','standalone consultation','activation-pending',
-    'before dependent dispatch','Do not fabricate','existing Board','not-attempted')) {
+foreach ($term in @('Respect opt-out','standalone consultation','activation-pending',
+    'Unknown ownership or conflicting scopes stop affected writes','Do not fabricate','existing Board','not-attempted')) {
   Require ($contract.Contains($term)) "BA03: missing activation boundary: $term"
 }
 # BA04: URL minting is separate from UI success; retries cannot steal focus.
@@ -41,8 +41,17 @@ foreach ($term in @('## Unified activation entry', 'activate-board.ps1',
 }
 foreach ($entry in @('skills/team/SKILL.md','skills/team-dev/SKILL.md','skills/team-plan/SKILL.md')) {
   $text = Get-Content (Join-Path $root $entry) -Raw
-  Require ($text.Contains('task-coordination.md#unified-activation-entry')) "BA08: unified entry link missing: $entry"
+  Require ($text.Contains('task-coordination.md#development-observer')) "BA08: policy link missing: $entry"
 }
+# BA14: An opted-in observer must reach Desktop without a legacy claim or a second opening.
+$observer = [regex]::Match($contract,
+  '(?s)### Development observer\r?\n(?<body>.*?)(?=\r?\n### )').Groups['body'].Value
+foreach ($term in @('team_observer','ensure_view','shouldOpen:true','open_in_codex',
+    'placement:right','report_view','report_task','stop_observing','resume:true',
+    'do not prove the user saw','v1 record-only','independently safe serial work')) {
+  Require ($observer.Contains($term)) "BA14: observer boundary missing: $term"
+}
+Require (-not $observer.Contains('Never start, attach or open')) 'BA14: legacy prohibition leaked into observation.'
 foreach ($term in @('## New-instruction synchronization checkpoint', 'new independent outcome',
     'same task ID', 'before dependent work', 'status-only question', 'verified read-back')) {
   Require ($contract.Contains($term)) "BA09: follow-up synchronization rule missing: $term"

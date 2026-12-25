@@ -1,5 +1,11 @@
 # Lightweight task coordination tool: system design draft
 
+## Development observer and existing coordination
+
+The default development view is read-only and session-bound when the user has enabled the observer integration. The [development observer contract](../skills/team-core/references/task-coordination.md#development-observer) owns presentation and collection policy. It can display progress before any legacy task claim succeeds. The existing coordination protocol remains authoritative for claims, scope conflicts, evidence and human acceptance. Existing sessions retain their original protocol until a safe handoff. The historical design below describes the coordination engine and its optional legacy dashboard.
+
+Native events and task reports provide different evidence. A stopped agent or a queued panel request does not establish successful work or visible rendering. The observer must show missing signals as unknown and never write task authority through the view.
+
 Status: the historical verification boundaries below describe the original P0–P4 implementation and checks. The Board execution identity/workspace schema-4 extension is implemented and integrated; automated verification and subsequent repair evidence are tracked in the local stage packet (`docs/verification/active/board-execution.md`). Its canonical contract is in [the task-coordination Skill reference](../skills/team-core/references/task-coordination.md#executor-identity-lead-inline-work-and-registered-workspaces). P5 real-project trial, user acceptance, and macOS/Linux verification remain incomplete. Source, generated artifact, real installation, and current-session loading are assessed separately. No local Kit installation, commit, push, or release is authorized.
 
 Companion document: [implementation plan](task-coordination-plan.md). This design applies to actual executors with the required permissions; role responsibilities do not establish a separate process identity. The main Lead may perform implementation, Skill reading, coverage/packet work and self-checks serially. Self-checks do not satisfy independent gates; actual identity remains unknown when the host does not expose it.

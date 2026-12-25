@@ -1,5 +1,11 @@
 # 轻量任务协调工具：实施计划
 
+## Development observer rollout
+
+Use the [development observer contract](../skills/team-core/references/task-coordination.md#development-observer) for the current entry policy. Validate an ordinary Desktop execution without a project-specific prompt, then verify native events, read-only projection, legacy coordination protection and explicit stop/resume. Test fresh installation, upgrade and rollback in isolated homes before offering a user-level opt-in. Keep actual verification results in the existing verification record.
+
+Retain the historical coordination milestones below for the existing queue and its stored evidence.
+
 状态：既有 P0–P4 基线的验证记录见[系统设计](task-coordination-design.md)；批准的 execution identity/workspace schema-4 extension 已实现并合回，自动化验证及后续修复证据见本地验收记录 `docs/verification/active/board-execution.md`，历史失败与复测结果分别保留。P5 真实项目试用及用户人工验收待用户选择与执行，macOS／Linux 未验证。本文件负责工作顺序、交付、验证和止损点；先前阶段通过不替代新扩展的验证或人工验收。
 
 ## 1. 实施原则

@@ -17,7 +17,7 @@ For a new implementation task, use the [task document selection rule](../team-ta
 
 Keep special adapters conditional: use simulation only for unmistakable, explicit prototype intent; assess project documentation or instruction rules only when relevant; and use delivery checking only for clear commit, push, pull request, merge, release, or installation-source intent. These adapters do not grant implementation, instruction-file, Git, installation, or external-operation authority.
 
-For authorized execution, apply [Board activation](../team-core/references/task-coordination.md#default-activation-checkpoint). Use [request preparation](../team-core/references/task-coordination.md#preparing-a-complete-request) and the [unified entry](../team-core/references/task-coordination.md#unified-activation-entry) on start/resume. Verify the actual task state. Report missing prerequisites. Only an explicit legacy panel request needs [target-session verification](../team-core/references/task-coordination.md#target-session-panel-verification).
+For authorized execution, follow the [development observer checkpoint](../team-core/references/task-coordination.md#development-observer). It selects presentation and any required legacy coordination independently. Verify actual outcomes and report unavailable capabilities.
 
 ## Output contract
 
