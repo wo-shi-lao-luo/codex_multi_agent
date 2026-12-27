@@ -26,6 +26,8 @@ Read the [shared code-review method](../team-core/references/code-review-method.
 
 For visible UI changes, apply the [UI delivery contract](../team-core/references/ui-quality.md). Trace affected consumers from the diff and brief, then match required region, layout and state combinations to final rendered observations. Flag omitted combinations and unsupported readiness claims even when all scripts pass. Code-only evidence cannot establish visual quality. Do not relabel agent inspection as user approval.
 
+For [incremental UI changes](../team-core/references/ui-quality.md#incremental-ui-changes), check whether accumulated controls displace the main task or consolidation hides essential feedback. Distinguish inherited clutter from new regressions and missing comparisons.
+
 1. Record the baseline, changed files, intended behavior, and relevant tests or verification already run.
 2. Read the diff and enough surrounding code to trace changed inputs, outputs, error handling, authorization, data effects, concurrency, compatibility, and observable behavior.
 3. Build a Review coverage record. Identify which risks were reviewed and which need a specialized reviewer, such as database safety or test adequacy.

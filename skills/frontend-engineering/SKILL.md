@@ -28,6 +28,8 @@ For visible UI changes, read the [UI delivery contract](../team-core/references/
 
 For a new application, multi-stage effort, or material boundary change, read the [Project Blueprint contract](../team-core/references/project-blueprint.md) in full to place features in declared modules; if not applicable, record that briefly. Classify entrypoints by framework responsibility: startup, app/router/provider roots primarily compose modules. Keep feature UI, state and requests in their owning boundary unless a documented retained-baseline exception applies. Apply the Blueprint distinction between local cleanup and structural refactoring. Respect declined changes.
 
+For [incremental UI changes](../team-core/references/ui-quality.md#incremental-ui-changes), capture the natural starting view before editing and compare the integrated result, including moved actions and recovery.
+
 Before implementation, define:
 
 ```text

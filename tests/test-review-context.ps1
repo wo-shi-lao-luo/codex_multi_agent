@@ -83,6 +83,22 @@ Assert-Contains $coverageGuide 'not verified' 'Missing combinations must remain 
 Assert-Contains $coverageGuide 'pixel difference' 'Image comparison alone cannot establish a defect'
 Assert-Contains $coverageGuide 'issues remain' 'Keep confirmed defects distinct from missing evidence'
 
+# Scenario: a small toolbar addition pushes the first useful action out of reach.
+# Expected: design, implementation and review all reach the same incremental check.
+$incremental = 'ui-quality.md#incremental-ui-changes'
+foreach ($entry in 'frontend-design', 'frontend-engineering', 'code-review') {
+  Assert-Contains "skills/$entry/SKILL.md" $incremental 'Small UI changes must reach the shared comparison'
+}
+Assert-Contains $uiQuality '## Incremental UI changes' 'The incremental check must resolve'
+foreach ($route in @(
+  @{ guide='ui-design-and-evaluation'; section='Placing an addition' },
+  @{ guide='ui-coverage'; section='Compare the user journey' }
+)) {
+  $anchor = $route.section.ToLowerInvariant().Replace(' ', '-')
+  Assert-Contains $uiQuality "]($($route.guide).md#$anchor)" 'The incremental check must reach both guides'
+  Assert-Contains "skills/team-core/references/$($route.guide).md" "## $($route.section)" 'The linked UI guidance must exist'
+}
+
 # Scenario: the selected document set is prepared, reviewed, or adopted at a later
 # execution checkpoint. Each entry must reach the corresponding packaged procedure.
 foreach ($route in @(

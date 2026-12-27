@@ -9,7 +9,7 @@ The Lead owns the requested outcome through [execution and handoff](../team-core
 
 Resolve [task document selection](../team-task-docs/SKILL.md#select-the-document-path) once. For adopted documents use the [receiving check](../team-task-docs/SKILL.md#receive-the-document-set) when context changes. Reuse approved decisions.
 
-At execution start or resume use the [default Board checkpoint](../team-core/references/task-coordination.md#default-activation-checkpoint), [request preparation](../team-core/references/task-coordination.md#preparing-a-complete-request) and [unified activation](../team-core/references/task-coordination.md#unified-activation-entry). Verify actual state, report blockers and [synchronize meaningful changes](../team-core/references/task-coordination.md#new-instruction-synchronization-checkpoint).
+At execution start or resume, apply the [development observer checkpoint](../team-core/references/task-coordination.md#development-observer). For coordinated or existing legacy work, apply its [legacy activation and synchronization contract](../team-core/references/task-coordination.md#unified-activation-entry). Report actual outcomes and blockers.
 
 For frontend/backend changes, use the shared [risk-proportional web engineering guide](../team-core/references/web-engineering.md) only to select guidance relevant to the actual client, service, data, and side-effect boundaries. Pass the same material risks to whichever Developer, Tester, and Reviewer roles are assigned within the existing Work contract and packet; this adds no role or workflow stage.
 
@@ -80,7 +80,7 @@ After the normal Handoff is prepared, read [feedback recording](../team-core/ref
 
 ## Return paths
 
-For implementation backchecks and independent review, follow the internal mode of the [shared code-review method](../team-core/references/code-review-method.md). Hand off approved intent, the exact source snapshot, actual verification and known gaps; inspect structure/reuse and replaced-code lifecycle. Keep self-check labeled non-independent. Declare due independent Board checks before execution and consume actual checker submissions at acceptance; an empty policy does not enforce review. Preserve human-decision restrictions and route must-fix findings to the authorized writer, with affected retest/rereview. Read-only review grants no rewrite or repository-cleanup authority.
+For implementation backchecks and independent review, follow the internal mode of the [shared code-review method](../team-core/references/code-review-method.md). Hand off approved intent, the exact source snapshot, actual verification and known gaps; inspect structure/reuse and replaced-code lifecycle. Keep self-check labeled non-independent. When using legacy coordination, declare due independent Board checks before execution and consume actual checker submissions at acceptance. All execution paths retain their required independent review and acceptance gates. Preserve human-decision restrictions and route must-fix findings to the authorized writer, with affected retest/rereview. Read-only review grants no rewrite or repository-cleanup authority.
 
 - New scope, contract, or ownership concern → update the Work contract before continuing.
 - Failed verification or valid review finding → assign a focused return to Execute, then rerun the affected verification.

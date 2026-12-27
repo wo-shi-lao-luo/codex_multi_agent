@@ -26,6 +26,20 @@ evidence contract; it adds no mandatory study, report, score or role to a small 
 
 Within authorized scope, typography, spacing, responsive layout and component-state polish are normal implementation, not optional extras requiring repeated approval. If coherent delivery requires an unassigned shared style or layout file, request a bounded ownership adjustment from the Lead. Do not patch around it with local overrides or cross another writer's ownership. New dependencies, design-system replacement, unrelated changes and structural refactoring retain their existing approval requirements.
 
+## Incremental UI changes
+
+When even one control, persistent message or layout change can affect how people
+start or continue a task, inspect the assembled page before editing. Identify the
+first useful action for the current user and state. Apply the
+[placement questions](ui-design-and-evaluation.md#placing-an-addition) to the
+existing controls as a group, including additions from earlier iterations.
+
+At integration, [compare the user journey](ui-coverage.md#compare-the-user-journey)
+against that baseline. Check both the cost of starting the main task and the cost
+of finding or recovering anything moved. Record the observed difference and any
+trade-off in the existing check. A small change can use one owner's self-check.
+No extra role, report, or unrelated redesign is required.
+
 ## Build and integrate
 
 For a new interface, implement and inspect one representative page or core flow before propagating its baseline. Record reusable decisions in existing project conventions and shared tokens/components, not a new document per page. Existing products inherit their established visual language. A representative page is an internal quality checkpoint, not an automatic user-approval gate.

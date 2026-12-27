@@ -4,6 +4,16 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 The two historical `0.10.1` preview records came from separate development branches. Both retain their original release text and dates, `2026-10-04` and `2026-10-10`.
 
+## [2.3.0] - 2026-12-27
+
+### Added
+
+- The optional Team Observer uses MCP and lifecycle Hooks to show read-only session progress, including solo tasks. It can request a right-side panel in supported Codex Desktop sessions. Registration requires opt-in and Hook trust requires separate review.
+
+### Changed
+
+- Compare the whole screen before and after incremental UI changes. Check whether users can still start their main task, find moved actions and recover from errors on wide and narrow layouts.
+
 ## [2.2.3] - 2026-12-24
 
 ### Changed
