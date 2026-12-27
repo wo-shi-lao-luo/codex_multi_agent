@@ -86,7 +86,7 @@ After a successful actual installation or update, the Kit displays a brief optio
 
 Do not add `-Force` to get past a conflict. Stop, inspect the named destination and ownership, and choose a documented recovery path. `-Force` backs up and replaces the selected managed unit; it is a separate, consequential choice. Do not run recovery or pruning automatically. See [safe deployment](safe-deployment.md) for conflict resolution, backup retention, interruption recovery, and rollback.
 
-The deployment manager installs receipt-owned agents and complete Skill directories in the current user's Codex homes (by default `~/.codex/agents` and `~/.agents/skills`). The full install/update wrapper additionally reuses or provisions the pinned private Node.js runtime required by the installed Task Board launcher; the lower-level payload-only `deploy-user.ps1` remains offline and does not acquire dependencies. Neither flow changes global `PATH`, installs global npm packages, merges or rewrites global Codex configuration, or changes the source checkout. If you use custom homes, pass the same explicit home options to status, verification, preview, and deployment commands; see [safe deployment](safe-deployment.md). Configuration fragments in `config/` are optional and must be handled separately by the user.
+The deployment manager installs receipt-owned agents and complete Skill directories in the current user's Codex homes (by default `~/.codex/agents` and `~/.agents/skills`). The full install/update wrapper additionally reuses or provisions the pinned private Node.js runtime required by the installed Task Board launcher. The lower-level payload-only `deploy-user.ps1` remains offline and does not acquire dependencies. Both flows preserve global `PATH`, global npm packages, and the source checkout. The full wrapper only edits Codex settings when you explicitly opt in to Observer registration. If you use custom homes, pass the same explicit home options to status, verification, preview, and deployment commands. See [safe deployment](safe-deployment.md). Configuration fragments in `config/` are optional and must be handled separately by the user.
 
 ### Optional Team routing for all repositories
 
@@ -103,6 +103,28 @@ The option appends one marked section to the selected Codex home's `AGENTS.md` a
 To enable just this preference for an already-installed Kit, run `.\scripts\enable-team-guidance.ps1 -WhatIf`, then run it again without `-WhatIf`. Pass the same `-CodexHome` and `-AgentsHome` when you use custom homes. The instruction covers engineering tasks, keeps small tasks on the light path, and respects explicit user choices. To turn it off, remove the section between its begin and end markers while keeping the rest of the file. Kit rollback handles the managed payload separately.
 
 Verify in a fresh Codex chat with a normal engineering request that omits the Skill name. Check that the agent reads the Team entry and selects the appropriate workflow before acting. The file provides startup guidance, and actual execution is verified separately.
+
+### Optional Team Observer
+
+Preview the named MCP server and lifecycle Hook registration in the selected Codex home. Remove `-WhatIf` when you want to enable it. For an update, use the same arguments with `update-user.ps1`.
+
+```powershell
+.\scripts\install-user.ps1 -EnableObserver -ObserverPresentation Auto -WhatIf
+```
+
+The selected presentation defaults to `Auto`. Use `Manual` for on-request display or `Off` to keep the panel closed while retaining observation. To disable collection as well, remove the registration with `-Action Disable`. Without `-EnableObserver`, fresh installs leave settings alone and updates keep an existing opt-in. Enabling Observer does not enable global Team routing guidance. If normal engineering requests need Team routing by default, review the separate `-EnableTeamGuidance` option above.
+
+The registration adds a marked `mcp_servers.team_observer` entry to `config.toml` and the Kit's own Hook groups to `hooks.json`. Existing Hook groups and settings are preserved. A conflicting registration, edited Kit entry, inline TOML Hook configuration, or unsafe path is reported for inspection. The installer never edits Hook trust. Review and trust the exact definitions using the Codex Hook interface for your client, then start a new session to check whether the MCP and events are available. See the [Codex Hooks guide](https://learn.chatgpt.com/docs/hooks).
+
+Use the standalone registration command with an already installed Observer-capable Kit. These commands use the same `-CodexHome` and `-AgentsHome` options as installation.
+
+```powershell
+.\scripts\configure-team-observer.ps1 -Action Enable -Presentation Manual -WhatIf
+.\scripts\configure-team-observer.ps1 -Action Status
+.\scripts\configure-team-observer.ps1 -Action Disable -WhatIf
+```
+
+Before uninstalling the Kit or restoring a payload that predates the Observer, end the sessions using it and rerun `-Action Disable` without `-WhatIf`. This removes the Kit's definitions and disables collection while retaining local observation history and existing Task Board records. The deployment manager blocks a downgrade that would leave the registration pointing to missing code. If an interrupted or edited registration reports a conflict, compare the marked block in `config.toml` and the associated command groups in `hooks.json` with the Kit's settings. Resolve only the affected entries before retrying. Active sessions may keep a previously loaded configuration until they end.
 
 ## Check discovery and report
 

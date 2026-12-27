@@ -7,6 +7,8 @@ param(
   [string]$RuntimeArchivePath,
   [switch]$Offline,
   [switch]$EnableTeamGuidance,
+  [switch]$EnableObserver,
+  [ValidateSet('Auto','Manual','Off')][string]$ObserverPresentation = 'Auto',
   [switch]$Force
 )
 
@@ -25,6 +27,10 @@ if ($GitRef) { $arguments.GitRef = $GitRef }
 if ($RuntimeArchivePath) { $arguments.RuntimeArchivePath = $RuntimeArchivePath }
 if ($Offline) { $arguments.Offline = $true }
 if ($EnableTeamGuidance) { $arguments.EnableTeamGuidance = $true }
+if ($EnableObserver) {
+  $arguments.EnableObserver = $true
+  $arguments.ObserverPresentation = $ObserverPresentation
+}
 if ($Force) { $arguments.Force = $true }
 if ($WhatIfPreference) { $arguments.WhatIf = $true }
 

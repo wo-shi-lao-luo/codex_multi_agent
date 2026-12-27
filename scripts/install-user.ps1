@@ -12,6 +12,8 @@ param(
   [string]$RuntimeArchivePath,
   [switch]$Offline,
   [switch]$EnableTeamGuidance,
+  [switch]$EnableObserver,
+  [ValidateSet('Auto','Manual','Off')][string]$ObserverPresentation = 'Auto',
   [switch]$Force
 )
 $ErrorActionPreference = 'Stop'
@@ -88,6 +90,17 @@ try {
     $guidanceScript = Join-Path $PSScriptRoot 'enable-team-guidance.ps1'
     $preview.teamGuidance = & $guidanceScript -CodexHome $CodexHome -AgentsHome $AgentsHome -WhatIf
   }
+  if ($EnableObserver) {
+    if (-not $preview.boardObserverAvailable) {
+      throw 'OBSERVER_RUNTIME: The selected payload does not contain the Team Observer.'
+    }
+    $observerScript = Join-Path $PSScriptRoot 'configure-team-observer.ps1'
+    $observerArguments = @{
+      Action='Enable'; CodexHome=$CodexHome; AgentsHome=$AgentsHome
+      Presentation=$ObserverPresentation
+    }
+    $preview.observer = & $observerScript @observerArguments -WhatIf
+  }
   if (-not $PSCmdlet.ShouldProcess($AgentsHome, 'Prepare dependencies and install the full Kit')) {
     $preview.dependency = @{required=$preview.boardRequired; action='resolve-or-provision'; networkAllowed=(-not $Offline)}
     $preview.installationComplete = $false
@@ -121,6 +134,9 @@ try {
   $deployment.dependency = $dependency
   if ($EnableTeamGuidance) {
     $deployment.teamGuidance = & $guidanceScript -CodexHome $CodexHome -AgentsHome $AgentsHome -Confirm:$false
+  }
+  if ($EnableObserver) {
+    $deployment.observer = & $observerScript @observerArguments -NodePath $dependency.nodePath -Confirm:$false
   }
   $deployment | ConvertTo-Json -Depth 15
   try {

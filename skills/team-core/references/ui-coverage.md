@@ -44,6 +44,28 @@ simulation proves only the conditions it reproduced.
    obstruction. A full-page capture or isolated crop can miss fixed overlays.
    Reuse a run for several checks only where each observation is identifiable.
 
+## Compare the user journey
+
+For incremental changes, compare the whole screen before and after at the same
+entry, data, user state and viewport. Use the default view and relevant expanded
+views at affected wide and narrow layouts. Reuse matching observations or
+screenshots. If the old view is unavailable, inspect the current journey, mark
+the comparison gap and avoid claiming an improvement.
+
+- Before any helper scrolls, focuses or clicks the target, observe where the
+  first useful action (such as editing) appears. What must users scan, dismiss,
+  scroll past or decide first? Compare actual steps, visual competition and
+  keyboard order. Check surrounding toolbars for duplicated actions. A clean
+  last diff can still leave the accumulated page hard to use.
+- Find moved actions from their visible cues, use them and return. Check focus,
+  input retention, and changes of object or account where relevant. Trigger a
+  representative failure, inspect it at the initiating surface and check how to
+  recover after closing or reopening. Verify consequential actions still require
+  the right confirmation and cannot be repeated by merely reopening.
+- Judge against the user's goal. An extra consent step may be essential. A
+  fixed button limit, DOM order, or a centered screenshot cannot establish
+  usability. Apply the readiness rules below to observed harm and missing evidence.
+
 ## Decide readiness and retain regressions
 
 - **Block the affected scope** for confirmed loss of required content, unreadable

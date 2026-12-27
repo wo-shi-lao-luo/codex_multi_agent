@@ -36,7 +36,7 @@ Delivery checks are also risk-proportional. For an authorized routine commit, pu
 
 ## Responsibilities and complete obligations
 
-On each new user instruction, priority change and work handoff, apply [Board synchronization and executor focus](task-coordination.md#new-instruction-synchronization-checkpoint) before dependent execution. Before any child creation or resumed assignment, apply the [delegation necessity checkpoint](role-routing.md#delegation-necessity-checkpoint). Several serial responsibilities do not require several executors; several cards do not establish concurrent work.
+On each new user instruction, priority change and work handoff, apply the [development observer checkpoint](task-coordination.md#development-observer). For active legacy coordination, apply [Board synchronization and executor focus](task-coordination.md#new-instruction-synchronization-checkpoint) before dependent execution. Before any child creation or resumed assignment, apply the [delegation necessity checkpoint](role-routing.md#delegation-necessity-checkpoint). Several serial responsibilities do not require several executors; several cards do not establish concurrent work.
 
 On a new message that explicitly evaluates or corrects a Team task, including a directly related follow-up after handoff, the Lead applies [local user feedback capture](feedback-recording.md#capture-explicit-user-feedback) before the requested response or rework. This checkpoint is shared by direct workflows and `$team`; apply it once per message, on either risk path and regardless of Board availability.
 
@@ -98,7 +98,7 @@ For a material architecture, contract, workflow/state, configuration/eligibility
 
 **Exit:** each writer has bounded ownership and no two writers are assigned the same shared contract.
 
-Apply the [default Board activation checkpoint](task-coordination.md#default-activation-checkpoint) at task start for authorized execution, whether single-Agent or multi-Agent, and before dependent dispatch when responsibilities change. Independent ready packages may be assigned to multiple instances under the [task coordination contract](task-coordination.md); direct work without a Board follows its explicit exemptions or safe degradation path. This does not relax the single-owner rule for shared contracts or concrete paths, nor the exact-path freeze and transfer requirements.
+Apply the [development observer checkpoint](task-coordination.md#development-observer) at authorized execution start or resume, for one or multiple Agents. Use [legacy coordination](task-coordination.md#unified-activation-entry) when actual coordination or retained work requires it. Independent ready packages may be assigned to multiple instances under the [task coordination contract](task-coordination.md); direct work without a Board follows its explicit exemptions or safe degradation path. This does not relax the single-owner rule for shared contracts or concrete paths, nor the exact-path freeze and transfer requirements.
 
 Apply [role routing](role-routing.md) before delegation: verify needed named roles in the active tool catalog, select them explicitly, and record expected versus available profiles. Missing roles require a user decision before an alternative; task labels are not role selection.
 

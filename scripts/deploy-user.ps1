@@ -242,6 +242,34 @@ function Get-Digest($Files) {
   try { return [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($text))).Replace('-','').ToLowerInvariant() } finally { $sha.Dispose() }
 }
 
+function Test-ObserverPayload($Package) {
+  $keys = @($Package.files | ForEach-Object { $_.key })
+  $root = 'skills/team-core/runtime/task-board/src/observer'
+  return "$root/mcp.mjs" -cin $keys -and "$root/hook.mjs" -cin $keys
+}
+
+# An older payload must not strand user opt-in registrations. The recovery manager
+# checks only Kit markers and never edits Codex settings during payload deployment.
+function Assert-ObserverCompatible($Package) {
+  if (Test-ObserverPayload $Package) { return }
+  $identity = if ($IsWindows) { $CodexHome.ToUpperInvariant() } else { $CodexHome }
+  $digest = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
+    [Text.Encoding]::UTF8.GetBytes($identity))).ToLowerInvariant()
+  $registration = Join-Path $managerRoot "observer/v1/$digest/registration.json"
+  Assert-PlainPath $registration
+  if (Test-Path -LiteralPath $registration) {
+    throw 'OBSERVER_ACTIVE: Disable the Team Observer registration before selecting an older payload.'
+  }
+  if (-not [IO.Directory]::Exists((Split-Path -Parent $registration))) { return }
+  # An interrupted registration may have published the MCP block before its receipt.
+  $toml = Join-Path $CodexHome 'config.toml'
+  Assert-PlainPath $toml
+  if ([IO.File]::Exists($toml) -and
+      [IO.File]::ReadAllText($toml).Contains('# codex-multi-agent:team-observer:begin')) {
+    throw 'OBSERVER_ACTIVE: Resolve the retained Team Observer registration before changing payloads.'
+  }
+}
+
 # Separate from the historical receipt digest: bind every selected deployment contract.
 function Get-SourceContractDigest($Package) {
   # The lock's authoritative bytes are already in the payload inventory. Do not serialize
@@ -719,6 +747,7 @@ try {
   }
   $units=@(); $plan=@()
   if ($target) {
+    Assert-ObserverCompatible $target
     if ($current -and $current.runtimeDataSchema -gt $target.runtimeDataSchema) { throw 'DATA_SCHEMA: Target cannot safely consume current runtime data; explicit migration is required.' }
     $units=@(@($current.units)+@($target.units) | Where-Object { $_ } | Sort-Object -Unique)
     $expected=if ($current) { $current } else { @{files=@();directories=@()} }
@@ -731,7 +760,8 @@ try {
   if (-not $PSCmdlet.ShouldProcess($managerRoot,"$Action Kit installation")) {
     @{ action='preview'; operations=$plan; source=$target.source; packageDigest=$target.packageDigest;
       sourceContractDigest=$target.sourceContractDigest;
-      boardRequired=$target.boardRequired; runtimeSelection=$target.runtimeSelection } |
+      boardRequired=$target.boardRequired; runtimeSelection=$target.runtimeSelection;
+      boardObserverAvailable=($null -ne $target -and (Test-ObserverPayload $target)) } |
       ConvertTo-Json -Depth 15
     exit 0
   }
@@ -765,6 +795,7 @@ try {
   }
   $expected=if ($current) { $current } else { @{files=@();directories=@()} }
   if (-not (Test-Installed $expected $units) -and -not $Force) { throw 'CONFLICT: Files changed after planning.' }
+  Assert-ObserverCompatible $target
   $stage=Join-Path $managerRoot "staging/$id"
   Assert-PlainPath $stage
   New-Item -ItemType Directory -Force $stage | Out-Null
