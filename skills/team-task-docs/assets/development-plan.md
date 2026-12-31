@@ -19,7 +19,7 @@ Name the capability and evidence available from the baseline or preceding work a
 ## Checkpoints and handoff
 
 - Identify fast checks during iteration, the first usable integrated chain, and the stage or feature ready for acceptance. Link the Agent E2E and human validation steps instead of copying them.
-- For material migrations or rollout, state the order, prerequisites, rollback or recovery condition, and which downstream behavior must remain supported.
+- For material migrations or rollout, state the order, prerequisites, rollback or recovery condition, and which downstream behavior must remain supported. For replacements, name the default entrypoints to switch and who owns compatibility or retirement.
 - When a critical premise affects feasibility or scope, link the early probe and name the decisions or work that depend on it. State the independently supported work if its evidence is pending.
 - At a workspace transfer, use the [receiving check](../SKILL.md#receive-the-document-set) for each authority, including any Git-ignored test plan.
 - List likely long-term docs affected by the actual change. Confirm the final updates at handoff.

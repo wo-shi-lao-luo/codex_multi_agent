@@ -312,6 +312,35 @@ function Commit-Files($Files) {
 try {
   $state=Read-State
   $inventory=@(Get-Inventory $state)
+  # Another scope may have refreshed the registry since this task was reviewed.
+  # Compare with the authenticated per-scope baseline, including expected absences.
+  if ($Action -eq 'Status' -and $PSBoundParameters.ContainsKey('Scope')) {
+    Assert-Scope $Scope
+    Assert-String $Task 'current task'
+    if ($null -eq $state) { throw 'UNCHECKED: No documentation review exists.' }
+    Assert-OwnedIndex $state
+    $record=Read-OwnedReview $state $Scope
+    $delta=Get-Delta $record $inventory
+    $previous=New-TeamOrdinalMap
+    foreach ($item in $record.dependencies) { $previous[$item.path]=$item }
+    $current=@(Get-Dependencies $record.assessment.dependencies -ForFreshness)
+    $changedDependencies=@(foreach ($item in $current) {
+      if ((Fingerprint $previous[$item.path]) -cne (Fingerprint $item)) { $item.path }
+    })
+    @{
+      action='status'
+      scope=$Scope
+      taskChanged=($Task -cne $record.assessment.task)
+      policyChanged=($state.policyVersion -ne $policyVersion -or $record.policyVersion -ne $policyVersion)
+      added=$delta.added
+      changed=$delta.changed
+      removed=$delta.removed
+      changedDependencies=$changedDependencies
+      reportPath=$state.reviews[$Scope].reportPath
+      limitation='Review impact and run Validate before relying on the earlier decision.'
+    } | ConvertTo-Json -Depth 5
+    return
+  }
   if ($Action -in @('Scan','Status')) {
     $delta=Get-Delta $state $inventory
     @{action=$Action.ToLowerInvariant();adopted=($null -ne $state);policyVersion=$policyVersion;recordedPolicyVersion=if ($state) {$state.policyVersion} else {$null};docsRoot=$DocsRoot;documents=$inventory;added=$delta.added;changed=$delta.changed;removed=$delta.removed;reviews=if ($state) {@($state.reviews.Keys | Sort-Object)} else {@()};boundaries=@{documentRoot=$DocsRoot;additionalPaths=if ($state) {@($state.additionalPaths)} else {@($AdditionalPaths)};rootDocuments=@('README.md','AGENTS.md','AGENTS.override.md');excluded=@('governance records','credentials','dependency trees','generated output');attachments='Inventoried, not interpreted or presumed read.'};limitation='Inventory and fingerprints do not prove semantic sufficiency or user approval.'} | ConvertTo-Json -Depth 30
@@ -368,8 +397,8 @@ try {
   $files=@{$recordRelative=$recordText;$reportRelative=$report}
   if ($fresh.reviews.Contains($id)) {
     $archive="$governance/reviews/archive/$id-$([DateTime]::UtcNow.ToString('yyyyMMddTHHmmss'))-$([guid]::NewGuid().ToString('N'))"
-    $files["$archive.json"]=Get-Content -LiteralPath (Resolve-Project $recordRelative) -Raw
-    $files["$archive.md"]=Get-Content -LiteralPath (Resolve-Project $reportRelative) -Raw
+    # The verified record includes the exact Markdown in assessment.report and its UTF-8 hash.
+    $files["$archive.json"]=Get-Content -LiteralPath (Resolve-Project $recordRelative) -Raw -Encoding utf8
   }
   $fresh.policyVersion=$policyVersion; $fresh.kitVersion=$kitVersion; $fresh.inventory=$inventory; $fresh.updatedAt=[DateTime]::UtcNow.ToString('o')
   $fresh.reviews[$id]=@{recordPath=$recordRelative;recordSha256=Get-TextHash $recordText;reportPath=$reportRelative;reportSha256=Get-TextHash $report}

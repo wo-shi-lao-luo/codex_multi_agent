@@ -20,13 +20,13 @@
 
 `master` 是默认安装分支，提供稳定版本。试用后续版本请参阅 [`Beta`](https://github.com/wo-shi-lao-luo/codex_multi_agent/tree/Beta)。可用模型和权限取决于你的 Codex 账号及客户端。请核对实际改动和验证结果。
 
-当前版本: `2.1.2`
+当前版本: `2.3.0`
 
-本次稳定版包含独立的浏览器任务看板，可切换项目和会话，在卡片上处理人工交接，并扩展 Team 反馈和任务规划。详情见[更新日志](CHANGELOG.zh-CN.md)。完整 Windows x64 用户安装器会复用符合要求的 Node.js `>=26.13.0 <27`／SQLite `>=3.54.0`，否则将固定版本 Node.js `26.13.0` 配置到私有缓存，并校验官方归档摘要；不会修改 `PATH` 或安装全局 npm 包。`-WhatIf` 不下载也不配置运行时。底层仅部署 payload 的命令仍保持离线。阅读 Team 指引无需 Node.js；执行 Board 命令则需要运行时，并通过已安装的 `task-board.ps1` 启动器运行，适用时明确说明例外或安全降级。默认测试运行需要兼容的 Board 运行时或显式提供运行时归档，不会联网回退。macOS 和 Linux 的运行时安装尚未验证。详见[安装说明](docs/codex-install.md)、[设置与诊断](docs/setup.md)、[Task Board 契约](skills/team-core/references/task-coordination.md)、[设计](docs/task-coordination-design.md)和[实施计划](docs/task-coordination-plan.md)。完整安装会验证运行时与安装回执。对信任的安装可另行运行启动器 doctor，Codex 会话实际加载情况也需单独核验。
+本次稳定版包含独立的浏览器任务看板，可切换项目和会话，在卡片上处理人工交接，也包含扩展后的 Team 反馈和任务规划。详情见[更新日志](CHANGELOG.zh-CN.md)。完整 Windows x64 用户安装器会复用符合要求的 Node.js `>=26.13.0 <27`／SQLite `>=3.54.0`，否则将固定版本 Node.js `26.13.0` 配置到私有缓存，并校验官方归档摘要；不会修改 `PATH` 或安装全局 npm 包。`-WhatIf` 不下载也不配置运行时。底层仅部署 payload 的命令仍保持离线。阅读 Team 指引无需 Node.js；执行 Board 命令则需要运行时，并通过已安装的 `task-board.ps1` 启动器运行，适用时明确说明例外或安全降级。默认测试运行需要兼容的 Board 运行时或显式提供运行时归档，不会联网回退。macOS 和 Linux 的运行时安装尚未验证。详见[安装说明](docs/codex-install.md)、[设置与诊断](docs/setup.md)、[Task Board 契约](skills/team-core/references/task-coordination.md)、[设计](docs/task-coordination-design.md)和[实施计划](docs/task-coordination-plan.md)。完整安装会验证运行时与安装回执。对信任的安装可另行运行启动器 doctor，Codex 会话实际加载情况也需单独核验。
 
-已授权的执行任务默认启用会话 Board，单个主 Agent 也能供人观察进度。小任务可只用一张卡，不因此增加 Agent、审查、测试或文档；普通问答、独立咨询及用户退出保留明确例外，缺少前置条件时必须说明原因。启用后会为独立看板记录进度。打开独立看板即可查看该会话。这属于工作流指引，不是原生任务启动钩子。
+启用可选的 Team Observer 后，已授权的执行任务可以请求在 Codex Desktop 右侧显示当前会话，包括单个 Lead 执行的任务。观察页面只读，打开功能取决于当前宿主。普通问答、独立咨询和用户退出仍属例外。Lead 在关键节点汇报进展，任务协调和人工验收继续遵守原有保护。
 
-安装后的 `activate-board.ps1` 提供统一的启用与恢复入口。可选的 `board-session-hook.ps1` 仅在支持它的宿主中、经过单独注册和信任后提供检查点提醒；安装不会启用该钩子。提醒、帮助或运行时探测成功，均不授予执行权限，也不代表 Board 已实际可见。详见[激活与钩子指引](skills/team-core/references/task-coordination.md#unified-activation-entry)。
+可选观察台通过注册的 MCP 和生命周期 Hooks 获取会话活动。需要在 Codex 中单独检查并信任 Hooks。未注册 Observer 时，已有安装保留旧版只记录的行为。打开请求进入队列不能证明面板已经可见。详见[开发观察台约定](skills/team-core/references/task-coordination.md#development-observer)和[安装选项](docs/codex-install.md#optional-team-observer)。
 
 ## 工作流入口
 
@@ -57,18 +57,19 @@
 
 | 角色 | 模型 | 推理强度 |
 | --- | --- | --- |
-| 架构师 | `gpt-6.2-sol` | xhigh |
+| 架构师 | `gpt-6.3-astra` | high |
 | 探索员 | `gpt-6-luna` | medium |
 | 信息收集 | `gpt-6-luna` | medium |
 | 文档维护者 | `gpt-6-luna` | high |
-| Designer | `gpt-6.2-sol` | medium |
+| Designer | `gpt-6.3-astra` | medium |
 | Data scientist | `gpt-6.2-sol` | high |
 | 前端、后端、测试 | `gpt-6.2-sol` | medium |
-| AI 测试员 | `gpt-6.2-sol` | medium |
-| 数据库专家、审查员 | `gpt-6.2-sol` | high |
+| AI 测试员 | `gpt-6.3-astra` | high |
+| 数据库专家 | `gpt-6.2-sol` | high |
+| 审查员 | `gpt-6.3-astra` | high |
 | AI 模拟角色基础档 | `gpt-6-luna` | medium |
 | AI 模拟角色高级档 | `gpt-6.2-sol` | medium |
-| AI 架构师 | `gpt-6.2-sol` | xhigh |
+| AI 架构师 | `gpt-6.3-astra` | xhigh |
 | AI 工程师 | `gpt-6.2-sol` | medium |
 | 代码维护者 | `gpt-6-luna` | medium |
 | Git 交付检查员 | `gpt-6-luna` | high |
@@ -77,7 +78,7 @@ Lead 日常开发建议使用 GPT-6.2 Sol / medium，复杂架构和跨模块排
 
 这些模型分配是工作负载选择，不代表经过测量的质量保证。请参阅官方[子智能体模型指南](https://learn.chatgpt.com/docs/agent-configuration/subagents)，并在目标账号和客户端中确认模型是否可用。
 
-架构师使用 GPT-6.2 Sol / xhigh，为架构权衡投入更多推理；Astra Lead 会在实施前检查重要决策。推理强度更高并不代表效果等同于 Astra。请参阅[官方模型指南](https://developers.openai.com/api/docs/models/gpt-6.2-sol)，并用有代表性的项目评估遗漏、返工和完成时间。
+Lead 在实施前检查重要设计决策。GPT-6.3 Astra 仅用于上表指定的五个角色，不改变 Lead 或通用子智能体的默认配置。可在有代表性的项目中对比遗漏、返工和完成时间。
 
 本工具包没有自动模型回退机制。Git 历史中的旧模型分配可作为人工恢复时的参考，但不要同时启用第二套配置。如果模型不可用或出现可复现的退化，应先查明原因并确认替代模型可用，再进行范围明确的配置修改，同时更新对应的校验器并完成验证。不要静默切换模型，也不要假定旧模型能够绕过服务中断或账号限额。
 
@@ -130,7 +131,7 @@ pwsh -NoProfile -File ./scripts/install-user.ps1
 pwsh -NoProfile -File ./scripts/update-user.ps1
 ```
 
-详尽的源码选择、预览和发现检查步骤见[Codex 安装指南](docs/codex-install.md)。更新入口使用与安装器相同的收据、`-WhatIf` 预览、冲突保护和 `-Force` 备份行为；不会修改 `~/.codex/config.toml`。安装、升级和降级由同一个部署管理器处理。目标版本不再包含、但由收据管理的组件会被移除，包括保留 Skills 中已经过时的文件。遇到未知或已修改的内容时会阻止替换，除非显式使用 `-Force` 先备份。请参阅[安全部署](docs/safe-deployment.md)，了解如何在尝试新版本前固定经过测试的稳定快照、离线恢复、降级或在不改动当前检出版本的情况下部署本地 Git 提交。备份和恢复管理器有意放在 agent/Skill 发现路径之外；项目数据不会随工具包回退。
+详尽的源码选择、预览和发现检查步骤见[Codex 安装指南](docs/codex-install.md)。更新入口使用与安装器相同的收据、`-WhatIf` 预览、冲突保护和 `-Force` 备份行为；只有显式启用集成选项时才会修改对应的 Codex 配置。安装、升级和降级由同一个部署管理器处理。目标版本不再包含、但由收据管理的组件会被移除，包括保留 Skills 中已经过时的文件。遇到未知或已修改的内容时会阻止替换，除非显式使用 `-Force` 先备份。请参阅[安全部署](docs/safe-deployment.md)，了解如何在尝试新版本前固定经过测试的稳定快照、离线恢复、降级或在不改动当前检出版本的情况下部署本地 Git 提交。备份和恢复管理器有意放在 agent/Skill 发现路径之外；项目数据不会随工具包回退。
 
 要在不改动实际 Codex 或 Skills 目录的情况下验证可分发的软件包，请运行：
 
@@ -147,19 +148,21 @@ pwsh -NoProfile -File ./scripts/validate-docs.ps1 -ProjectRoot .
 pwsh -NoProfile -File ./tests/test-bilingual-docs.ps1
 ```
 
-安装器会把 agents 复制到 `~/.codex/agents`，把 Skills（包括内部 `team-core` 策略包和反馈运行时）复制到 `~/.agents/skills`。它不会覆盖或合并 `~/.codex/config.toml`。可选的 [`config/recommended-config.toml`](config/recommended-config.toml) 建议每个会话最多同时打开六个子线程，不计 Lead。如果之前合并过旧版本，请将 `max_concurrent_threads_per_session` 从 `3` 手动改为 `6`。当前 Codex 会话实际允许的上限可能更低；配置值不能证明设置已加载，也不能证明六个线程当前可用。
+安装器会把 agents 复制到 `~/.codex/agents`，把 Skills（包括内部 `team-core` 策略包和反馈运行时）复制到 `~/.agents/skills`。除非你明确启用受管理的集成，否则 `~/.codex/config.toml` 保持不变。可选的 [`config/recommended-config.toml`](config/recommended-config.toml) 建议每个会话最多同时打开六个子线程，不计 Lead。如果之前合并过旧版本，请将 `max_concurrent_threads_per_session` 从 `3` 手动改为 `6`。当前 Codex 会话实际允许的上限可能更低；配置值不能证明设置已加载，也不能证明六个线程当前可用。
 
 安装器写入前会先验证工具包。使用 `-WhatIf` 可预览操作。如果目标位置已有文件或 Skill 目录，且收据没有记录为未改动的安装内容，安装器就会停止；只有在确实希望备份并替换冲突内容时才使用 `-Force`。即使使用 `-Force`，也会拒绝受管理路径中的链接或大小写冲突。默认情况下，安装收据和备份保存在 `~/.agents/codex-multi-agent/`。
 
 agent 名称使用 `team-` 前缀，以避免与个人 agent 重名。安装收据没有记录的历史组件会保留原样；手动删除前应先确认其归属。
 
-`2.0.0` 版本新增 Task Board 和工作区感知执行、用户视角 QA、安全的 PR 目标同步、可移植设置与验证、统一 `$team` 入口、Git 交付检查、按风险选择检查的 Web 指引、共享测试支持、AI 开发与评估指引、迁移完整性检查及首次使用引导。该版本属于 2.x 预览产品线，不代表宣告稳定版。工具包自有的本地产物采用范围明确的 Git 保护，并检查实际索引。文档治理元数据、导航索引和审查记录保留在当前检出目录中，但不会通过 Git 共享；新检出的仓库需要根据现有文档自行建立采用及审查状态。用户编写的项目文档、PRD、蓝图、阶段验证包和原生规格仍可纳入版本控制。已跟踪的本地产物或与用户显式包含规则冲突的情况需要用户决定如何处理。工具包不会安装 Git hook 或后台监控，用户仍可手动强制暂存。详见[生成产物 Git 保护约定](skills/team-core/references/generated-artifacts.md)。反馈运行时目前支持 `$team-dev`、`$team-plan`、`$team-debug` 和 `$team-review`；`$team-ai-simulate` 使用单独的本地运行记录，不调用该运行时。在标准路径下，`$team-dev` 会在目标项目中创建并校验由 Git 跟踪的阶段验证包；符合轻量路径的任务使用简短的现有记录，同时保留已有阶段、规格及人工核验产物要求。两条路径都在条件允许时使用 `test-first`，否则记录采用的替代路径。首次提出修复方案和每次实质性策略变更前，工作流会检查失败机制并选择与风险相称的验证；针对单个案例的权宜绕过需要明确且有界的用户批准。普通修复失败两次后，工作流会查找相关外部证据；适用的新证据最多可支持一次有条件的扩展，修复总次数不超过五次。Debug 模式的资料检索计入原有六轮诊断额度。暂停依据证据进行；恢复需要用户授权。正常推进的长时间操作按任务设置进度检查点，不设统一时间上限。测试执行采用风险分层和基于证据的结果复用；测试范围不清楚时可定向请 Explorer 查找，但 E2E/人工覆盖和仓库门禁仍具有约束力。请参阅[修复决策检查与诊断循环约定](skills/team-core/references/repair-loop-guard.md)、[反馈记录规则](skills/team-core/references/feedback-recording.md)、[测试与验收约定](skills/team-core/references/test-acceptance-contract.md)、[TDD 流程](skills/team-core/references/tdd-protocol.md)、[代码注释约定](skills/team-core/references/code-comments.md)、[代码可读性约定](skills/team-core/references/code-readability.md)、[代码格式化工具](docs/formatter-tool.md)、[项目指引约定](skills/team-core/references/project-rules.md)、[AI 模拟指南](docs/ai-simulation.md)、[版本规则](docs/release-versioning.md)和[更新日志](CHANGELOG.zh-CN.md)。0.1.0 版本还将 `sql-safety` 更名为 `database-engineering`，并将 `test-strategy` 更名为 `testing-engineering`。历史 Skill 目录如果未记录在安装收据中，会保持不变；由收据管理且已停用的 Skills 会与所选目标版本保持一致。
+`2.0.0` 版本新增 Task Board 和工作区感知执行、用户视角 QA、安全的 PR 目标同步、可移植设置与验证、统一 `$team` 入口、Git 交付检查、按风险选择检查的 Web 指引、共享测试支持、AI 开发与评估指引、迁移完整性检查及首次使用引导。该版本属于 2.x 预览产品线，不代表宣告稳定版。工具包自有的本地产物采用范围明确的 Git 保护，并检查实际索引。文档治理元数据、导航索引和审查记录保留在当前检出目录中，但不会通过 Git 共享；新检出的仓库需要根据现有文档自行建立采用及审查状态。用户编写的项目文档、PRD、蓝图、阶段验证包和原生规格仍可纳入版本控制。已跟踪的本地产物或与用户显式包含规则冲突的情况需要用户决定如何处理。工具包不会安装 Git hook 或后台监控，用户仍可手动强制暂存。详见[生成产物 Git 保护约定](skills/team-core/references/generated-artifacts.md)。反馈运行时目前支持 `$team-dev`、`$team-plan`、`$team-debug` 和 `$team-review`；`$team-ai-simulate` 使用单独的本地运行记录，不调用该运行时。在标准路径下，`$team-dev` 会在目标项目中创建并校验由 Git 跟踪的阶段验证包；符合轻量路径的任务使用简短的现有记录，同时保留已有阶段、规格及人工核验产物要求。两条路径都在条件允许时使用 `test-first`，否则记录采用的替代路径。首次提出修复方案和每次实质性策略变更前，工作流会检查失败机制并选择与风险相称的验证；针对单个案例的权宜绕过需要明确且有界的用户批准。修复失败两次或连续两次检查没有结论时，先复盘策略。证据能缩小原因范围或证实改进时可以继续。连续三步没有进展、达到明确上限或需要用户决策时暂停。项目自身的问题优先核对本地证据，涉及平台行为时查阅上游资料。正常推进的长时间操作按任务设置进度检查点。测试执行采用风险分层和基于证据的结果复用；测试范围不清楚时可定向请 Explorer 查找，但 E2E/人工覆盖和仓库门禁仍具有约束力。请参阅[修复决策检查与诊断循环约定](skills/team-core/references/repair-loop-guard.md)、[反馈记录规则](skills/team-core/references/feedback-recording.md)、[测试与验收约定](skills/team-core/references/test-acceptance-contract.md)、[TDD 流程](skills/team-core/references/tdd-protocol.md)、[代码注释约定](skills/team-core/references/code-comments.md)、[代码可读性约定](skills/team-core/references/code-readability.md)、[代码格式化工具](docs/formatter-tool.md)、[项目指引约定](skills/team-core/references/project-rules.md)、[AI 模拟指南](docs/ai-simulation.md)、[版本规则](docs/release-versioning.md)和[更新日志](CHANGELOG.zh-CN.md)。0.1.0 版本还将 `sql-safety` 更名为 `database-engineering`，并将 `test-strategy` 更名为 `testing-engineering`。历史 Skill 目录如果未记录在安装收据中，会保持不变；由收据管理且已停用的 Skills 会与所选目标版本保持一致。
 
-设计咨询、实际 UI 任务中缺少页面，或用户明确要求设计/调整页面时，可以路由给 `team-designer`；附带修复和后端任务不会触发该角色。实现页面时，仍由一名 `team-frontend-engineer` 负责生产界面，详见 [UI 交付约定](skills/team-core/references/ui-quality.md)。Impeccable 可以选择是否单独安装；对于相关设计/UI 工作，只要当前角色能访问其指引，就应使用，除非用户明确选择退出。工具包不会替用户安装。详见 [Impeccable 适配说明](skills/team-core/references/impeccable-integration.md)、[工作流指南](skills/team-core/references/impeccable-usage.md)和[官方项目](https://github.com/pbakaus/impeccable)。渲染检查仍须与功能测试分别留证；缺少浏览器证据时，必须注明尚未进行视觉验证，不能称为已可发布。
+Lead 可以直接设计并实现页面。需要专业设计支持或独立判断时，可委派 `team-designer`。委派开发时，由一名 `team-frontend-engineer` 负责整个页面或流程。详见 [UI 交付约定](skills/team-core/references/ui-quality.md)。Impeccable 可以选择是否单独安装；对于相关设计/UI 工作，只要当前角色能访问其指引，就应使用，除非用户明确选择退出。工具包不会替用户安装。详见 [Impeccable 适配说明](skills/team-core/references/impeccable-integration.md)、[工作流指南](skills/team-core/references/impeccable-usage.md)和[官方项目](https://github.com/pbakaus/impeccable)。渲染检查和功能测试分别留证。按受影响的界面区块、布局和交互状态核对[实际显示结果](skills/team-core/references/ui-coverage.md)。缺少必需的渲染证据时，注明哪些组合尚未验证，不能宣称相应范围已可发布。
 
 如果新安装的 Skill 没有立即显示，请重启 Codex。
 
 ## 工作约定
+
+[工作区管理](skills/team-core/references/workspace-governance.md)遵循项目目录约定，分开存放现行说明和历史证据。替换系统时要核对默认命令实际运行的实现。新增临时目录保护时，默认用 `_work/` 覆盖各层级的临时文件。Team 会检查暂存区和待推送的提交历史。遇到已跟踪文件或规则冲突时需要先核实。
 
 实现组件或能力前，先看能否复用项目内部代码、已有依赖和框架能力，再考虑外部项目或自行实现。需要选择或引入外部内容时，按[复用与第三方指引](skills/team-core/references/reuse-and-third-party.md)检查适配程度、代码质量、维护情况、接入成本和实际许可证。GitHub Star/Fork 只是参考信号，不是质量保证，也没有最低数量门槛。保留来源、版本和必要声明；使用许可不明确时，暂停引入受影响的内容。不强制联网搜索、添加依赖、调用额外 Agent 或审计整个上游项目。
 

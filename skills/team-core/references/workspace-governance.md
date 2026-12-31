@@ -1,0 +1,43 @@
+# Workspace and document governance
+
+Use this contract for repository file placement, organization, movement, rename, archive, and cleanup decisions. It complements [file responsibilities and placement](file-ownership.md) for implementation paths and [documentation governance](documentation-governance.md) for document authority and lifecycle. It does not require a new directory tree, inventory, registry, or cleanup pass for every task.
+
+## Select one owner per path
+
+Before creating, moving or archiving files, resolve the affected source and destination against the nearest applicable project instructions, folder map and actual use. Look for a maintained application, runnable entrypoint, build/test setup or an explicit engineering scope. A Git checkout, a folder named Demo, a file extension or an incidental rendering script alone cannot decide ownership. Check only the relevant paths. If ownership is unclear, leave the affected material in place and ask a focused question before changing it.
+
+- **Inside a software project**, the project's engineering rules govern placement, naming, retention, cleanup and Git handling for all files, including presentations and exports. Give content specialists the allowed output and work paths. They may render and verify content without introducing a second folder map, archive, cleanup pass or one-current-version policy. Keep supported versions, fixtures and acceptance evidence. Decide whether to track a finished deliverable from project policy.
+- **Outside the project**, leave business and personal files to their own workspace rules. A parent cleanup stops at an engineering root, including a nested project or linked worktree. Do not recurse into it, relocate it, or move a containing folder that would relocate it without explicit authorization for that project. For an authorized relocation, check worktree links, paths, running users and Board bindings before moving and verify them afterwards.
+- **Mixed tasks** can cross the boundary through an authorized handoff. For example, build a deck with project-owned scratch, then export only the requested deliverable to a customer folder. The destination manages its own copy. Keep sources and private intermediates in their original scope. Treat an independent runnable prototype or in-app demo as engineering work. Screenshots, a demo video or a one-off export script outside the project stay with the owning deliverable.
+
+Use these rules even when no personal file-management Skill is installed. Reuse the ordinary task brief and placement check.
+
+## Establish the project map
+
+Before creating or moving a material file, inspect the target repository's `FOLDER_STRUCTURE.md` or its documented equivalent, plus the relevant nearby paths and project instructions. Treat the map as a guide to folder purpose, file roles, and lifecycle. It should explain important directories and canonical entrypoints, not enumerate ordinary files. If the project has no map and a material structural change needs one, create a concise map when authorized, following existing conventions. Respect a declined or user-maintained map and request a decision for disputed ownership. Do not create one just to satisfy a template.
+
+The Lead communicates the relevant placement and lifecycle rules to each assigned writer, including on the light path. Do not assume an Agent or host loaded the map automatically. For small work, inspect the relevant folder rule before editing and check the final diff for placement. Update the map at task close only when folder purpose, an important entrypoint, or a durable lifecycle rule actually changed. Preserve local-only sections and unrelated user edits.
+
+Keep the folder map practical. Record each important path's purpose, what belongs there, where the canonical source lives, and whether it is current, temporary, local-only, or historical where that distinction matters. Do not impose every example below when the project does not need that document category.
+
+## Choose one durable home
+
+Each enduring topic needs a discoverable current home. Before adding a document, identify its reader, purpose, authority, scope, and lifecycle. Put the canonical body where its topic belongs under the project's map. Keep stable product requirements in the applicable PRD; architecture and interfaces in their established technical sources; reusable development and test instructions in their guides; decisions in the decision record when one exists. Use root `README.md` for stable orientation, setup and navigation when that is its project role. Use `docs/README.md` or an existing index to route readers to canonical documents when the project has a documentation set.
+
+For a new project, keep the docs root for navigation and cross-project overviews. Use paths under `docs/` as needed, such as `PRD/` for requirements, `architecture/`, `api/`, `development/` and `testing/` for maintained technical guidance, `agent/` for source-linked Agent guidance, `decisions/` and `research/` for rationale and background. Use the [task document placement rules](../../team-task-docs/SKILL.md#draft-and-review) for review sets. Keep established `plans/` and `design/` locations when present, or use the shared `changes/<outcome-id>/` fallback. Keep stage evidence in `verification/` or its project equivalent. Adopt existing equivalents before adding directories.
+
+Task plans and designs are review inputs for one bounded outcome. At handoff, reconcile confirmed durable changes into the existing canonical body, update its relevant section in place, and link the task evidence. Do not append dated progress notes to the top of a long-lived specification after every task. Keep execution chronology, per-run results, screenshots, test transcripts, and human acceptance in the existing task, verification, or stage record. Reusable test procedures belong in the established test guide. Preserve useful unique context and history while consolidating; do not turn consolidation into indiscriminate deletion.
+
+State lifecycle so readers can tell what to follow. Use the project's existing labels where present. Otherwise distinguish current/active, draft, deprecated-but-still-supported with scope or removal condition, superseded with a replacement, archived historical material, and local/generated task output as applicable. A date or filename alone does not establish that a document is obsolete. Keep confirmed superseded material in the existing archive convention, commonly `docs/legacy/`, with its replacement and reason; uncertain or conflicting claims stay in place pending the user's decision. The task close rule in [documentation governance](documentation-governance.md#changes-and-closure) governs durable-content consolidation.
+
+## Handle workspace changes safely
+
+Before a move, rename, archive, or cleanup, verify the exact target and scope, inspect references and relevant Git changes, preserve unrelated concurrent edits, and check destination collisions. Confirm whether a file is source, generated output, user material, active evidence, or historical material. After an authorized move, search for stale references and verify links and entrypoints. Do not delete, overwrite, broadly relocate, or reorganize uncertain, user-owned, or active material to make a map look tidy. Ask the Lead/user where authority or retention is ambiguous. Structural refactoring and target instruction-file edits continue to require their existing approval boundaries.
+
+Keep disposable task work inside the task's explicitly owned `_work/<task>/` subtree by default. Follow [generated-artifact Git protection](generated-artifacts.md) before writing. If the project specifies a different scratch path, verify its ownership and effective local protection separately. The Work helper accepts only its documented paths. Never move private scratch into a visible archive during cleanup.
+
+Reusable tests and helpers belong in `tests/` or `scripts/` and durable requirements and procedures in their canonical docs. A broad ignore rule does not authorize access to sibling work, deletion, untracking, or history rewriting.
+
+## Keep the process proportional
+
+For a bounded task, perform only the relevant placement and ownership check, and update existing records if their purpose or durable claims changed. Do not force a whole-repository inventory, a fixed set of document categories, new per-task files, or cleanup unrelated to the outcome. For a material project or subsystem replacement, use the [architecture and contract migration guide](architecture-migration.md#replacement-and-default-entrypoints) to trace the active documents and real entrypoints through to the replacement.

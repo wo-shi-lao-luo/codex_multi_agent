@@ -4,6 +4,16 @@ Use this guide when a change materially migrates architecture, a business or ser
 
 Do not run an exhaustive migration pass for an internal implementation or model change when approved semantics and the external contract remain unchanged. Apply the existing domain guidance, including the [AI capability contract](ai-capability-contract.md) and [record/replay testing contract](ai-record-replay-testing.md), where relevant. Reopen migration analysis only if material evidence or scope changes.
 
+## Replacement and default entrypoints
+
+Apply this section when a project, product area, major subsystem, workflow, or implementation is replaced or promoted to the new current path. This can apply without a version-number change. Do not apply it to every routine bug fix or compatible incremental change.
+
+Trace the prior and target versions across the actual repository surfaces readers and operators use. Identify one approved current source for each enduring requirement or procedure, and inspect the actual default build, start, test-discovery, package, deployment, or user-facing entrypoints relevant to the change. A new implementation, updated title, passing targeted suite, or introductory revision note does not by itself make the new path canonical. Check that the canonical document's body, diagrams, commands, interfaces, and acceptance conditions agree with the approved target and observable implementation.
+
+For each old surface, record its disposition as current, compatible, deprecated with its supported scope/removal condition, superseded with a replacement, archived historical material, removed by authorization, or undecided. Include root navigation, project scripts and package identity, imports, CI/build/test configuration, configuration/data formats, docs and links, and supported rollback/compatibility surfaces where they apply. Existing documents remaining at the root are not automatically wrong when their purpose and current status are clear. Preserve independently useful history and fixtures. Do not move, delete, rename, or rewrite uncertain or user-owned material without the existing required decision.
+
+Use the existing migration map and work/test records. Add a focused link or status in the repository's current map when readers otherwise cannot find the new authority; do not create a duplicate inventory, append-only change log, or mandatory new document set. The [workspace governance contract](workspace-governance.md) governs folder-map changes and documentation lifecycle.
+
 ## Authorities and scope
 
 Reuse the applicable active PRD or confirmed user decision for intended behavior, the existing API or architecture source for contract and structure, the [Project Blueprint contract](project-blueprint.md) for module boundaries and structural change, and the existing stage packet for acceptance evidence and results. Carry approved constraints through actual consumer wiring, fallback, verification and handoff under [approved constraint continuity](approved-constraints.md). This guide links those authorities; it does not replace them. Observed implementation is evidence of current behavior, not proof of approved intent.
@@ -31,6 +41,7 @@ Map only the facets that apply to this migration. Preserve the semantic distinct
 - **Configuration:** identify the configuration actually selected and validated, and distinguish it from values merely stored, defaulted, or displayed. Keep the selected value, validated value, and user-visible value consistent where the contract requires it.
 - **Persisted state:** identify existing records, jobs, artifacts, version/revision identifiers, hashes or snapshots that can be invalidated by the change. State which evidence must be migrated, revalidated, rejected, or regenerated; do not assume old values or passes remain valid.
 - **Compatibility and rollout:** define supported old/new versions, bridge behavior, ordering, retry safety, rollback or forward recovery, and the point at which old behavior can be retired when those concerns apply.
+- **Canonical documents and real entrypoints:** identify the approved current requirement/design/procedure and confirm its body agrees with the target. Follow each relevant default command and discovery path far enough to establish which implementation, package, tests, or docs a user actually reaches. Record evidence and stale/conflicting surfaces in the existing migration map.
 
 Do not invent migration behavior to fill a gap. Record the affected consumers and consequence, list viable options when they exist, and return material unresolved intent, precedence, data, or compatibility choices to the Lead for a user decision.
 
@@ -39,6 +50,8 @@ Use existing [role routing](role-routing.md) only when the work needs distinct e
 ## Verification and evidence
 
 Plan verification in the existing stage packet and follow the [Test & Acceptance Contract](test-acceptance-contract.md), including its test tiers, required gates, manual-to-automated mapping, and deferral rules. Use a synthetic or replay boundary fixture through the real consumer/backend path when applicable: exercise the actual storage and state handling, eligibility decision, user operation, and final outcome that the migration promises. Do not bypass that boundary with direct persistence when it would skip the behavior under review.
+
+For a replacement, include an incoming-user rehearsal at an appropriate checkpoint. Give a reader who has not been briefed on the fix's route only the repository, normal setup instructions, and their goal. An already-assigned Tester or Reviewer can perform this check; it does not require a new role. Check whether they can identify the current authority and use the default setup/build/start/test path to reach the intended implementation. Record what they followed, what the path actually launched or tested, and any conflicting old surface they encountered. Keep this distinct from code coverage and from a first-use product walkthrough; it does not apply to routine compatible work.
 
 Keep evidence questions distinct:
 
@@ -55,6 +68,7 @@ Report these outcomes separately:
 
 - **Component complete:** the assigned component or bounded migration step is implemented.
 - **Product migration complete:** approved target behavior and every required consumer/data/compatibility transition in scope are implemented, or explicitly scoped out by an approved target decision. A complete map alone is insufficient.
+- **Repository transition complete:** for a replacement, the current documentation and actual default entrypoints agree for each supported audience and version. Record the observed implementation, residual old routes, owners and retirement conditions. Keep pending human acceptance explicit.
 - **Not implemented:** name any required transition that remains outstanding and its dependency impact.
 - **Implemented but unverified:** identify each completed transition whose required evidence is still due or unavailable.
 - **Verified:** each due verification item has evidence at its required boundary.
