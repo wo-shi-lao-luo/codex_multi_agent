@@ -1,6 +1,7 @@
 /** Lead-controlled contract changes and ownership transitions; all calls run inside storage UOW. */
 import { executorBinding, roleEligible, validateExecutionContract } from '../domain/executor.mjs';
-import { normalizeWorkspaceScope, scopeResourceKey } from '../domain/workspace-scope.mjs';
+import { collectTaskWorkspaceIds, normalizeWorkspaceScope, scopeResourceKey }
+  from '../domain/workspace-scope.mjs';
 import { randomUUID } from 'node:crypto';
 import { compositeId } from '../domain/identity.mjs';
 import { replaceDependencies, invalidateOutputs, dependenciesReady, consumeDependencies }
@@ -173,6 +174,15 @@ export function lifecycle(tx, operation, input, helpers) {
   if (operation === 'reopen' || operation === 'cancel') {
     requireValue(operation === 'reopen' ? task.state === 'closed' :
       !['closed', 'canceled'].includes(task.state), 'CONFLICT', 'Invalid lifecycle transition.');
+    if (operation === 'reopen' && tx.board.retiredWorkspaceIds?.length) {
+      // A closed result remains historical even if its contract is later amended.
+      const retired = new Set(tx.board.retiredWorkspaceIds);
+      const priorBindings = task.acceptedResult?.workspaceBindings ?? [];
+      requireValue(!collectTaskWorkspaceIds(task, tx).some(id => retired.has(id)) &&
+        !priorBindings.some(binding => retired.has(binding.workspaceId)),
+        'WORKSPACE_MISMATCH',
+        'A retired workspace is part of this task or its inputs. Create a new task on the integration baseline.');
+    }
     invalidateOutputs(tx, task);
     revokeAssignments(tx, task);
     task.state = operation === 'reopen' ?

@@ -6,7 +6,10 @@ import { inFlight } from '../domain/dispatch-state.mjs';
 import { preflightWorkspace } from './workspace-preflight.mjs';
 import { hasPendingHumanStep } from './human-step.mjs';
 
-/** This explicit operation keeps a closed branch from disappearing underneath a dependent task. */
+/**
+ * Retire one verified secondary binding after stop proof, dependency and clean checkout checks.
+ * Return the remaining binding IDs and revisions that still require preserving the same root.
+ */
 export function retireWorkspace(tx, input) {
   const { workspaceId: id, expectedHead, expectedBranch, evidenceRefs } = input;
   if (!id || id === 'main' || input.writesStopped !== true || input.processStopped !== true ||
@@ -18,13 +21,13 @@ export function retireWorkspace(tx, input) {
     throw new BoardError('CONFLICT', 'Refresh the board before retiring a checkout.');
   }
   const workspace = assertWorkspaceBinding(tx, id);
-  if (tx.board.workspaces.some(item => item.id !== id &&
-    item.checkoutIdentity === workspace.checkoutIdentity)) {
-    throw new BoardError('CONFLICT', 'Another binding still references this checkout.');
-  }
+  // A retained reference to this root is a reason to keep the checkout, even if it has drifted.
+  const aliases = tx.board.workspaces.filter(item =>
+    item.checkoutIdentity === workspace.checkoutIdentity || item.root === workspace.root);
+  const aliasIds = new Set(aliases.map(item => item.id));
   const affected = new Set();
   for (const task of tx.tasks.list()) {
-    if (!collectTaskWorkspaceIds(task, tx).includes(id)) continue;
+    if (!collectTaskWorkspaceIds(task, tx).some(workspaceId => aliasIds.has(workspaceId))) continue;
     affected.add(task.id);
     if (!['closed', 'canceled'].includes(task.state) || task.cleanupPending ||
       task.questionHold || hasPendingHumanStep(tx.board, task) ||
@@ -33,12 +36,24 @@ export function retireWorkspace(tx, input) {
       throw new BoardError('CONFLICT', 'Work, a decision or resources still depend on this checkout.');
     }
   }
+  // Amending a task does not move its prior assignment or release its frozen reservations.
+  const holders = new Set(tx.reservations.list({ active: true }).map(row => row.assignmentId));
+  const occupied = tx.assignments.list().some(row =>
+    (row.active || holders.has(row.id)) &&
+    row.workspaceBindings?.some(binding => aliasIds.has(binding.workspaceId)));
+  if (occupied) throw new BoardError('CONFLICT', 'An allocation still depends on this checkout.');
+
   const pending = (tx.board.dispatchAttempts ?? []).some(row => inFlight(row) &&
-    (!row.taskId || affected.has(row.taskId)));
+    (!row.taskId || affected.has(row.taskId) || aliasIds.has(row.selection?.workspaceId)));
   if (pending) throw new BoardError('CONFLICT', 'Reconcile the outstanding host dispatch first.');
   const check = preflightWorkspace(workspace.root, { expectedHead, expectedBranch, required: [] });
   if (!check.ready) throw new BoardError('CONFLICT', 'Checkout preflight failed.', check);
+  const retainedBindings = aliases.filter(item => item.id !== id)
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map(item => ({ workspaceId: item.id, workspaceRevision: item.revision }));
   retireBinding(tx, id);
-  tx.audit('workspace-retired', { workspace, expectedHead, expectedBranch, evidenceRefs, actorId: input.actorId });
-  return { retired: id, checkoutRemoved: false };
+  tx.audit('workspace-retired', {
+    workspace, expectedHead, expectedBranch, evidenceRefs, retainedBindings, actorId: input.actorId,
+  });
+  return { retired: id, checkoutRemoved: false, retainedBindings };
 }

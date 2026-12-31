@@ -48,6 +48,7 @@ function fixture(t) {
   };
 }
 
+// Check named and detached pins against Git; only the matching branch form is ready.
 test('clean linked worktree matches a branch and an explicitly detached checkout matches null', t => {
   const f = fixture(t);
   assert.deepEqual(preflightWorkspace(f.root, f.request), { ready: true, problems: [] });
@@ -59,6 +60,7 @@ test('clean linked worktree matches a branch and an explicitly detached checkout
   });
 });
 
+// Supply two wrong pins; the blockers show their kinds without revealing ref names.
 test('wrong HEAD and branch block without echoing ref names', t => {
   const f = fixture(t);
   const request = {
@@ -69,6 +71,7 @@ test('wrong HEAD and branch block without echoing ref names', t => {
   });
 });
 
+// Vary the Git dirtiness source; all three changes block without exposing paths.
 test('tracked edits, staged edits and untracked files block without echoing paths', t => {
   const f = fixture(t);
   const dirty = { ready: false, problems: [{ code: 'DIRTY_WORKTREE' }] };
@@ -82,6 +85,7 @@ test('tracked edits, staged edits and untracked files block without echoing path
   assert.deepEqual(preflightWorkspace(f.root, f.request), dirty);
 });
 
+// Declare missing and wrong-kind assets; the response locates them by request index.
 test('runtime asset absence and type mismatch are reported by index', t => {
   const f = fixture(t);
   const required = [
@@ -101,6 +105,7 @@ test('runtime asset absence and type mismatch are reported by index', t => {
   });
 });
 
+// Exercise invalid declarations; expect a stable invalid-input code.
 test('rejects malformed requests and unsafe paths without echoing the input', t => {
   const f = fixture(t);
   for (const asset of ['../outside', 'Demo/../skills', 'D:/root', 'C:drive-relative',
@@ -119,6 +124,7 @@ test('rejects malformed requests and unsafe paths without echoing the input', t 
   }
 });
 
+// Put a real link in a path component; preflight must reject the declaration.
 test('rejects a directory link in a runtime asset path', t => {
   const f = fixture(t);
   const link = path.join(f.root, 'linked');
@@ -134,6 +140,7 @@ test('rejects a directory link in a runtime asset path', t => {
   }), { code: 'INVALID_INPUT' });
 });
 
+// Use unsafe Git configuration and hidden index state; both must block clean verification.
 test('executable clean filters and index flags that hide changes block the probe', t => {
   const f = fixture(t);
   const blocked = { ready: false, problems: [{ code: 'GIT_UNAVAILABLE' }] };
@@ -144,6 +151,7 @@ test('executable clean filters and index flags that hide changes block the probe
   assert.deepEqual(preflightWorkspace(f.root, f.request), blocked);
 });
 
+// Point inherited Git at a different index; preflight must use the real one without rewriting it.
 test('Git environment overrides cannot retarget the probe and its index remains unchanged', t => {
   const f = fixture(t);
   const index = path.resolve(f.root, f.git(['rev-parse', '--git-path', 'index'], f.root));
