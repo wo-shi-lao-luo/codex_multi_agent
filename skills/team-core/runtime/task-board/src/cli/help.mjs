@@ -30,6 +30,19 @@ entry('schedule', ['actorId'], ['slots', 'taskIds', 'expectedRevision', 'limit']
   'Read-only Lead preview. Supply at most six observed free seats {role, workerId?}. '
   + 'Omitted slots mean unknown capacity. A missing workerId proposes a new native role. '
   + 'Selection never registers, grants, claims or starts work. Reconcile after changes.');
+commands.push({ ...structuredClone(commands.at(-1)), operation: 'dispatch-plan' });
+commands.at(-1).notes += ' Also returns idle registered candidates. Verify host availability separately.';
+entry('dispatch-status', ['actorId'], ['attemptId', 'taskId'], lead,
+  'Read-only Board observations. Idle candidates do not establish host capacity. '
+  + 'Invite-to-claim milliseconds include coordination and host delay. Missing evidence yields null. '
+  + 'Reported phases and overlap cover bounded Board checkpoints only. modelUsage is unknown.');
+entry('replan-preview', ['actorId', ...task, 'assignmentId', 'remaining', 'children', 'checkpoint'],
+  [], lead, 'Read-only rehearsal on the exact running assignment. Review serialization, '
+  + 'affected tasks and retained paths before stopping the writer. No transfer or host action.');
+write('replan-apply', [...task, 'assignmentId', 'remaining', 'children', 'checkpoint',
+  'expectedRevision', 'previewHash', 'reason', 'contractApproved', 'writesStopped', 'processStopped']);
+commands.at(-1).notes = 'Repeat the reviewed proposal with all three confirmations true. '
+  + 'Conflict requires a fresh preview. Read back after a lost reply. Never start agents from a receipt.';
 entry('workspace-preflight', ['actorId', 'workspaceId', 'expectedHead', 'expectedBranch', 'required'],
   [], lead, 'Read-only check of a registered clean checkout. Full commit, branch (null if detached), '
   + 'and up to 64 required relative {path, kind: file or directory} runtime assets.');
@@ -158,7 +171,10 @@ commands.at(-1).notes = 'Lead attests the non-human gates for one current frozen
   + 'The local dashboard can then confirm it. A changed result needs new preparation.';
 write('release', [...task, 'writesStopped', 'processStopped']);
 write('amend', [...task, 'reason', 'expectedInputRevision', 'patch']);
-for (const name of ['return', 'reopen', 'cancel']) write(name, [...task, 'reason']);
+for (const name of ['return', 'reopen']) write(name, [...task, 'reason']);
+write('cancel', [...task, 'reason'], ['handoffRefs']);
+commands.at(-1).conditions.push({ when: 'Integration still protects checkpoint paths',
+  requiredFields: ['handoffRefs'] });
 write('transfer', [...task, 'reason', 'newWorkerId', 'newClaimToken', 'expectedApprovalRevision',
   'writesStopped', 'processStopped', 'handoffRefs']);
 write('reconcile', [...task, 'reason', 'expectedInputRevision', 'decision'], ['patch', 'evidenceRefs'], [
@@ -181,6 +197,12 @@ write('record-dispatch', ['attemptId', 'role', 'status', 'capacityObservation',
   'capacityObservation.available', 'capacityObservation.evidenceRefs', 'evidenceRefs'],
 ['taskId', 'hostId', 'workerId', 'writesStopped', 'processStopped']);
 commands.at(-1).conditions.push({ when: 'status=known', requiredFields: ['hostId', 'workerId'] });
+write('dispatch-bind', ['attemptId', ...task, 'approvalRevision', 'role', 'status', 'hostId',
+  'workerId', 'capacityObservation', 'capacityObservation.available', 'capacityObservation.evidenceRefs',
+  'evidenceRefs'], ['worker', 'claimToken', 'approvedResponsibilities', 'executionMode']);
+commands.at(-1).conditions.push({ when: 'lead-recorded or lead-proxy', requiredFields: ['claimToken'] });
+commands.at(-1).notes = 'Bind one observed planned/unknown invitation. Supply worker only for new registration. '
+  + 'Direct workers must claim separately. Reconcile lost replies by attemptId before retrying.';
 write('ask', [...task, 'assignmentId', 'claimToken', 'step', 'question', 'checkedRefs', 'impact'],
   ['options', 'recommendation', 'blocking', 'reportEvidenceRefs'], questionActor);
 commands.at(-1).notes = 'Lead proxy identifies the actual registered reporter. Read-only proxy '
@@ -261,6 +283,31 @@ const integer = { type: 'integer', minimum: 1 };
 for (const command of commands) {
   const fields = [...command.requiredFields, ...command.optionalFields];
   command.fieldTypes = {};
+  if (fields.includes('capacityObservation.available')) {
+    const bind = command.operation === 'dispatch-bind';
+    command.fieldTypes.status = bind ? { const: 'known' } : { enum: ['planned', 'known', 'unknown', 'failed'] };
+    command.fieldTypes['capacityObservation.available'] = {
+      type: ['boolean', 'null'], ...(bind && { const: true }),
+      description: 'Observed availability, never a slot count. Use null for unknown. known requires true.',
+    };
+    command.fieldTypes['capacityObservation.evidenceRefs'] = { type: 'array', minItems: 1, items: string };
+    command.exampleFragment = { status: 'known', capacityObservation: {
+      available: true, evidenceRefs: ['observed host assignment'] } };
+  }
+  if (fields.includes('previewHash') && command.operation === 'replan-apply') {
+    for (const key of ['contractApproved', 'writesStopped', 'processStopped']) {
+      command.fieldTypes[key] = { const: true };
+    }
+    command.fieldTypes.previewHash = { type: 'string', pattern: '^[a-f0-9]{64}$' };
+  }
+  if (fields.includes('children')) {
+    command.fieldTypes.children = { type: 'array', minItems: 1, maxItems: 12,
+      description: 'New task contracts in dependency order. Existing prerequisites are inherited.' };
+    command.fieldTypes.remaining = { type: 'object', required: ['scope', 'resources'] };
+    command.fieldTypes.checkpoint = { type: 'object', required: ['revision', 'evidenceRefs', 'protectedPaths'],
+      properties: { revision: string, evidenceRefs: { type: 'array', minItems: 1, items: string },
+        protectedPaths: { type: 'array', items: string } } };
+  }
   for (const name of fields.filter(name => ['taskRevision', 'approvalRevision', 'expectedInputRevision',
     'expectedBoardRevision'].includes(name))) command.fieldTypes[name] = integer;
   if (fields.includes('slots')) command.fieldTypes.slots = {

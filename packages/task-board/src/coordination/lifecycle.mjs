@@ -40,6 +40,12 @@ function amend(tx, task, input, helpers) {
   requireValue(patch && typeof patch === 'object' && !Array.isArray(patch) &&
     Object.keys(patch).every(key => allowed.includes(key)), 'INVALID_INPUT', 'Invalid amendment patch.');
   const contractChanged = Object.keys(patch).some(key => !['title', 'priority'].includes(key));
+  const integrating = task.replan?.pending && contractChanged;
+  if (integrating) {
+    requireValue(dependenciesReady(tx, task) && Object.keys(patch).every(key =>
+      ['title', 'priority', 'sourceRefs', 'scope'].includes(key)), 'RECOVERY_REQUIRED',
+    'Accept split work first. Keep the original integration obligations and checkout.');
+  }
   if (patch.dependencies !== undefined) replaceDependencies(tx, task.id, patch.dependencies);
   if (patch.scope !== undefined || patch.resources !== undefined || patch.workspaceId !== undefined) {
     if (patch.workspaceId !== undefined) task.workspaceId = patch.workspaceId;
@@ -50,6 +56,13 @@ function amend(tx, task, input, helpers) {
       read: scope.read.map(value => normalizeWorkspaceScope(tx, task, value, normalizeScope)),
       write: scope.write.map(value => normalizeWorkspaceScope(tx, task, value, normalizeScope)),
     };
+    if (integrating) {
+      requireValue(task.replan.protectedPaths.every(path => task.scope.write.some(value => {
+        const root = value.path ?? value;
+        return (value.workspaceId ?? task.workspaceId) === task.workspaceId &&
+          (path === root || path.startsWith(root + '/'));
+      })), 'RECOVERY_REQUIRED', 'Retain every protected path during integration.');
+    }
     const named = patch.resources ?? task.resources ?? [];
     requireValue(Array.isArray(named) && named.every(item => item.kind === 'resource' &&
       typeof item.key === 'string' && item.key && ['shared', 'exclusive'].includes(item.mode)),
@@ -198,7 +211,19 @@ export function lifecycle(tx, operation, input, helpers) {
     task.state = operation === 'reopen' ?
       (task.approvalRevision > 0 ? 'open' : 'planned') : 'canceled';
     // Keep the approved cancellation fact in read-only snapshots, independently of allocation cleanup.
-    if (operation === 'cancel') task.cancellation = { actorId: input.actorId, reason: input.reason };
+    if (operation === 'cancel') {
+      requireValue(!tx.tasks.list().some(parent => parent.replan?.pending &&
+        parent.replan.childIds.includes(task.id)), 'DEPENDENCY_BLOCKED',
+      'Amend the required child under its existing ID or explicitly abandon the integration first.');
+      if (task.replan?.protectedPaths?.length) {
+        requireValue(Array.isArray(input.handoffRefs) && input.handoffRefs.some(ref =>
+          typeof ref === 'string' && ref.trim()), 'RECOVERY_REQUIRED',
+        'Preserve the checkpoint files and supply handoffRefs before canceling integration.');
+        task.replan.protectedPaths = [];
+      }
+      if (task.replan) task.replan.pending = false;
+      task.cancellation = { actorId: input.actorId, reason: input.reason };
+    }
     if (operation === 'reopen') {
       task.archived = false;
       // The previous execution's human step remains in the audit history.

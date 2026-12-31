@@ -20,7 +20,7 @@ Use this Kit when you want repeatable development handoffs instead of writing a 
 
 You are on the `Beta` branch, the preview branch for upcoming Kit changes. Changes to `Beta` go through pull requests. For the default installation, see [`master`](https://github.com/wo-shi-lao-luo/codex_multi_agent/tree/master). Model availability and permissions depend on your Codex account and client. Its instructions and validators do not guarantee runtime behavior, lower costs, or better results; inspect the actual changes and verification evidence.
 
-Current release: `2.4.0` (Beta preview)
+Current release: `2.5.0` (Beta preview)
 
 For larger tasks, the Lead identifies independent work, checks available capacity and assigns each write area to one owner. Testers can verify a frozen result while unrelated development continues. The Task Board tracks dependencies and reservations. Only the Lead starts agents through Codex. Small tasks can stay with one executor. See the [orchestration commands](skills/team-core/references/orchestration-cli.md).
 
@@ -200,7 +200,7 @@ Run `tests/test-openspec.ps1` for isolated contract tests. Pass `-OpenSpecEntry 
 New applications, multi-stage initiatives and material structural changes use a [Project Blueprint](skills/team-core/references/project-blueprint.md). Discover an existing repository before documenting its modules and file responsibilities. Structural refactoring requires explicit user approval; if declined or deferred, preserve the current structure and record its constraints. Stage packets reference the blueprint revision, module IDs, file scope and entrypoint exceptions. Blueprint validation checks document structure; code review checks the actual architecture.
 
 - The recommended ceiling is six concurrently open child threads across the Lead's session, subject to lower host capacity. Usually 2–3 is enough; add more only for ready, independent work. Before exceeding three, explain the reason and record distinct outputs, dependencies, write boundaries and integration in the existing work record. See [adaptive concurrency](skills/team-core/references/role-routing.md#adaptive-child-thread-concurrency).
-- One owner writes production code by default. The Lead uses worktrees only after assigning non-overlapping files or modules.
+- Keep one writer per file or module. If a running task grows, the Lead can [split the remaining work](skills/team-core/references/orchestration.md#replanning-active-work) at a safe checkpoint, preserve uncommitted changes and assign independent outputs to separate worktrees. The original task still owns integration and acceptance.
 - Parallelize only work with ready inputs and independent outputs, such as read-only checks, disjoint files or isolated fixtures. Keep shared mutable test state and dependent work sequential; plan shared-contract changes before a writer starts.
 - A role reports findings, touched files, verification, and blockers back to the Lead. Only the Lead claims completion.
 - Team workflows preflight needed named roles against the active tool catalog and explicitly select them; task labels or source TOMLs are not proof of role/model loading. Unavailable roles require a user decision before an alternative. Every final response lists the actually used child agents (ID, selected role, task and status), including created failures/retries, or explicitly states none; unconfirmed runtime identity/model stays unknown.

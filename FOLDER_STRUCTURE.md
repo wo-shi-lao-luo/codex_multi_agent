@@ -40,7 +40,7 @@ The toolkit source is the current editable master. `scripts/setup.sh` and `scrip
 - skills/team-core/references/task-coordination.md — Observer and coordination entry selection, task ownership and evidence gates.
 - skills/team-core/references/board-operations.md — Lead-only Board commands, session binding, recovery of task state and maintenance, loaded per operation.
 - skills/team-core/references/board-presentation.md — optional legacy panel, manual confirmation, service recovery and hook reference.
-- skills/team-core/references/orchestration.md and orchestration-cli.md — splitting and scheduling work, integration handoffs, defect return and bounded Lead commands.
+- skills/team-core/references/orchestration.md and orchestration-cli.md — planning and splitting active work, observed dispatch and timing, integration handoffs, defect return and bounded Lead commands.
 - `skills/team-core/references/external-research.md` — bounded source quality, citation and same-task peer research handoff contract.
 - skills/team-core/references/peer-communication.md — initial Lead-granted peer messaging scope, shared budgets, escalation and role-specific boundaries.
 - `skills/team-core/references/approved-constraints.md`, `agent-documentation.md`, and `agent-handoffs.md` — constraint continuity, conditional source-linked Agent guidance with read-only Inspect, and outcome-based work handoffs.

@@ -12,6 +12,8 @@ For a small task, the executor checks the relevant file before editing and self-
 
 ## Writer assignment and transfer
 
+For a partial handoff use [replanning active work](orchestration.md#replanning-active-work). Never release a broad live claim first and reconstruct smaller claims afterward.
+
 For [parallel work](orchestration.md#split-decision) give each shared contract and destination one writer across checkouts. Separate mutable resources and designate the integration owner. Use [task coordination](task-coordination.md) where required. Queue records do not replace exact-path freeze and transfer checks below.
 
 1. The Lead declares ownership before parallel writers start.
