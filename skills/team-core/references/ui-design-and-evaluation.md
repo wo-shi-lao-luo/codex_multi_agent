@@ -68,6 +68,23 @@ benefit, cost and retained constraints; do not manufacture variants or a numeric
 beauty score. Implement and inspect a representative complete chain before
 propagating its visual baseline to other pages.
 
+## Placing an addition
+
+Before adding a permanent control, ask what decision it helps this person make
+at this point. Walk the page in reading and keyboard order. Which unrelated
+choices, repeated status messages or competing menus now precede the task?
+Explain why the addition needs to stay visible or reuse a discoverable entry
+with the same object, scope and purpose. Consolidate redundant routes within
+scope. Keep distinct purposes legible even when their icons look alike.
+
+Keep frequent actions close to the work. Put occasional maintenance in a
+recognizable existing location when it fits. Avoid a new overflow button for
+each feature or one catch-all menu. Show the effect of hidden choices (such as
+active filters), the affected object, relevant costs and required consent at
+the decision. Keep errors and unfinished work actionable when panels close.
+For example, a search page can collapse advanced filters while still explaining
+why no records match and offering a way to clear them.
+
 ## Inspect by doing the work
 
 ### Prepare a trustworthy observation

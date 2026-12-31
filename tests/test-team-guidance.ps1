@@ -49,6 +49,14 @@ try {
   }
   $rule = [IO.File]::ReadAllText($target)
   Assert-Guidance ($rule.Contains('$team') -and $rule.Contains('light path')) 'Routing rule is missing.'
+  $feedbackPosition = $rule.IndexOf('Before routing a message about an existing Team result', [StringComparison]::Ordinal)
+  $consultationPosition = $rule.IndexOf('Answer ordinary questions directly', [StringComparison]::Ordinal)
+  Assert-Guidance (
+    $feedbackPosition -ge 0 -and $feedbackPosition -lt $consultationPosition -and
+    $rule.Contains('screenshots') -and $rule.Contains('opt-in feedback capture') -and
+    $rule.Contains('substantive improvement to that result') -and
+    $rule.Contains('standalone new requirement') -and $rule.Contains('confirmation alone')
+  ) 'Feedback routing must cover problems and substantive improvements before consultation and exclude new requirements and follow-up approval.'
 
   # Repeated enablement is a no-op even when the user has added content below the block.
   [IO.File]::AppendAllText($target, "Keep later edits.`r`n", [Text.UTF8Encoding]::new($false))
@@ -73,6 +81,40 @@ try {
   $blocked = $false
   try { & $installer -CodexHome $codex -AgentsHome $agents | Out-Null } catch { $blocked = $_.Exception.Message -match 'TEAM_GUIDANCE_CONFLICT' }
   Assert-Guidance ($blocked -and (Test-SameGuidanceBytes $edited ([IO.File]::ReadAllBytes($target)))) 'Modified managed block was overwritten.'
+
+  # An exact earlier managed block previews an upgrade and preserves personal text, BOM, and backup.
+  $legacyBlock = @(
+    '<!-- codex-multi-agent:team-guidance:begin -->'
+    '## Codex Multi-Agent Kit task routing'
+    ''
+    'For repository-backed engineering design, planning, implementation, bug fixes, testing, review, or delivery, first read the available `$team` skill and follow its routing and selected workflow. Briefly state the selected path before starting. Use its light path and executor self-check for eligible small tasks. Answer ordinary questions directly and honor a workflow the user explicitly selects. If the Team workflow applies and the skill is unavailable, report that limitation.'
+    '<!-- codex-multi-agent:team-guidance:end -->'
+  )
+  $prefix = "# Personal 规则`n`n"
+  $tail = "`r`n`r`nKeep later 测试.`n"
+  $currentStart = $rule.IndexOf($legacyBlock[0], [StringComparison]::Ordinal)
+  $currentEnd = $rule.IndexOf($legacyBlock[4], [StringComparison]::Ordinal) + $legacyBlock[4].Length
+  $currentBlock = $rule.Substring($currentStart, $currentEnd - $currentStart)
+  foreach ($legacyNewline in @("`r`n", "`n")) {
+    $legacyText = $prefix + ($legacyBlock -join $legacyNewline) + $tail
+    [IO.File]::WriteAllText($target, $legacyText, $inherited)
+    $legacyBytes = [IO.File]::ReadAllBytes($target)
+    $backupCount = @(Get-ChildItem -LiteralPath $codex -File -Filter 'AGENTS.md.team-guidance-*').Count
+    $upgradePlan = & $installer -CodexHome $codex -AgentsHome $agents -WhatIf
+    Assert-Guidance ($upgradePlan.action -ceq 'upgrade' -and -not $upgradePlan.backup) 'Preview omitted the planned upgrade.'
+    Assert-Guidance (
+      (Test-SameGuidanceBytes $legacyBytes ([IO.File]::ReadAllBytes($target))) -and
+      @(Get-ChildItem -LiteralPath $codex -File -Filter 'AGENTS.md.team-guidance-*').Count -eq $backupCount
+    ) 'Upgrade preview changed the instructions or created a backup.'
+    $upgrade = & $installer -CodexHome $codex -AgentsHome $agents
+    $expectedText = $prefix + $currentBlock.Replace("`r`n", $legacyNewline) + $tail
+    $expectedBytes = $inherited.GetPreamble() + $inherited.GetBytes($expectedText)
+    Assert-Guidance ($upgrade.action -ceq 'upgraded') 'Exact previous block did not upgrade.'
+    Assert-Guidance (Test-SameGuidanceBytes $expectedBytes ([IO.File]::ReadAllBytes($target))) 'Upgrade changed unrelated bytes.'
+    Assert-Guidance (Test-SameGuidanceBytes $legacyBytes ([IO.File]::ReadAllBytes($upgrade.backup))) 'Upgrade backup differs from original.'
+    $repeatUpgrade = & $installer -CodexHome $codex -AgentsHome $agents
+    Assert-Guidance ($repeatUpgrade.action -ceq 'already-enabled' -and -not $repeatUpgrade.backup) 'Upgrade was not idempotent.'
+  }
 
   # A clean but selected Codex home gets a new file only when Team is available.
   Remove-Item -LiteralPath $target

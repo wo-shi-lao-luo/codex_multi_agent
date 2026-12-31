@@ -20,27 +20,15 @@ The reader should be able to use an interface without reconstructing its impleme
 
 ## Test-case explanations
 
-Every independent test case must have a nearby comment or test-function docstring describing its purpose/scenario and observable expected result, even when the test is simple. This applies to unit, component, integration, contract, E2E and script-based tests. A descriptive test name, suite/file overview or Arrange/Act/Assert labels alone do not satisfy this requirement.
+A reader should be able to identify each test's scenario, observable outcome and important forbidden effects. Clear names, inputs and assertions can supply the whole explanation. Add a nearby comment or docstring only for missing context such as a business exception, surprising fixture, timing constraint or regression rationale. Explain shared parameter rules once and make exceptional rows legible. Apply the same standard to script blocks and journey checkpoints.
 
-```typescript
-test('rejects an expired session', async () => {
-  // Scenario: a user with an expired session requests a protected resource.
-  // Expected: return 401 and do not invoke the resource-reading service.
-  // ...exercise the request and assert both outcomes...
-});
-```
-
-- Parameterized tests may share a purpose/expected-rule comment if every row has an identifiable scenario and explicit expected value or outcome; explain exceptional rows individually. Do not duplicate identical prose for every generated instance.
-- Script-based tests without test functions need explanations for each independent scenario block, not just a file header.
-- Complex integration/E2E tests also need concise explanations of important action stages and checkpoints. Explain surprising fixtures, mocks or timing assumptions where relevant; do not narrate every assertion.
-- Regression tests explain the behavior whose recurrence they prevent. Link an issue only when it is real and relevant; do not invent historical rationale.
 - Each claimed expected outcome must be supported by assertions or explicit verification. If a comment promises both a response and absence of a side effect, check both. Do not weaken the intended expectation merely to match incomplete assertions; fix within authorized scope or report the gap. For annotation-only tasks, report required test/behavior changes separately.
 - Existing skipped or pending tests still need a scenario and expected outcome when in scope; their explanation is not evidence that they ran or passed.
 
 ## Write with the implementation
 
 - Explain non-obvious intent: business rules, boundary conditions, authorization constraints, concurrency invariants, and compatibility workarounds whose rationale cannot be understood from names and code alone.
-- Use the repository's usual doc-comment format for interface documentation. A clear name does not waive the layered minimum or test-case requirements.
+- Use the repository's interface documentation conventions. Keep the layered requirements above for production contracts.
 - Place explanations close to the relevant decision. For a workaround, state the constraint and removal condition when known; do not invent an issue link or rationale.
 - Update or remove affected comments when behavior changes, including caller-facing documentation when its contract changes. Do not leave commented-out old implementations or unsupported promises about behavior.
 - Prefer clear names and focused structure over explanations of confusing code. Comments do not justify unauthorized refactoring. Do not impose comments on every line/function, a comment percentage, or boilerplate on generated/vendor code; update the owned source or generator when applicable.
@@ -53,6 +41,6 @@ Record inspected scope, outcome, justified exemptions and remaining gaps briefly
 
 ## Review and completion
 
-Reviewers check the layered minimum and every in-scope test explanation, then compare important comments and interface documentation with actual behavior and assertions. A missing mandatory explanation is a contract-compliance gap, not merely a stylistic preference; cite the requirement and location. Rank misleading explanations by their concrete maintenance, contract or safety impact. Do not enforce personal phrasing preferences.
+Review changed behavior against interface documentation and actual assertions. Flag misleading explanations, unclear scenarios and missing assertions by impact. Accept clear tests without duplicate prose.
 
 The Lead checks that writer self-check evidence exists and material findings are resolved or disclosed before claiming completion. Automated package validation checks that this contract is shipped and referenced; it cannot establish semantic comment quality. Tests, linters and comment counts do not replace this inspection.

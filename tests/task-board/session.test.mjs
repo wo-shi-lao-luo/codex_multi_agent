@@ -245,14 +245,14 @@ test('Session.artifactNestedAncestorReuse', async t => {
   assert.deepEqual(await readFile(join(f.root, '.gitignore')), before);
 });
 
-// A new default nested session scope appends its exact digest path, never a broad sessions wildcard.
-test('Session.artifactNestedExactAppend', async t => {
+// One default rule protects every session and future nested scratch, without exposing a session ID.
+test('Session.portableScratchPolicy', async t => {
   const { protectArtifacts } = await import('../../packages/task-board/src/coordination/artifact-protection.mjs');
   const f = await fixture(t);
   assert.equal(spawnSync('git', ['-C', f.root, 'init', '--quiet']).status, 0);
   const scope = expected(context).boardPath;
   assert.doesNotThrow(() => protectArtifacts({ projectRoot: f.root, boardPath: scope }));
-  assert.equal(await readFile(join(f.root, '.gitignore'), 'utf8'), `/${scope}/\n`);
+  assert.equal(await readFile(join(f.root, '.gitignore'), 'utf8'), '_work/\n');
   const ignored = spawnSync('git', ['-C', f.root, 'check-ignore', '--no-index', '--',
     `${scope}/board.sqlite`], { encoding: 'utf8' });
   assert.equal(ignored.status, 0, ignored.stderr);

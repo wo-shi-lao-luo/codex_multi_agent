@@ -28,6 +28,7 @@ Prefer suitable existing libraries and assets. For third-party code/assets, appl
 
 ## Implement the complete page
 
+- For [incremental UI changes](../team-core/references/ui-quality.md#incremental-ui-changes), check existing entry points and justify what should remain visible before adding another control.
 - Establish reading order and one clear primary action per context; visually distinguish secondary/destructive actions. Group related controls and place labels/errors near their fields.
 - Use deliberate alignment, a consistent spacing scale and a readable type hierarchy. Keep line lengths and contrast usable; avoid treating every heading, button and panel as equally prominent.
 - Use task-appropriate page width and density. Adapt navigation, tables and forms to narrow screens; use intentional scrolling where necessary instead of shrinking text or clipping controls.

@@ -24,7 +24,9 @@ Do not use without an inspectable scope. Do not turn a review into a style rewri
 
 Read the [shared code-review method](../team-core/references/code-review-method.md) for the applicable internal or external-PR mode. Follow its evidence procedure, structure/reuse/lifecycle checks, separate certainty/impact/disposition, human-decision handoff and snapshot freshness rules. Keep risk-proportional scope and this Skill's read-only boundary; its evaluation section is conditional on authorized review-quality evaluation.
 
-For reviews covering visible UI changes, apply the [UI delivery contract](../team-core/references/ui-quality.md). Inspect available final-page evidence against the UI brief, not only the component diff. Record which routes, viewports and states were inspected; code-only evidence cannot establish visual quality. Do not relabel agent inspection as user approval.
+For visible UI changes, apply the [UI delivery contract](../team-core/references/ui-quality.md). Trace affected consumers from the diff and brief, then match required region, layout and state combinations to final rendered observations. Flag omitted combinations and unsupported readiness claims even when all scripts pass. Code-only evidence cannot establish visual quality. Do not relabel agent inspection as user approval.
+
+For [incremental UI changes](../team-core/references/ui-quality.md#incremental-ui-changes), check whether accumulated controls displace the main task or consolidation hides essential feedback. Distinguish inherited clutter from new regressions and missing comparisons.
 
 1. Record the baseline, changed files, intended behavior, and relevant tests or verification already run.
 2. Read the diff and enough surrounding code to trace changed inputs, outputs, error handling, authorization, data effects, concurrency, compatibility, and observable behavior.
@@ -40,7 +42,7 @@ For an enabled OpenSpec project, apply the [spec lifecycle](../team-core/referen
 
 For application AI behavior changes, also apply the [AI evaluation contract](../team-core/references/ai-evaluation.md) when reviewing cases, judges and evidence; do not treat model-generated quality scores as proof without the required calibration and hard-gate checks. Follow [ai-engineering](../ai-engineering/SKILL.md) for applicable design guidance. Trace approved design through the authoritative prompt/workflow source and actual runtime selection, context assembly, invocation and tool-result path to focused evidence. File presence or a linked Codex Skill does not prove target-runtime availability; distinguish design/instruction, assembly, tool/runtime, model and evaluator gaps.
 
-When changed code, comments, or tests are in scope, apply the relevant [code comment contract](../team-core/references/code-comments.md) sections: check layered documentation minimums and every in-scope test's scenario/expected-result explanation against behavior and assertions. Missing mandatory explanations are contract-compliance gaps, not stylistic preferences. Record scope, outcome, exemptions and gaps; rank misleading explanations by concrete impact.
+Use the [code comment contract](../team-core/references/code-comments.md) to check documentation and actual assertions. Credit clear names and assertions. Report missing business context or misleading claims by impact.
 
 When reviewing changed code layout, apply the relevant [code readability contract](../team-core/references/code-readability.md) sections. Judge layout against the project's existing formatter/configuration and concrete readability needs; do not turn review into a style rewrite. A formatting-only pass must preserve behavior and existing test explanations.
 

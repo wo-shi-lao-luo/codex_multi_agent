@@ -50,8 +50,8 @@ for (const name of ['show', 'source-check', 'ready', 'status', 'inbox', 'workspa
 }
 entry('inspect', ['actorId', 'leadToken'], ['generation']);
 entry('backup', ['actorId', 'leadToken', 'destination'], ['generation']);
-commands.at(-1).notes = 'Existing board policy is audited. After Lead authentication, a new exact '
-  + '_work/<slug>/ backup policy may be appended; custom directories require existing literal policy.';
+commands.at(-1).notes = 'Existing board policy is audited. After Lead authentication, a bounded '
+  + '_work/<slug>/ backup can add _work/ protection. Custom directories require existing literal policy.';
 entry('restore', ['actorId', 'leadToken', 'backupPath', 'writesStopped', 'processStopped',
   'maintenanceApproved']);
 commands.at(-1).notes = 'Restore output requires an existing effective literal ignore policy in Git projects.';

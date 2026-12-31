@@ -22,6 +22,7 @@ $maximumCommits = 200
 $script:filterConfiguration = @()
 $script:capturedBytes = 0
 $introducedArtifacts = $null
+$introducedWorkPaths = [Collections.Generic.List[string]]::new()
 $findings = [Collections.Generic.List[object]]::new()
 $decisions = [Collections.Generic.List[string]]::new()
 $result = [ordered]@{
@@ -188,6 +189,8 @@ function Get-DeliveryUniquePaths([string[]]$Paths) {
 function Get-DeliverySnapshot {
   $headData = Invoke-DeliveryGit @('rev-parse', '--verify', 'HEAD') @(0,128)
   $branchData = Invoke-DeliveryGit @('symbolic-ref', '--quiet', '--short', 'HEAD') @(0,1)
+  $ignoreCaseData = Invoke-DeliveryGit @('config', '--type=bool', '--get', 'core.ignorecase') @(0,1)
+  $ignoreCase = $ignoreCaseData.text.Trim() -eq 'true'
   $entries = Invoke-DeliveryGit @('ls-files', '--stage', '-z')
   $status = Invoke-DeliveryGit @('status', '--porcelain=v1', '-z', '--untracked-files=all', '--ignore-submodules=all')
   $diff = Invoke-DeliveryGit @('diff', '--no-ext-diff', '--no-textconv', '--no-renames', '--binary', '--ignore-submodules=all')
@@ -228,23 +231,29 @@ function Get-DeliverySnapshot {
   $branch = if ($branchData.code -eq 0) { $branchData.text.Trim() } else { $null }
   if (-not $head -and -not $branch) { throw 'GIT' }
   $identityParts = @(
-    $head, $branch, (Get-DeliveryHash $entries.bytes), $indexHash,
+    $head, $branch, $ignoreCase, (Get-DeliveryHash $entries.bytes), $indexHash,
     (Get-DeliveryHash $status.bytes), (Get-DeliveryHash $diff.bytes),
     ($untrackedHashes -join "`0"), ($skipped -join "`0")
   )
   return @{
-    head = $head; branch = $branch; entries = $entries.text
+    head = $head; branch = $branch; ignoreCase = $ignoreCase; entries = $entries.text
     indexIdentity = Get-DeliveryHash $entries.bytes; rawIndexSha256 = $indexHash
     workingTreeIdentity = Get-DeliveryHash ([Text.Encoding]::UTF8.GetBytes($identityParts -join "`0"))
     untracked = $untracked; skipped = @($skipped)
   }
 }
 
-# These are candidate paths from the canonical generated-artifacts contract,
-# not a substitute for arbitrary DocsRoot/profile policy interpretation. _work is
-# flagged for scoped inspection instead of treating every project's work as local.
+# These are candidate paths for the default DocsRoot and the OpenSpec profile.
+# Callers still check the configured DocsRoot and any exact artifact ownership.
 function Test-DeliveryArtifact([string]$Path) {
   return $Path -cmatch '^(docs/governance/(reviews(?:/|$)|documentation\.json$|doc-index\.md$|\.documentation\.lock$|\.pending\.json$|(?:documentation\.json|doc-index\.md|\.pending\.json)\.[a-f0-9]{32}\.tmp$)|openspec/(\.team-recovery(?:/|$)|\.team-archive\.lock$))'
+}
+
+# Match Git's case policy for this ASCII directory name. Preserve the original
+# path spelling in reports and test for a directory segment at any depth.
+function Test-DeliveryWorkArtifact([string]$Path, [bool]$IgnoreCase) {
+  if ($IgnoreCase) { return $Path -cmatch '(^|/)_[wW][oO][rR][kK]/' }
+  return $Path -cmatch '(^|/)_work/'
 }
 
 try {
@@ -333,6 +342,19 @@ try {
   if ($Operation -eq 'Commit') {
     $scopeArguments = @('--cached')
     $result.checks.whitespace.scope = 'index'
+    if (@($result.changes.staged | Where-Object {
+      Test-DeliveryWorkArtifact $_ $before.ignoreCase
+    }).Count) {
+      # Inspect staged additions and modifications, including forced additions.
+      # Git reports a rename into scratch as an addition with rename pairing off.
+      $indexAdditions = Get-DeliveryPaths @(
+        'diff', '--cached', '--name-only', '-z', '--no-renames',
+        '--no-ext-diff', '--no-textconv', '--diff-filter=ACMRT'
+      )
+      foreach ($path in $indexAdditions) {
+        if (Test-DeliveryWorkArtifact $path $before.ignoreCase) { $introducedWorkPaths.Add($path) }
+      }
+    }
   } elseif ($result.snapshot.baseCommit -and $before.head -and $decisions.Count -eq 0) {
     $rangeBase = $result.snapshot.baseCommit
     if ($Operation -in @('PullRequest','Merge')) {
@@ -355,8 +377,21 @@ try {
         $intermediate.Add(@{ id = $commit; paths = $paths })
         # Deleted preexisting artifacts are legitimate cleanup. Inspect the entire
         # range's additions/modifications so add-then-delete still cannot escape.
-        $introduced = Get-DeliveryPaths @('diff-tree', '--root', '-m', '--no-commit-id', '--name-only', '-r', '-z', '--no-renames', '--no-ext-diff', '--no-textconv', '--diff-filter=ACMRT', $commit)
+        $introducedArguments = @(
+          '--root', '--no-commit-id', '--name-only', '-r', '-z', '--no-renames',
+          '--no-ext-diff', '--no-textconv', '--diff-filter=ACMRT', $commit
+        )
+        $introduced = Get-DeliveryPaths (@('diff-tree', '-m') + $introducedArguments)
         foreach ($path in $introduced) { $introducedArtifacts.Add($path) }
+        if (@($introduced | Where-Object { Test-DeliveryWorkArtifact $_ $before.ignoreCase }).Count) {
+          # A merge's per-parent diff can report unchanged content inherited from
+          # another parent. Combined diff counts paths changed against all parents.
+          # Changes introduced on an outgoing parent are checked on that commit.
+          $commitAdditions = Get-DeliveryPaths (@('diff-tree', '-c') + $introducedArguments)
+          foreach ($path in $commitAdditions) {
+            if (Test-DeliveryWorkArtifact $path $before.ignoreCase) { $introducedWorkPaths.Add($path) }
+          }
+        }
       }
       $result.changes.intermediateCommits = @($intermediate)
     }
@@ -373,14 +408,25 @@ try {
     ForEach-Object { ($_ -split "`t",2)[-1] })
   $artifactCandidates = @($indexPaths)
   if ($null -ne $introducedArtifacts) { $artifactCandidates += @($introducedArtifacts) }
-  $artifacts = Get-DeliveryUniquePaths @($artifactCandidates | Where-Object { Test-DeliveryArtifact $_ })
-  $result.checks.generatedArtifacts = @{ status = 'clean'; paths = $artifacts }
-  if ($artifacts.Count) {
-    $result.checks.generatedArtifacts.status = 'blocked'
-    $findings.Add(@{ code = 'generated-artifacts'; severity = 'blocking'; message = 'Canonical Kit local-artifact candidates occur in the index or outgoing history; inspect profile scope.' })
+  $canonicalArtifacts = @($artifactCandidates | Where-Object { Test-DeliveryArtifact $_ })
+  $artifacts = Get-DeliveryUniquePaths ($canonicalArtifacts + @($introducedWorkPaths))
+  $result.checks.generatedArtifacts = @{
+    status = if ($artifacts.Count) { 'blocked' } else { 'clean' }
+    paths = $artifacts
   }
-  if (@($artifactCandidates | Where-Object { $_ -match '^_work/' }).Count) {
-    $decisions.Add('work-artifact-scope')
+  if ($canonicalArtifacts.Count) {
+    $findings.Add(@{
+      code = 'generated-artifacts'
+      severity = 'blocking'
+      message = 'Canonical Kit local-artifact candidates occur in the index or outgoing history. Inspect profile scope.'
+    })
+  }
+  if ($introducedWorkPaths.Count) {
+    $findings.Add(@{
+      code = 'work-artifact-scope'
+      severity = 'blocking'
+      message = 'Staged or outgoing changes add or modify files under _work/. Keep scratch local and recheck the delivery scope.'
+    })
   }
   $after = Get-DeliverySnapshot
   $fresh = $before.workingTreeIdentity -eq $after.workingTreeIdentity

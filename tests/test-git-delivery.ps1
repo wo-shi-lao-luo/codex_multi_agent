@@ -374,12 +374,132 @@ try {
     Check $root Commit blocked | Out-Null
   }
 
-  # GD04d: generic _work content has no established exact Kit ownership scope.
-  # Expected: ask for scope judgment instead of silently classifying every work file.
-  $root = New-Repo 'work-scope'
-  Fixture $root '_work/task/output.txt'
+  # GD04d: forced staging bypasses .gitignore for both root and nested scratch.
+  # Expected: Commit blocks and returns both exact paths, including Unicode.
+  $root = New-Repo 'forced-work-scope'
+  $scratchPaths = @('_work/task/output.txt', 'apps/中文 app/_work/run/result.json')
+  Fixture $root '.gitignore' "_work/`n"
+  Git $root @('add', '--', '.gitignore') | Out-Null
+  foreach ($path in $scratchPaths) { Fixture $root $path }
+  Git $root (@('add', '--force', '--') + $scratchPaths) | Out-Null
+  $workLeak = Check $root Commit blocked
+  Assert ($workLeak.checks.generatedArtifacts.status -eq 'blocked' -and
+    $workLeak.checks.generatedArtifacts.paths.Count -eq 2 -and
+    $workLeak.checks.generatedArtifacts.paths -ccontains $scratchPaths[0] -and
+    $workLeak.checks.generatedArtifacts.paths -ccontains $scratchPaths[1]) (
+    'GD04d: staged work evidence missed a path.'
+  )
+
+  # GD04j: case variants follow the repository's core.ignorecase on any platform.
+  # Expected: case-sensitive checks allow variants. Case-insensitive checks block
+  # staged and committed variants and preserve the original path spelling.
+  $root = New-Repo 'work-case-policy'
+  $casePaths = @('_Work/output.txt', 'apps/中文 app/_WORK/output.txt')
+  $boundary = Git $root @('rev-parse', 'HEAD')
+  Git $root @('config', 'core.ignorecase', 'false') | Out-Null
+  foreach ($path in $casePaths) { Fixture $root $path }
+  Git $root (@('add', '--') + $casePaths) | Out-Null
+  Check $root Commit ready-for-review | Out-Null
+  Git $root @('config', 'core.ignorecase', 'true') | Out-Null
+  $caseIndexLeak = Check $root Commit blocked
+  Git $root @('commit', '--quiet', '-m', 'case variants in outgoing commit') | Out-Null
+  $caseHistoryLeak = Check $root Push blocked @('-BaseRef', $boundary)
+  foreach ($leak in @($caseIndexLeak, $caseHistoryLeak)) {
+    Assert ($leak.checks.generatedArtifacts.paths.Count -eq 2 -and
+      $leak.checks.generatedArtifacts.paths -ccontains $casePaths[0] -and
+      $leak.checks.generatedArtifacts.paths -ccontains $casePaths[1]) (
+      'GD04j: case variants lost their exact paths.'
+    )
+  }
+  Git $root @('config', 'core.ignorecase', 'false') | Out-Null
+  Check $root Push ready-for-review @('-BaseRef', $boundary) | Out-Null
+
+  # GD04e: the final diff is clean after nested scratch was added and removed.
+  # Expected: Push and PullRequest still block on the earlier outgoing commit.
+  $root = New-Repo 'intermediate-work-leak'
+  $boundary = Git $root @('rev-parse', 'HEAD')
+  Git $root @('branch', 'target') | Out-Null
+  $path = 'apps/client/_work/task/output.json'
+  Fixture $root $path
+  Git $root @('add', '--', $path) | Out-Null
+  Git $root @('commit', '--quiet', '-m', 'add local scratch') | Out-Null
+  Git $root @('rm', '--', $path) | Out-Null
+  Git $root @('commit', '--quiet', '-m', 'delete local scratch') | Out-Null
+  $pushLeak = Check $root Push blocked @('-BaseRef', $boundary)
+  $prLeak = Check $root PullRequest blocked @('-BaseRef', 'target', '-TargetBranch', 'target')
+  foreach ($leak in @($pushLeak, $prLeak)) {
+    Assert ($leak.changes.outgoing.Count -eq 0 -and
+      $leak.checks.generatedArtifacts.paths -ccontains $path) (
+      'GD04e: final diff hid an earlier work file.'
+    )
+  }
+
+  # GD04f: an old tracked work path remains while another is removed or modified.
+  # Expected: unrelated delivery and deletion-only cleanup pass. A staged change
+  # to old scratch or a rename into nested scratch blocks.
+  $root = New-Repo 'tracked-work-cleanup'
+  $keptPath = 'apps/client/_work/kept.txt'
+  $deletedPath = '_work/task/deleted.txt'
+  foreach ($path in @($keptPath, $deletedPath)) { Fixture $root $path }
   Git $root @('add', '--all') | Out-Null
-  Check $root Commit needs-user-decision | Out-Null
+  Git $root @('commit', '--quiet', '-m', 'preexisting tracked work') | Out-Null
+  Git $root @('branch', 'target') | Out-Null
+  Fixture $root $keptPath "modified work`n"
+  Git $root @('add', '--', $keptPath) | Out-Null
+  Check $root Commit blocked | Out-Null
+  Git $root @('restore', '--source=HEAD', '--staged', '--worktree', '--', $keptPath) | Out-Null
+  Git $root @('rm', '--', $deletedPath) | Out-Null
+  Fixture $root 'apps/client/_workflows/regular.txt'
+  Fixture $root 'root-file-example/_work'
+  Git $root @('add', '--all') | Out-Null
+  Check $root Commit ready-for-review | Out-Null
+  Git $root @('commit', '--quiet', '-m', 'clean up old work and add formal files') | Out-Null
+  Check $root Push ready-for-review @('-BaseRef', 'target') | Out-Null
+  Check $root PullRequest ready-for-review @('-BaseRef', 'target', '-TargetBranch', 'target') |
+    Out-Null
+  $renamedPath = 'apps/client/_work/renamed.txt'
+  Git $root @('mv', '--', 'baseline.txt', $renamedPath) | Out-Null
+  $renamedLeak = Check $root Commit blocked
+  Assert ($renamedLeak.checks.generatedArtifacts.paths -ccontains $renamedPath) (
+    'GD04f: staged rename into work was missed.'
+  )
+
+  # GD04g: a merge combines branches whose known tracked work paths differ.
+  # Expected: a file inherited unchanged from the base is outside outgoing additions.
+  $root = New-Repo 'tracked-work-merge'
+  Git $root @('branch', 'feature') | Out-Null
+  Fixture $root 'apps/client/_work/preexisting.txt'
+  Git $root @('add', '--all') | Out-Null
+  Git $root @('commit', '--quiet', '-m', 'preexisting work on target') | Out-Null
+  Git $root @('branch', 'target') | Out-Null
+  Git $root @('switch', '--quiet', 'feature') | Out-Null
+  Fixture $root 'feature.txt'
+  Git $root @('add', '--all') | Out-Null
+  Git $root @('commit', '--quiet', '-m', 'ordinary feature') | Out-Null
+  Git $root @('switch', '--quiet', 'main') | Out-Null
+  Git $root @('merge', '--quiet', '--no-ff', '--no-edit', 'feature') | Out-Null
+  Check $root Push ready-for-review @('-BaseRef', 'target') | Out-Null
+
+  # GD04h: a merge introduces scratch that neither parent carries.
+  # Expected: Push rejects the new merge-only path.
+  Git $root @('switch', '--quiet', 'feature') | Out-Null
+  Fixture $root 'second-feature.txt'
+  Git $root @('add', '--all') | Out-Null
+  Git $root @('commit', '--quiet', '-m', 'another ordinary feature') | Out-Null
+  Git $root @('switch', '--quiet', 'main') | Out-Null
+  Git $root @('merge', '--quiet', '--no-ff', '--no-commit', 'feature') | Out-Null
+  $mergePath = 'apps/client/_work/added-in-merge.txt'
+  Fixture $root $mergePath
+  Git $root @('add', '--', $mergePath) | Out-Null
+  Git $root @('commit', '--quiet', '-m', 'merge with new work') | Out-Null
+  $mergeLeak = Check $root Push blocked @('-BaseRef', 'target')
+  Assert ($mergeLeak.checks.generatedArtifacts.paths.Count -eq 1 -and
+    $mergeLeak.checks.generatedArtifacts.paths -ccontains $mergePath) (
+    'GD04h: merge-only work evidence was missing or included unchanged scratch.'
+  )
+
+  # GD04i: formal verification and user policy files are safe to deliver.
+  # Expected: neither matches canonical generated-artifact protection.
   $root = New-Repo 'formal-evidence'
   Fixture $root 'docs/verification/active/task.md'
   Fixture $root 'docs/governance/user-policy.md'

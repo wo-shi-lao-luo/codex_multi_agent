@@ -2,6 +2,25 @@
 
 English | [简体中文](CHANGELOG.zh-CN.md)
 
+## [2.3.0] - 2026-12-31
+
+### Added
+
+- The optional Team Observer uses MCP and lifecycle Hooks to show read-only session progress, including solo tasks. It can request a right-side panel in supported Codex Desktop sessions. Registration requires opt-in and Hook trust requires separate review.
+
+### Changed
+
+- Compare the whole screen before and after incremental UI changes. Check whether users can still start their main task, find moved actions and recover from errors on wide and narrow layouts.
+- Check what users can see and operate across affected UI regions, layouts and states. Separate confirmed blockers from missing evidence and flag pixel differences for review.
+- Follow the project folder map, reconcile current documentation in place and verify the real default entrypoints when replacing a system.
+- Protect new scratch directories with a portable `_work/` rule while keeping write access task-specific. Team delivery checks now block added or modified scratch files in staged changes and outgoing history, including nested paths.
+- Switch five roles to `gpt-6.3-astra`. Architect, Reviewer and AI Tester use `high`, AI Architect uses `xhigh`, and Designer uses `medium`. Other model assignments stay unchanged.
+- Let the Lead own a complete UI flow and make local implementation decisions within the approved scope. Delegate for expertise or independent checks. Keep permission boundaries and required acceptance checks in place.
+- Use evidence of progress to decide when to pause diagnosis. Explicit user limits still apply.
+- Check for feedback on existing Team results before routing a request, including questions about a specific problem. Recording still requires opt-in.
+- Archive each superseded documentation review as JSON with the full Markdown report embedded. Keep existing archives intact. Use `documentation.ps1 -Action Status` with `-Scope` and `-Task` to see what changed before reusing a review.
+- Add `-RequireAutomatedEvidence` to `stage-verification.ps1 -Action Validate` to flag missing automated results while keeping pending manual checks visible.
+
 ## [2.1.2] - 2026-12-12
 
 ### Changed

@@ -7,7 +7,7 @@
     },
     {
       "path": "VERSION",
-      "sha256": "9f6271951edca02e0c8a669a79930626717b77f0443ad8a327b93a52e4194829"
+      "sha256": "a42caf4a54bbbe27aa45b6efbc6356c5e299b19763e728b6cdb7201b02ebbe36"
     },
     {
       "path": "packages/task-board/package.json",
@@ -75,7 +75,7 @@
     },
     {
       "path": "packages/task-board/src/cli/help.mjs",
-      "sha256": "d6eb8281fd5910cf52a53ac8fe21632c077b42fb165ea351505fd0a2bae43ae5"
+      "sha256": "7473a5cb338c614fc1f87243f173524ba5738022fe0e3ed54349fdfe5e7d7d86"
     },
     {
       "path": "packages/task-board/src/cli/maintenance.mjs",
@@ -87,7 +87,7 @@
     },
     {
       "path": "packages/task-board/src/coordination/artifact-protection.mjs",
-      "sha256": "f7f909f2753e1e458ede917ad24f293a9a7dd24ea20ae39c0e0485abfe79087f"
+      "sha256": "7910a2fc27441e2a6d1e87b600b057a3606645a2523f3e2ec4b733fc99ed34c9"
     },
     {
       "path": "packages/task-board/src/coordination/dispatch.mjs",
@@ -148,6 +148,38 @@
     {
       "path": "packages/task-board/src/maintenance/protection.mjs",
       "sha256": "4e2ee6e53626ad8d80ed61e19e2cc6bf8b1f8b9e5c970a17da7c38cbba456a59"
+    },
+    {
+      "path": "packages/task-board/src/observer/config.mjs",
+      "sha256": "e5073c4919472a654abb90104f89949c06ea29e68fc69681e4b34f7ec465d621"
+    },
+    {
+      "path": "packages/task-board/src/observer/controller.mjs",
+      "sha256": "79610668d32e17297f96c6bbb25cbcbbd6e003592ce521834da8bbf2b6244531"
+    },
+    {
+      "path": "packages/task-board/src/observer/hook.mjs",
+      "sha256": "28fbaf94e5d2d9bbd34cb9a5b21c223846ded746837720d4ac62068a4bf1a3ab"
+    },
+    {
+      "path": "packages/task-board/src/observer/legacy.mjs",
+      "sha256": "a89ed4972b824d82c2eac830cbf22f886cd746abc1b62184f47545a5c7aad255"
+    },
+    {
+      "path": "packages/task-board/src/observer/mcp.mjs",
+      "sha256": "f3158781b7290764b28b043296fadeeddd8018b6b8895b088969af8314e82424"
+    },
+    {
+      "path": "packages/task-board/src/observer/policy.mjs",
+      "sha256": "94e0bbcd55d5f632f5aea70a880bd089671aa5d23252256963920a35a5eb5895"
+    },
+    {
+      "path": "packages/task-board/src/observer/store.mjs",
+      "sha256": "6f6e39e80e1e009496855136f8ed48b87b67fb3f485d645fefc86261cef23518"
+    },
+    {
+      "path": "packages/task-board/src/observer/view.mjs",
+      "sha256": "91d26426f914f4927900730b2af389bbbda7bc1f5f203e3f380c073de3e50b48"
     },
     {
       "path": "packages/task-board/src/questions/service.mjs",
@@ -294,6 +326,18 @@
       "sha256": "7cee69aff8e1ea1609735c30d0befcd0d31c80f9bf3ee4d64928348b62dfa0c5"
     },
     {
+      "path": "packages/task-board/web/observer.css",
+      "sha256": "303cbdb6ae16e95e4303d1211b783575be8bd49260a027ec26250caf622fdcf7"
+    },
+    {
+      "path": "packages/task-board/web/observer.html",
+      "sha256": "3d02bb11bdfbb1dd2de47abad5c159b1ea487411cf728a08dc64f8b06d3a2f56"
+    },
+    {
+      "path": "packages/task-board/web/observer.js",
+      "sha256": "dcac14778b1d393109ec3b7beb2a94f5b4e6c468accd1dd6b43dfafe7ca4d553"
+    },
+    {
       "path": "packages/task-board/web/style.css",
       "sha256": "bac5a16746553103e3544469de9156ac93e269918a340e729791280bc0540a7a"
     },
@@ -373,7 +417,7 @@
     },
     {
       "path": "src/cli/help.mjs",
-      "sha256": "d6eb8281fd5910cf52a53ac8fe21632c077b42fb165ea351505fd0a2bae43ae5"
+      "sha256": "7473a5cb338c614fc1f87243f173524ba5738022fe0e3ed54349fdfe5e7d7d86"
     },
     {
       "path": "src/cli/maintenance.mjs",
@@ -385,7 +429,7 @@
     },
     {
       "path": "src/coordination/artifact-protection.mjs",
-      "sha256": "f7f909f2753e1e458ede917ad24f293a9a7dd24ea20ae39c0e0485abfe79087f"
+      "sha256": "7910a2fc27441e2a6d1e87b600b057a3606645a2523f3e2ec4b733fc99ed34c9"
     },
     {
       "path": "src/coordination/dispatch.mjs",
@@ -446,6 +490,38 @@
     {
       "path": "src/maintenance/protection.mjs",
       "sha256": "4e2ee6e53626ad8d80ed61e19e2cc6bf8b1f8b9e5c970a17da7c38cbba456a59"
+    },
+    {
+      "path": "src/observer/config.mjs",
+      "sha256": "e5073c4919472a654abb90104f89949c06ea29e68fc69681e4b34f7ec465d621"
+    },
+    {
+      "path": "src/observer/controller.mjs",
+      "sha256": "79610668d32e17297f96c6bbb25cbcbbd6e003592ce521834da8bbf2b6244531"
+    },
+    {
+      "path": "src/observer/hook.mjs",
+      "sha256": "28fbaf94e5d2d9bbd34cb9a5b21c223846ded746837720d4ac62068a4bf1a3ab"
+    },
+    {
+      "path": "src/observer/legacy.mjs",
+      "sha256": "a89ed4972b824d82c2eac830cbf22f886cd746abc1b62184f47545a5c7aad255"
+    },
+    {
+      "path": "src/observer/mcp.mjs",
+      "sha256": "f3158781b7290764b28b043296fadeeddd8018b6b8895b088969af8314e82424"
+    },
+    {
+      "path": "src/observer/policy.mjs",
+      "sha256": "94e0bbcd55d5f632f5aea70a880bd089671aa5d23252256963920a35a5eb5895"
+    },
+    {
+      "path": "src/observer/store.mjs",
+      "sha256": "6f6e39e80e1e009496855136f8ed48b87b67fb3f485d645fefc86261cef23518"
+    },
+    {
+      "path": "src/observer/view.mjs",
+      "sha256": "91d26426f914f4927900730b2af389bbbda7bc1f5f203e3f380c073de3e50b48"
     },
     {
       "path": "src/questions/service.mjs",
@@ -590,6 +666,18 @@
     {
       "path": "web/index.html",
       "sha256": "7cee69aff8e1ea1609735c30d0befcd0d31c80f9bf3ee4d64928348b62dfa0c5"
+    },
+    {
+      "path": "web/observer.css",
+      "sha256": "303cbdb6ae16e95e4303d1211b783575be8bd49260a027ec26250caf622fdcf7"
+    },
+    {
+      "path": "web/observer.html",
+      "sha256": "3d02bb11bdfbb1dd2de47abad5c159b1ea487411cf728a08dc64f8b06d3a2f56"
+    },
+    {
+      "path": "web/observer.js",
+      "sha256": "dcac14778b1d393109ec3b7beb2a94f5b4e6c468accd1dd6b43dfafe7ca4d553"
     },
     {
       "path": "web/style.css",

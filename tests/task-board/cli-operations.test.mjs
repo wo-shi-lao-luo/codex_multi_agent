@@ -77,7 +77,7 @@ test('CLI.A1.selectedOperationFields', () => {
   assert.equal(help('future-unknown').reply.error.code, 'INVALID_INPUT');
 });
 
-// A2: exact Work scope policy is appended with original BOM/EOL preserved before database creation.
+// A2: portable scratch policy is appended with original BOM/EOL preserved before database creation.
 test('CLI.A2.workProtectionPreservesEncoding', async t => {
   const f = await project(t);
   const initial = Buffer.from('\ufeffexisting/\r\n', 'utf8');
@@ -86,7 +86,7 @@ test('CLI.A2.workProtectionPreservesEncoding', async t => {
   const response = await f.initialize();
   assert.equal(response.code, 0, JSON.stringify(response.reply));
   const actual = await readFile(join(f.root, '.gitignore'));
-  assert.deepEqual(actual, Buffer.from('\ufeffexisting/\r\n/_work/board/\r\n', 'utf8'));
+  assert.deepEqual(actual, Buffer.from('\ufeffexisting/\r\n_work/\r\n', 'utf8'));
   assert.equal(git(f.root, ['ls-files', '--stage']), indexBefore);
 });
 
@@ -117,7 +117,7 @@ test('CLI.A2.trackedArtifactsStop', async t => {
   assert.equal(await readFile(join(f.board, 'existing.txt'), 'utf8'), 'owned historical fixture');
 });
 
-// A2: independent backup directory requires its own narrow Work protection, not the live board rule.
+// A2: an uncovered sibling backup adds portable protection without rewriting the existing rule.
 test('CLI.A2.backupOutsideBoardProtected', async t => {
   const f = await project(t);
   await writeFile(join(f.root, '.gitignore'), '/_work/board/\n');
@@ -128,7 +128,7 @@ test('CLI.A2.backupOutsideBoardProtected', async t => {
     generation: initialized.reply.generation, destination });
   assert.equal(backedUp.code, 0, JSON.stringify(backedUp.reply));
   assert.equal(await readFile(join(f.root, '.gitignore'), 'utf8'),
-    '/_work/board/\n/_work/backups/\n');
+    '/_work/board/\n_work/\n');
 });
 
 // A2: non-Git projects remain usable without silently initializing Git or manufacturing ignore files.
