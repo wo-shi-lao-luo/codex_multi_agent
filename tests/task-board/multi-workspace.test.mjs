@@ -372,3 +372,71 @@ test('EXECUTION.workspace.emptyScopeAmendRejectsMissingCheckout', async t => {
   assert.notEqual(denied.code, 0);
   assert.deepEqual((await f.ok('inspect')).result, before);
 });
+
+// Registered roots own the Git check. A supplied path never selects a different checkout.
+test('workspace preflight reads only the bound checkout and detects missing runtime inputs', async t => {
+  const f = await worktrees(t);
+  const workspaceId = 'implementation';
+  await f.ok('workspace-register', { workspace: { id: workspaceId, root: f.checkout } });
+  const expectedHead = execFileSync('git', ['-C', f.checkout, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const query = { workspaceId, expectedHead, expectedBranch: null,
+    required: [{ path: 'tracked.txt', kind: 'file' }] };
+  const before = (await f.ok('inspect')).result;
+  assert.equal((await f.ok('workspace-preflight', query)).result.ready, true);
+  await writeFile(join(f.project, 'demo.fixture'), 'only in main');
+  const missing = await f.ok('workspace-preflight', { ...query, root: f.project,
+    required: [...query.required, { path: 'demo.fixture', kind: 'file' }] });
+  assert.deepEqual(missing.result, { ready: false, problems: [{ code: 'ASSET_MISSING', index: 1 }] });
+  assert.deepEqual((await f.ok('inspect')).result, before);
+});
+
+// A planner must distinguish isolated bytes from destinations that would collide at integration.
+test('schedule permits independent linked writers but holds overlapping targets and pending conflicts', async t => {
+  const f = await worktrees(t);
+  await f.ok('workspace-register', { workspace: { id: 'implementation', root: f.checkout } });
+  await workspaceTask(f, 'first', 'main', { path: 'src/first' });
+  await workspaceTask(f, 'linked', 'implementation', { path: 'src/second' });
+  await workspaceTask(f, 'overlap', 'implementation', { path: 'src/first/nested' });
+  const slots = [{ role: 'backend' }, { role: 'backend' }];
+  const view = (await f.ok('schedule', { slots })).result;
+  assert.deepEqual(view.selected.map(item => item.id), ['first', 'linked']);
+  assert.equal(view.deferred[0].reason, 'batch-conflict');
+  await f.ok('dispatch-next', { taskId: 'first', expectedRevision: view.revision, role: 'backend',
+    slot: 0, slots, attemptId: 'first-run', evidenceRefs: ['fixture/host'] });
+  const later = (await f.ok('schedule', { slots, taskIds: ['overlap'] })).result;
+  assert.deepEqual(later.selected, []);
+});
+
+// Retirement is metadata-only. Require a clean exact checkout, no work to lose and no future ID reuse.
+test('retire refuses active and dirty workspaces then preserves historical task and main liveness', async t => {
+  const f = await worktrees(t);
+  const workspaceId = 'implementation';
+  const workspace = { id: workspaceId, root: f.checkout };
+  await f.ok('workspace-register', { workspace });
+  const expectedHead = execFileSync('git', ['-C', f.checkout, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const retirement = { workspaceId, expectedHead, expectedBranch: null,
+    writesStopped: true, processStopped: true, evidenceRefs: ['fixture/retained'] };
+  const retire = async patch => f.raw('workspace-retire', { ...retirement,
+    expectedRevision: (await f.ok('status')).boardRevision, ...patch });
+  await workspaceTask(f, 'pending', workspaceId);
+  assert.equal((await retire({})).reply.error.code, 'CONFLICT');
+  await f.ok('cancel', { taskId: 'pending', taskRevision: 2, reason: 'Test canceled' });
+  for (const patch of [{ workspaceId: 'main' }, { processStopped: false }, { evidenceRefs: [] },
+    { expectedRevision: -1 }, { expectedHead: 'a'.repeat(40) }]) {
+    assert.notEqual((await retire(patch)).code, 0);
+  }
+  await writeFile(join(f.checkout, 'tracked.txt'), 'unsaved edit');
+  assert.notEqual((await retire({})).code, 0);
+  await writeFile(join(f.checkout, 'tracked.txt'), 'disposable fixture\n');
+  const retired = await retire({});
+  assert.equal(retired.code, 0, JSON.stringify(retired.reply));
+  assert.equal(retired.reply.result.retired, workspaceId);
+  assert.equal(execFileSync('git', ['-C', f.checkout, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+    expectedHead, 'The Board cannot delete a checkout');
+  execFileSync('git', ['-C', f.project, 'worktree', 'remove', f.checkout]);
+  assert.deepEqual((await f.ok('workspaces')).result.workspaces.map(row => row.id), ['main']);
+  assert.equal((await f.ok('show', { taskId: 'pending' })).result.task.state, 'canceled');
+  assert.notEqual((await f.raw('workspace-register', { workspace: { id: workspaceId, root: f.project } })).code, 0);
+  await workspaceTask(f, 'later', 'main');
+  assert.equal((await f.ok('ready')).result.tasks.some(item => item.id === 'later'), true);
+});

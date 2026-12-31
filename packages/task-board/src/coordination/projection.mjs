@@ -7,8 +7,8 @@ import { hasPendingHumanStep } from './human-step.mjs';
 import { effectivePending, notification, questionPolicy, projectQuestion }
   from '../questions/service.mjs';
 
-/** Explain readiness using the same production grant, input, resource and decision gates as claiming. */
-export function readiness(tx, task, resourcesAvailable, worker) {
+/** State and human holds apply before considering a worker or any potential grant. */
+export function assignmentBarrier(tx, task) {
   if (!Number.isSafeInteger(task.executionRevision) || task.executionRevision < 1 ||
     task.inputRevision == null) return { readiness: 'unknown', readinessReason: 'Execution requires reconciliation.' };
   if (tx.board.recoveryRequired || tx.board.maintenance?.active) {
@@ -25,6 +25,13 @@ export function readiness(tx, task, resourcesAvailable, worker) {
   if (effectivePending(tx).length >= questionPolicy(tx.board).pendingThreshold) {
     return { readiness: 'blocked', readinessReason: 'Pending decisions pause new assignments.' };
   }
+  return null;
+}
+
+/** Keep the existing worker-granted readiness separate from scheduling opportunities. */
+export function readiness(tx, task, resourcesAvailable, worker) {
+  const barrier = assignmentBarrier(tx, task);
+  if (barrier) return barrier;
   const candidates = worker ? [worker] : tx.workers.list();
   let reason = 'No current eligible grant.';
   for (const candidate of candidates) {
