@@ -2,7 +2,7 @@
 import { BoardError } from '../domain/errors.mjs';
 import { collectTaskWorkspaceIds } from '../domain/workspace-scope.mjs';
 import { assertWorkspaceBinding, retireBinding } from '../storage/workspaces.mjs';
-import { inFlight } from './dispatch.mjs';
+import { inFlight } from '../domain/dispatch-state.mjs';
 import { preflightWorkspace } from './workspace-preflight.mjs';
 import { hasPendingHumanStep } from './human-step.mjs';
 

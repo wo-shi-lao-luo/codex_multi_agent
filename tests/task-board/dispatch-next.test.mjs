@@ -93,3 +93,41 @@ test('host observation does not grant ownership; only the confirmed worker can c
   assert.deepEqual(result.result.pending, []);
   assertRedacted(result, [f.leadToken, ...Object.values(f.workers)]);
 });
+
+// Concurrent callers may see the same preview. Exactly one durable invitation may win the CAS.
+test('a racing dispatch cannot create two invitations or authorize a worker', async t => {
+  const { f, attempt } = await scenario(t);
+  const batch = await Promise.all([1, 2, 3, 4].map(i =>
+    f.raw('dispatch-next', { ...attempt, operationId: 'race-' + i, attemptId: 'invite-' + i })));
+  assert.equal(batch.filter(row => !row.code).length, 1);
+  assert.deepEqual(batch.filter(row => row.code).map(row => row.reply.error.code), Array(3).fill('CONFLICT'));
+  assert.equal((await f.ok('schedule', { slots })).result.pending.length, 1);
+  assert.deepEqual((await f.ok('inspect')).result.assignments, []);
+});
+
+// A normal grant and a second registration must not turn one live host principal into two workers.
+test('direct claim and readiness reject a busy principal under another name', async t => {
+  const { f } = await scenario(t);
+  await observe(f, 'worker');
+  await observe(f, 'alias', 'worker');
+  await f.grant('worker', 'one');
+  await f.grant('alias', 'two');
+  assert.equal((await f.claim('worker', 'one')).code, 0);
+  const before = (await f.ok('inspect')).result;
+  const denied = await f.claim('alias', 'two');
+  assert.equal(denied.reply.error?.code, 'CONFLICT');
+  assert.deepEqual((await f.ok('inspect')).result, before);
+  assert.deepEqual((await f.ok('ready', { actorId: 'alias', workerToken: f.workers.alias })).result.tasks, []);
+});
+
+// A nominally matching role without the actual execution capability must not bind an invitation.
+test('an unusable transport cannot consume a planned seat', async t => {
+  const { f, attempt } = await scenario(t);
+  await f.ok('dispatch-next', attempt);
+  await f.ok('register', { worker: { id: 'reader', hostId: 'host', role, mode: 'direct',
+    capabilities: ['read'], workerToken: secret(), principal: { hostId: 'host', agentId: 'agent', evidenceRefs } } });
+  const known = { role, taskId: 'one', attemptId: 'first', status: 'known', hostId: 'host',
+    workerId: 'reader', capacityObservation: available, evidenceRefs };
+  assert.notEqual((await f.raw('record-dispatch', known)).code, 0);
+  assert.equal((await f.ok('schedule')).result.pending[0].status, 'planned');
+});

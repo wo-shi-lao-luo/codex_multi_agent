@@ -2,6 +2,7 @@
 import { currentExecutionEligibility } from '../domain/execution.mjs';
 import { compositeId } from '../domain/identity.mjs';
 import { BoardError } from '../domain/errors.mjs';
+import { busyExecutor } from '../domain/dispatch-state.mjs';
 import { dispatchUnknown } from './dispatch.mjs';
 import { hasPendingHumanStep } from './human-step.mjs';
 import { effectivePending, notification, questionPolicy, projectQuestion }
@@ -42,6 +43,10 @@ export function readiness(tx, task, resourcesAvailable, worker) {
       currentExecutionEligibility(tx, task, { worker: candidate,
         grant: tx.grants.get(compositeId(task.id, candidate.id)), requireGrant: true });
       if (candidate.mode === 'lead-proxy' && task.scope.write.length) continue;
+      if (busyExecutor(tx, candidate, task.id)) {
+        reason = 'The observed executor is already working.';
+        continue;
+      }
       if (dispatchUnknown(tx, candidate, task)) {
         reason = 'Related dispatch outcome is unknown.';
         continue;

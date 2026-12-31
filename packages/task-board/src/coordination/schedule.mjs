@@ -6,7 +6,8 @@ import { currentExecutionEligibility } from '../domain/execution.mjs';
 import { readOnlyRole, requireWorkerScope } from '../domain/executor.mjs';
 import { compositeId } from '../domain/identity.mjs';
 import { chooseBatch } from './dispatch-plan.mjs';
-import { inFlight, recordDispatch, subjectIdentity } from './dispatch.mjs';
+import { inFlight, occupiesSeat } from '../domain/dispatch-state.mjs';
+import { recordDispatch, subjectIdentity, usableSeat } from './dispatch.mjs';
 import { checkerRole } from './execution-evidence.mjs';
 import { assignmentBarrier } from './projection.mjs';
 import { resourcesAvailable, resourcesConflict, writersConflict } from './resources.mjs';
@@ -48,8 +49,7 @@ function actionFor(tx, item, seat, busy) {
       (!worker || !a.taskId)))) return 'unresolved';
   if (!worker) return 'spawn';
   if (worker.executorKey === author || busy.has(worker.executorKey) ||
-    (worker.mode === 'lead-proxy' ? !worker.capabilities.includes('read')
-      : !worker.capabilities.includes('write'))) return null;
+    !usableSeat(worker) || worker.hostId !== worker.principal?.hostId) return null;
   const grant = tx.grants.get(compositeId(task.id, worker.id));
   try {
     requireWorkerScope(task, worker);
@@ -62,8 +62,8 @@ function actionFor(tx, item, seat, busy) {
   }
 }
 
-function conflicts(a, b) {
-  return writersConflict(a.task, b.task) || resourcesConflict(a.resources, b.resources);
+function conflicts(tx, a, b) {
+  return writersConflict(tx, a.task, b.task) || resourcesConflict(a.resources, b.resources);
 }
 
 /** Report only short codes. Workspace roots, credentials and evidence stay on their original paths. */
@@ -72,7 +72,7 @@ function candidate(tx, task, occupied, unlocks) {
   if (hold) return { id: task.id, reason: hold.readinessReason };
   try {
     currentExecutionEligibility(tx, task);
-    if (!resourcesAvailable(tx, task) || occupied.some(other => writersConflict(task, other))) {
+    if (!resourcesAvailable(tx, task) || occupied.some(other => writersConflict(tx, task, other))) {
       return { id: task.id, reason: 'SCOPE_CONFLICT' };
     }
     const author = subjectIdentity(tx, task);
@@ -110,7 +110,7 @@ export function schedule(tx, input) {
   const slots = seats(tx, input.slots);
   const active = tx.assignments.list({ active: true });
   const occupied = active.map(row => tx.tasks.get(row.taskId)).filter(Boolean);
-  const busy = new Set(active.map(row => row.executorKey));
+  const busy = new Set(active.filter(row => occupiesSeat(tx, row)).map(row => row.executorKey));
   const pending = (tx.board.dispatchAttempts ?? []).filter(inFlight);
   // Pre-claim invitations have no reservation rows. Include their work in every subsequent
   // selection, even if the caller requests a different subset of the queue.
@@ -137,7 +137,7 @@ export function schedule(tx, input) {
       blocked.push(item);
       continue;
     }
-    if (invited.some(other => other.task.id !== item.id && conflicts(item, other))) {
+    if (invited.some(other => other.task.id !== item.id && conflicts(tx, item, other))) {
       blocked.push({ id: item.id, reason: 'DISPATCH_CONFLICT' });
       continue;
     }
@@ -147,7 +147,7 @@ export function schedule(tx, input) {
       item.actions.flatMap((value, index) => value === action ? [index] : []));
     candidates.set(item.id, item);
   }
-  const plan = chooseBatch([...candidates.values()], slots, conflicts);
+  const plan = chooseBatch([...candidates.values()], slots, (a, b) => conflicts(tx, a, b));
   const selected = plan.selected.map(({ id, slot }) => {
     const { task, actions } = candidates.get(id);
     const { role, worker } = slots[slot];

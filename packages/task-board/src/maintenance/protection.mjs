@@ -1,5 +1,6 @@
 /** Pure retention planning: visibility may change, but uncertain references never authorize deletion. */
 import { createHash } from 'node:crypto';
+import { inFlight } from '../domain/dispatch-state.mjs';
 import { StorageError } from '../storage/errors.mjs';
 
 /** Hash a canonical JSON value, preserving array order and every nested semantic field. */
@@ -66,8 +67,11 @@ function protections(snapshot, task) {
       if (answer && answer.decision !== 'clarify') reasons.add('QUESTION_HOLD');
     }
   }
-  if ((snapshot.board.dispatchAttempts ?? []).some((item) => item.status === 'unknown'
-      && (!item.taskId || item.taskId === id))) reasons.add('UNKNOWN_DISPATCH');
+  for (const attempt of snapshot.board.dispatchAttempts ?? []) {
+    if (inFlight(attempt) && (!attempt.taskId || attempt.taskId === id)) {
+      reasons.add(attempt.status === 'unknown' ? 'UNKNOWN_DISPATCH' : 'PENDING_DISPATCH');
+    }
+  }
   if (task.manualPending || task.manualAcceptancePending || task.userApprovalPending
       || task.pendingManualGates?.length || task.manualGates?.some((gate) => gate.satisfied !== true)) {
     reasons.add('MANUAL_GATE');

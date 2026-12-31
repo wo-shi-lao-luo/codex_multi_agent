@@ -1,5 +1,6 @@
 /** Role-neutral coordination rules. Storage owns SQL; every mutation runs in one short unit of work. */
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import { busyExecutor } from '../domain/dispatch-state.mjs';
 import { resourcesAvailable } from './resources.mjs';
 import { schedule, dispatchNext } from './schedule.mjs';
 import { retireWorkspace } from './workspace-retirement.mjs';
@@ -439,6 +440,7 @@ function mutateAuthorized(tx, operation, input, worker, provenance) {
     currentExecutionEligibility(tx, task, { worker, grant, requireGrant: true });
     assertNoBackpressure(tx);
     requireValue(!task.questionHold, 'QUESTION_PENDING', 'Resolve the persistent approval hold first.');
+    requireValue(!busyExecutor(tx, worker, task.id), 'CONFLICT', 'The observed executor is already working.');
     requireValue(!dispatchUnknown(tx, worker, task), 'RECOVERY_REQUIRED',
       'Resolve the related unknown dispatch before assigning a new owner.');
     requireValue(dependencyReady(tx, task), 'DEPENDENCY_BLOCKED', 'Required input is not ready.');

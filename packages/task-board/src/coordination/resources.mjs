@@ -1,5 +1,6 @@
 /** Shared reservation predicates for read-only planning and transactional claims. */
 import path from 'node:path';
+import { assertWorkspaceBinding } from '../storage/workspaces.mjs';
 import { BoardError } from '../domain/errors.mjs';
 import { canonicalPhysicalPathKey, normalizeScope, normalizeWorkspaceScope,
   scopeResourceKey } from '../domain/workspace-scope.mjs';
@@ -20,11 +21,12 @@ export function resourcesConflict(requested, held) {
 }
 
 /** A separate checkout isolates bytes, but never assigns two writers to one merge destination. */
-export function writersConflict(left, right) {
+export function writersConflict(tx, left, right) {
   const a = left.scope.write;
   const b = right.scope.write;
   if (!a.length || !b.length) return false;
-  const workspace = (task, row) => row.workspaceId ?? task.workspaceId ?? 'main';
+  const workspace = (task, row) =>
+    assertWorkspaceBinding(tx, row.workspaceId ?? task.workspaceId ?? 'main').checkoutIdentity;
   return a.some(x => b.some(y => workspace(left, x) === workspace(right, y) ||
     overlaps(x.path ?? x, y.path ?? y)));
 }

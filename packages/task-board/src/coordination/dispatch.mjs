@@ -2,10 +2,14 @@
 import { BoardError } from '../domain/errors.mjs';
 import { checkerRole } from './execution-evidence.mjs';
 
-/** An in-flight handoff belongs to exactly one task revision, even across lost replies. */
-export function inFlight(attempt) {
-  return attempt.status === 'unknown' || attempt.status === 'planned' ||
-    (attempt.status === 'known' && attempt.selection && !attempt.assignmentId);
+import { busyExecutor, inFlight } from '../domain/dispatch-state.mjs';
+import { currentExecutionEligibility } from '../domain/execution.mjs';
+import { compositeId } from '../domain/identity.mjs';
+
+// The fact that an agent can read a task does not prove it can use its claim transport.
+export function usableSeat(worker) {
+  return worker.mode === 'lead-proxy' ? worker.capabilities.includes('read')
+    : worker.mode !== 'lead-inline' && worker.capabilities.includes('write');
 }
 
 /** A verified host registration cannot be substituted by a second handle or a renamed role. */
@@ -49,10 +53,12 @@ function checkedExecutor(tx, existing, input) {
     (selection.workerId && selection.workerId !== worker.id) ||
     (existing.executorKey && existing.executorKey !== worker.executorKey) ||
     task?.state !== 'open' || task.taskRevision !== selection.taskRevision ||
-    tx.assignments.list({ active: true }).some(row => row.executorKey === worker.executorKey) ||
+    !usableSeat(worker) || busyExecutor(tx, worker, task.id) ||
     tx.board.dispatchAttempts.some(a => a !== existing && inFlight(a) && a.executorKey === worker.executorKey)) {
     throw new BoardError('CONFLICT', 'Reconcile the observed worker and current task before assignment.');
   }
+  const grant = tx.grants.get(compositeId(task.id, worker.id));
+  currentExecutionEligibility(tx, task, { worker, grant, requireGrant: !!grant });
   if (task.verification) {
     const author = subjectIdentity(tx, task);
     if (!author || author === worker.executorKey || !checkerRole(task.verification.kind, worker.role)) {
