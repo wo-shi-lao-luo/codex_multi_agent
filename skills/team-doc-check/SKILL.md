@@ -16,7 +16,7 @@ For readiness and documentation tasks, assess applicable target-project instruct
 
 ## Assess and maintain
 
-When acting as Lead, read [role routing](../team-core/references/role-routing.md) and [handoff format](../team-core/references/handoff-format.md) in full. Select exact available roles, preserve identity limits, and reconcile the actual roster including failures/retries or explicit none. A delegated maintainer only reports its own available identity evidence; it does not spawn agents or prepare the overall roster.
+When acting as Lead, read relevant sections of [role routing](../team-core/references/role-routing.md) and [handoff format](../team-core/references/handoff-format.md) as applicable. Select exact available roles, preserve identity limits, and reconcile the actual roster including failures/retries or explicit none. A delegated maintainer only reports its own available identity evidence; it does not spawn agents or prepare the overall roster.
 
 Establish the task and applicable decisions, then inspect the relevant document sources and prior assessment evidence. Use `team-docs-maintainer` for substantial document work, Explorer for bounded code facts, and obtain architecture/acceptance judgment through the Lead when needed. Small tasks may stay with the Lead; do not add roles without a distinct need.
 

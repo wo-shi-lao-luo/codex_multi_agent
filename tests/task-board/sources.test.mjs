@@ -79,12 +79,14 @@ test('SourceB.changedReconcileDurableInvalidation', async t => {
     taskRevision: claimed.result.task.taskRevision, assignmentId, claimToken,
     writesStopped: true, processStopped: true, inputRevision: 'opaque-evidence-snapshot',
     evidenceRefs: ['fixture/tests#writer'] });
-  await f.task('review', 'src/review.mjs', [{ taskId: 'writer', gate: 'frozen-submission' }]);
-  await f.grant('w1', 'review');
+  await f.worker('tester', 'team-tester');
+  await f.task('review', 'tests/review.mjs', [{ taskId: 'writer', gate: 'frozen-submission' }],
+    'team-tester');
+  await f.grant('tester', 'review');
   const reviewerToken = secret();
-  const review = await f.ok('claim', { actorId: 'w1', workerToken: f.workers.w1,
+  const review = await f.ok('claim', { actorId: 'tester', workerToken: f.workers.tester,
     taskId: 'review', taskRevision: 2, claimToken: reviewerToken });
-  await f.ok('submit', { actorId: 'w1', workerToken: f.workers.w1, taskId: 'review',
+  await f.ok('submit', { actorId: 'tester', workerToken: f.workers.tester, taskId: 'review',
     taskRevision: review.result.task.taskRevision, assignmentId: review.result.assignment.id,
     claimToken: reviewerToken, writesStopped: true, processStopped: true,
     inputRevision: 'opaque-review-input', evidenceRefs: ['fixture/tests#review'] });

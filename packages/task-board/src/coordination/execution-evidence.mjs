@@ -4,12 +4,8 @@ import { collectTaskWorkspaceIds, validateTaskScopes } from '../domain/workspace
 import { requireCurrentSources } from '../sources/adapter.mjs';
 import { BoardError } from '../domain/errors.mjs';
 import { currentExecutionEligibility } from '../domain/execution.mjs';
-/** Keep proposed independent roles aligned with final evidence validation. */
-export function checkerRole(kind, role) {
-  const roles = { 'independent-review': ['team-reviewer'], 'independent-evaluation': ['team-ai-tester'],
-    'independent-test': ['team-tester', 'team-ai-tester'] };
-  return Object.hasOwn(roles, kind) && roles[kind].includes(role);
-}
+import { checkerRole } from '../domain/executor.mjs';
+export { checkerRole };
 
 // A single accepted submission may cover one declared check, even when two require the same role.
 function distinctChecks(items) {

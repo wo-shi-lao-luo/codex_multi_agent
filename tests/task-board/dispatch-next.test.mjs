@@ -1,7 +1,7 @@
 /** Coordinate the host handoff using real operation receipts and a disposable SQLite database. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fixture, secret, assertRedacted } from './helpers.mjs';
+import { fixture, invite, secret, assertRedacted } from './helpers.mjs';
 
 const role = 'team-tester';
 const slots = [{ role }, { role }];
@@ -28,6 +28,26 @@ async function observe(f, id, agentId = id, assignedRole = role) {
     capabilities: ['write'], workerToken, principal: { hostId: 'host', agentId, evidenceRefs } } });
   f.workers[id] = workerToken;
 }
+
+// A new delegated package cannot fall back to manual claim, even with a valid grant.
+test('a prepared delegation requires a managed invitation for every claim transport', async t => {
+  const { f } = await scenario(t);
+  await observe(f, 'worker');
+  await f.grant('worker', 'one');
+  assert.equal((await f.claim('worker', 'one')).reply.error?.code, 'RECOVERY_REQUIRED');
+  assert.deepEqual((await f.ok('ready')).result.tasks, []);
+  const request = { workerId: 'worker', taskId: 'one', taskRevision: 2,
+    approvalRevision: 2, claimToken: secret() };
+  for (const op of ['assign', 'sync-task']) {
+    const result = await f.raw(op, op === 'assign' ? request : { ...request, action: 'assign' });
+    assert.equal(result.reply.error?.code, 'RECOVERY_REQUIRED');
+  }
+  // Falling back to the raw creation API on an adopted board must preserve the same policy.
+  await f.task('compat', 'src/compat', [], role);
+  await f.grant('worker', 'compat');
+  assert.equal((await f.claim('worker', 'compat')).reply.error?.code, 'RECOVERY_REQUIRED');
+  assert.deepEqual((await f.ok('inspect')).result.assignments, []);
+});
 
 // A plan can issue one invitation only. A stale caller or retried receipt must not start a duplicate.
 test('dispatch-next records one current intent, no claim, no replay or stale second start', async t => {
@@ -117,6 +137,7 @@ test('direct claim and readiness reject a busy principal under another name', as
   await observe(f, 'alias', 'worker');
   await f.grant('worker', 'one');
   await f.grant('alias', 'two');
+  await invite(f, 'one', 'worker', role, 'host');
   assert.equal((await f.claim('worker', 'one')).code, 0);
   const before = (await f.ok('inspect')).result;
   const denied = await f.claim('alias', 'two');
@@ -146,7 +167,9 @@ test('a busy host cannot be assigned a second task by a transfer under an alias'
   await f.grant('acting', 'one');
   await f.grant('original', 'two');
   await f.grant('alias', 'two');
+  await invite(f, 'one', 'acting', role, 'host');
   assert.equal((await f.claim('acting', 'one')).code, 0);
+  await invite(f, 'two', 'original', role, 'host');
   assert.equal((await f.claim('original', 'two')).code, 0);
   const before = (await f.ok('inspect')).result;
   const blocked = await f.raw('transfer', { taskId: 'two', taskRevision: 3, newWorkerId: 'alias',
@@ -232,10 +255,12 @@ test('return preserves the freeze when the original executor has moved on to oth
   const { f } = await scenario(t);
   await observe(f, 'author');
   for (const id of ['one', 'two']) await f.grant('author', id);
+  await invite(f, 'one', 'author', role, 'host');
   const owner = { actorId: 'author', workerToken: f.workers.author, taskId: 'one', claimToken: secret() };
   const assignment = (await f.ok('claim', { ...owner, taskRevision: 2 })).result.assignment;
   await f.ok('submit', { ...owner, assignmentId: assignment.id, taskRevision: 3,
     inputRevision: 'original', writesStopped: true, processStopped: true, evidenceRefs });
+  await invite(f, 'two', 'author', role, 'host');
   assert.equal((await f.claim('author', 'two')).code, 0);
   const snapshot = (await f.ok('inspect')).result;
   const returned = await f.raw('return', { taskId: 'one', taskRevision: 4, reason: 'New defect found' });

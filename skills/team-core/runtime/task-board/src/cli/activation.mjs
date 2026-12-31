@@ -13,7 +13,9 @@ try {
       requiredFlags: ['--project-root', '--stdin'],
       optionalFlags: ['--record-only'],
       actions: ['activate', 'resume', 'recover-service', 'reopen-service', 'migrate-service', 'record-open-result', 'prepare-request', 'prepare-next-task'],
-      nextTask: 'prepare-next-task or nextTask on an activate request explicitly selects approved new work with retained Board credentials; wrapper -TaskPath supplies the public spec.',
+      nextTask: 'prepare-next-task or nextTask on an activate request selects new Lead-only work with retained Board credentials; wrapper -TaskPath supplies the public spec.',
+      ownership: 'Lead activation defaults to eligibleRoles ["lead"] and allowLeadInline true. '
+        + 'For delegated work, frozen checks or cross-checkout reads use sync-task prepare, then schedule.',
       presentationOnly: { action:'reopen-service', requiredFields:['servicePresentation.expectedServiceId','servicePresentation.evidenceRefs'], result:'presentation-only; taskExecution:not-resumed' },
       scopeConflict: { state: 'enabled', activationScope: 'presentation-only',
         taskExecution: 'not-resumed', reasonCode: 'SCOPE_CONFLICT' },

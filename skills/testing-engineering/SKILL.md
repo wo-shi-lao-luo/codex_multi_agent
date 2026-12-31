@@ -5,7 +5,7 @@ description: Plan and implement focused, evidence-backed tests for changed behav
 
 # Testing engineering
 
-Use this Skill to design and verify meaningful tests. Read the shared [execution contract](../team-core/references/execution-contract.md), [execution templates](../team-core/references/execution-templates.md), [TDD protocol](../team-core/references/tdd-protocol.md), and [Test & Acceptance Contract](../team-core/references/test-acceptance-contract.md) in full; tests should demonstrate behavior and risk coverage, not mirror implementation details.
+Use this Skill to design and verify meaningful tests. Apply the relevant sections of the shared [execution contract](../team-core/references/execution-contract.md), [execution templates](../team-core/references/execution-templates.md), [TDD protocol](../team-core/references/tdd-protocol.md), and [Test & Acceptance Contract](../team-core/references/test-acceptance-contract.md); tests should demonstrate behavior and risk coverage, not mirror implementation details.
 
 When a migration changes test sources or harnesses across modules, treat that work as implementation with an explicit owner and exact paths under the shared [migration batching guidance](../team-core/references/execution-contract.md#migration-batches-and-progress). Keep it distinct from test execution and the Tester’s assigned acceptance/verification work. Report batch progress through the existing packet or record; Lead inquiries follow [role routing](../team-core/references/role-routing.md#lead-progress-inquiries).
 

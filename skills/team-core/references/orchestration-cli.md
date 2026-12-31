@@ -1,8 +1,10 @@
 # Coordinating a dispatch with the Board
 
-Lead-only, on demand. For task selection and failure return use [orchestration](orchestration.md). For the credential envelope, private stdin and binding see [Board CLI](task-coordination.md#task-synchronization-cli). Never pass credentials in prompts or examples. Keep the authenticated Lead in control. Every CLI operation ends after one bounded request.
+Lead-only, on demand. For task selection and failure return use [orchestration](orchestration.md). For the credential envelope, private stdin and binding see [Board CLI](board-operations.md#task-synchronization-cli). Never pass credentials in prompts or examples. Keep the authenticated Lead in control. Every CLI operation ends after one bounded request.
 
 ## Schedule and dispatch
+
+Use this route for every new delegated package. Successful `sync-task prepare` or `dispatch-next` enables managed dispatch for subsequent tasks on this Board, even via raw `add`. A prepared task retains this requirement after release or amendment. A grant, manual dispatch log or old assign command cannot replace a confirmed invitation. For a new delegated owner stop and release safely, then redispatch. Keep explicit Lead-inline approval and existing legacy task contracts intact. Never switch to a fresh legacy board to evade checks.
 
 1. Prepare approved work with `sync-task` action `prepare`. Use narrow paths and named resources. Include the actual dependency gate. Use the registered execution workspace. Explicit, positive integer priorities run in ascending order. Unspecified or other priorities follow. Ties favor more direct open consumers, then stable task ID. This is a deterministic heuristic, not an estimate of duration.
 2. Call `schedule` with the normal Lead query credentials. Omit `slots` for discovery before capacity is known. An empty array means no available seats. Each of at most six entries represents one currently observed opportunity to start or reuse a named role. Include `workerId` only for a verified free registered worker with a known host principal. Never count a configured ceiling as availability. Repeated roles are distinct seats. This sample shows the fields **in addition** to the private envelope.
@@ -41,7 +43,12 @@ Use [isolated worktrees](isolated-worktrees.md) for the Git lifecycle. Register 
 }
 ```
 
-A preview selects candidates without running Git. At `dispatch-next` send the same check object (without credentials) for each secondary execution or write root in `workspaceChecks`, with up to six entries total. A main-only job can run in a non-Git directory or alongside user edits. Include a `main` check when that task requires a clean version. Declare only the dependencies the job actually needs. A directory check proves neither its contents nor the user's ability to run the program.
+A preview selects candidates without running Git. At `dispatch-next` supply `workspaceChecks` without credentials:
+
+- Pin every secondary execution, read, typed source or write root. Include `main` when referenced from another checkout. Split packages requiring more than six checks. A main-only job may use a non-Git directory or coexist with user edits. Pin `main` if cleanliness matters.
+- A read or typed input in another checkout requires managed dispatch even for a direct claim. At claim replay and new evidence submission, recheck the revision, branch and declared assets. Keep foreign inputs clean. Only paths explicitly assigned for output may be dirty after claim. A historical submission receipt records the original result, not a fresh check. A changed input or missing historical pin stops affected work. Reconcile the actual host, confirm writes and processes stopped, release an active assignment and dispatch afresh instead of transferring it.
+- For an older unclaimed invitation missing pins, withdraw only when stopped. Use `record-dispatch` with the same attempt, `failed`, `writesStopped:true`, `processStopped:true` and evidence. Preview again with the current revision.
+- Declare only dependencies the job needs. Checking a directory proves neither its contents nor the user's ability to run the program.
 
 Require `ready: true`. A problem index refers to the zero-based input order. Missing assets, dirty state, an unverifiable Git configuration and mismatched pins stop affected work. The isolated status probe honors the scalar Git `core.autocrlf` setting without loading global filters or config includes into status. Inspect private or generated prerequisites through approved project checks. A successful observation establishes no port, database, process, content or execution guarantee. Keep credentials local.
 

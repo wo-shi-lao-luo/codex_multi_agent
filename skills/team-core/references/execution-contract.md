@@ -38,7 +38,7 @@ Delivery checks are also risk-proportional. For an authorized routine commit, pu
 
 On each new user instruction, priority change and work handoff, apply the [development observer checkpoint](task-coordination.md#development-observer). For active legacy coordination, apply [Board synchronization and executor focus](task-coordination.md#new-instruction-synchronization-checkpoint) before dependent execution. Before any child creation or resumed assignment, apply the [delegation necessity checkpoint](role-routing.md#delegation-necessity-checkpoint). Several serial responsibilities do not require several executors; several cards do not establish concurrent work.
 
-On a new message that explicitly evaluates or corrects a Team task, including a directly related follow-up after handoff, the Lead applies [local user feedback capture](feedback-recording.md#capture-explicit-user-feedback) before the requested response or rework. This checkpoint is shared by direct workflows and `$team`; apply it once per message, on either risk path and regardless of Board availability.
+On a message that evaluates, corrects or questions a concrete omission in a Team result, including a directly related follow-up after handoff, the Lead applies [local user feedback capture](feedback-recording.md#capture-explicit-user-feedback) before the requested response or rework. This checkpoint is shared by direct workflows and `$team`; apply it once per message and distinguish separate issues, on either risk path and regardless of Board availability.
 
 For a serial outcome the Lead may implement, plan tests and self-check. Identify [parallel packages](orchestration.md#split-decision) before broad ownership. For material implementations obtain independent `team-reviewer` review of the integrated change. Use `team-tester` for independent software evaluation and `team-ai-tester` for [application AI evaluation](ai-evaluation.md) as applicable. Keep delegated production and test ownership disjoint. A missing required gate stays pending.
 
@@ -84,7 +84,7 @@ When a task includes persistent diagnosis or repair, declare its mode, issue ide
 
 For new applications, multi-stage work or material boundary changes, apply the [Project Blueprint contract](project-blueprint.md) before the stage contract. Discover existing code before adopting a baseline. Apply its local cleanup and structural approval boundaries. Map each stage to modules and file responsibilities, and review that mapping against the final diff.
 
-For a material architecture, contract, workflow/state, configuration/eligibility, persisted-data/job, or compatibility migration, also use the conditional [architecture and contract migration guide](architecture-migration.md). Record its applicability and trace-map location in the Work/Verification record; an unchanged internal/model-only swap does not require an exhaustive migration pass.
+For a material architecture, contract, workflow/state, configuration/eligibility, persisted-data/job, or compatibility migration, also use the conditional [architecture and contract migration guide](architecture-migration.md). Record its applicability and trace-map location in the Work/Verification record; an unchanged internal/model-only swap does not require an exhaustive migration pass. For shared behavior, [trace connected readers and writers](architecture-migration.md#follow-connected-behavior) even if their files do not change.
 
 **Input:** task record and discovery evidence.
 
@@ -116,7 +116,7 @@ For documentation changes, apply the assigned document purpose while editing. In
 
 ## 5. Verify
 
-Have the writer check [placement in the actual diff](file-ownership.md#file-responsibilities-and-placement) before handoff. Use the existing review when independent review is due.
+Have the writer check [placement in the actual diff](file-ownership.md#file-responsibilities-and-placement) before handoff. Use the existing review when independent review is due. Reconcile the actual diff against the affected readers, including unchanged ones. Verify a representative transition across the boundary before claiming integrated success.
 
 Include the code comment and readability contracts' writer self-checks and, when review is assigned, semantic review of comments and readability. Record inspected scope and outcome; automated checks alone do not establish documentation correctness or semantic equivalence.
 
@@ -129,6 +129,8 @@ Include the code comment and readability contracts' writer self-checks and, when
 Reconcile the invocation ledger against actual role-selector arguments, returned agent handles and available identity evidence. Disclose deviations and unknown models rather than inferring runtime identity from source configuration.
 
 ## 6. Handoff
+
+For user-reported gaps, [check capture and explain confirmed escapes](feedback-recording.md#follow-through-on-a-reported-gap) before reporting closure.
 
 **Input:** completed and verified bounded work.
 

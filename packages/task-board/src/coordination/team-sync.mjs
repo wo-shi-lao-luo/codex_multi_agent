@@ -21,6 +21,8 @@ export function syncTask(tx, input, context, mutate) {
     'INVALID_INPUT', 'sync-task.action must be prepare, assign or report.');
   if (input.action === 'prepare') {
     requireValue(input.contractApproved === true, 'UNAUTHORIZED', 'contractApproved:true is required.');
+    // Adoption is atomic with preparation. Older tasks keep their original grant contract.
+    tx.board.managedDispatch = true;
     const added = mutate(tx, 'add', input, context);
     return mutate(tx, 'approve', { ...input, taskId: added.task.id,
       taskRevision: added.task.taskRevision }, context);

@@ -1,5 +1,38 @@
 /** Validate public request structure without echoing values or touching project state. */
 import { executorIdentity } from '../domain/executor.mjs';
+import { foreignReadRoots } from '../domain/workspace-scope.mjs';
+
+/** Reject explicit contracts the legacy Lead-only flow cannot honor, before any writes. */
+export function invalidLeadActivationTask(task) {
+  if (!task || typeof task !== 'object') return;
+  const invalidFields = [];
+  const roles = task.eligibleRoles;
+  if (Object.hasOwn(task, 'eligibleRoles')
+      && (!Array.isArray(roles) || roles.length !== 1 || roles[0] !== 'lead')) {
+    invalidFields.push('task.eligibleRoles');
+  }
+  if (Object.hasOwn(task, 'allowLeadInline') && task.allowLeadInline !== true) {
+    invalidFields.push('task.allowLeadInline');
+  }
+  // Resume can reuse the initial report without going through claim. Check eligibility
+  // before any journal write, including preparation for a retained Board.
+  if (Array.isArray(task.dependencies) && task.dependencies.some(d => d?.gate === 'frozen-submission')) {
+    invalidFields.push('task.dependencies');
+  }
+  if (task.verification != null) invalidFields.push('task.verification');
+  if (foreignReadRoots({ ...task, sourceRefs: [] }).length) invalidFields.push('task.scope.read');
+  if (foreignReadRoots({ ...task, scope: {} }).length) invalidFields.push('task.sourceRefs');
+  if (invalidFields.length) {
+    return {
+      state: 'activation-pending',
+      taskExecution: 'not-resumed',
+      reasonCode: 'LEAD_INLINE_TASK_REQUIRED',
+      invalidFields,
+      nextStep: 'Legacy activation accepts only Lead-inline tasks. For delegated work, use sync-task prepare '
+        + '(sync-task with action "prepare") with the approved task contract.',
+    };
+  }
+}
 export function requestIssues(request, { prepare = false } = {}) {
   const missingFields = [];
   const invalidFields = [];

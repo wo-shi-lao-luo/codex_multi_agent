@@ -67,9 +67,10 @@ test('P1A.graphCas', async t => {
 test('P1A.outputInvalidation', async t => {
   const f = await fixture(t);
   await f.worker('w1');
-  await f.worker('reviewer');
+  await f.worker('reviewer', 'team-tester');
   await f.task('writer');
-  await f.task('review', 'src/review.mjs', [{ taskId: 'writer', gate: 'frozen-submission' }]);
+  await f.task('review', 'tests/review.mjs', [{ taskId: 'writer', gate: 'frozen-submission' }],
+    'team-tester');
   await f.task('consumer', 'src/consumer.mjs', [{ taskId: 'review', gate: 'accepted-result' }]);
   await f.task('unrelated');
   const owner = await claim(f, 'writer');

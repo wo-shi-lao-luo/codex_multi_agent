@@ -91,7 +91,8 @@ commands.at(-1).conditions.push(
   { when: 'action=assign', requiredFields: ['taskId', 'taskRevision', 'approvalRevision', 'workerId', 'claimToken'] },
   { when: 'action=report', requiredFields: ['taskId', 'taskRevision', 'workerId', 'assignmentId', 'claimToken'] },
 );
-commands.at(-1).notes = 'One atomic operation/receipt: prepare adds and approves the explicit contract; '
+commands.at(-1).notes = 'One atomic operation/receipt: prepare adds and approves the explicit contract. '
+  + 'Delegated claims require schedule, dispatch-next and confirmed record-dispatch first. '
   + 'assign grants then allocates an existing observed worker; report records a milestone through the '
   + 'registered inline/proxy/recorded mode. Direct workers report themselves. No spawn, auto-accept, '
   + 'implicit submit, reset or scope expansion. Retain the exact operationId and request on uncertain retry; '
@@ -101,6 +102,12 @@ write('add', ['task', 'task.id', 'task.title', 'task.outcome', 'task.sourceRefs'
   'task.scope.write', 'task.resources', 'task.dependencies', 'task.requiredSkills',
   'task.responsibilities', 'task.allowLeadInline', 'task.workspaceId', 'task.acceptancePolicy',
   'task.verification']);
+commands.at(-1).notes = 'Compatibility operation. Use sync-task prepare for new delegated packages. '
+  + 'On an adopted Board, raw add retains the same managed dispatch requirement. '
+  + 'Use accepted-result for production dependencies. Only tester/reviewer '
+  + 'roles without Lead-inline may consume frozen-submission. Independent checks require exactly '
+  + 'one frozen subject matching verification and eligible roles matching its kind. '
+  + 'Cross-checkout reads require dispatch-next, including after a change of owner.';
 write('grant', ['taskId', 'workerId', 'approvalRevision'],
   ['executionMode', 'approvedResponsibilities']);
 write('workspace-retire', ['workspaceId', 'expectedRevision', 'expectedHead', 'expectedBranch',
@@ -167,8 +174,8 @@ write('recover', ['expectedBoardRevision', 'externalEffectsReviewed', 'decisions
 write('dispatch-next', ['attemptId', 'expectedRevision', 'taskId', 'role', 'slot', 'slots',
   'evidenceRefs'], ['taskIds', 'workspaceChecks']);
 commands.at(-1).notes = 'Lead-only, single-use intent from schedule. A lost reply requires inspecting '
-  + 'pending attempts. Supply workspaceChecks (workspace-preflight fields) for every secondary '
-  + 'execution or write root listed in requiredWorkspaces. Rechecked at claim. Resolve via '
+  + 'pending attempts. Supply workspaceChecks (workspace-preflight fields) for each execution, '
+  + 'read, typed source or write root in requiredWorkspaces. Rechecked at claim. Resolve via '
   + 'record-dispatch, then use normal authorization and assignment.';
 write('record-dispatch', ['attemptId', 'role', 'status', 'capacityObservation',
   'capacityObservation.available', 'capacityObservation.evidenceRefs', 'evidenceRefs'],

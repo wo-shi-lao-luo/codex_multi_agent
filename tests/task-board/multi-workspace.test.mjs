@@ -793,3 +793,78 @@ test('schedule protects old physical writer holds across amend and cancel until 
     afterRelease: [['replacement'], ['alias-replacement']],
   });
 });
+
+// A reviewer can run in main while inspecting a different checkout. A clean HEAD switch
+// after invitation must stop the claim even if the original path and branch still exist.
+test('read-only checkout is pinned at dispatch and checked again at claim', t =>
+  checkReadPin(t, false));
+
+// A report may dirty its own output directory, but must not mask a changed input or revision.
+test('mixed checkout keeps the read pin while allowing declared reports', t =>
+  checkReadPin(t, true));
+
+async function checkReadPin(t, withReport) {
+  const f = await worktrees(t);
+  const workspaceId = 'slice';
+  await f.ok('workspace-register', { workspace: { id: workspaceId, root: f.checkout } });
+  const role = 'team-tester';
+  const claim = await workspaceTask(f, 'case', 'main', {
+    role, scope: { read: [{ workspaceId, path: 'tracked.txt' }],
+      write: withReport ? [{ workspaceId, path: 'reports' }] : [] },
+  });
+  const slots = [{ role }];
+  // A valid manual grant alone cannot establish the revision of the other checkout.
+  const manual = await f.at(f.project, 'claim', claim);
+  assert.equal(manual.reply.error?.code, 'RECOVERY_REQUIRED');
+  const ready = (await f.ok('ready')).result.tasks;
+  assert.ok(!ready.some(row => row.id === claim.taskId));
+  const view = (await f.ok('schedule', { slots })).result;
+  assert.deepEqual(view.selected[0].requiredWorkspaces, [workspaceId]);
+  const evidenceRefs = ['fixture/observed'];
+  const attempt = { taskId: claim.taskId, attemptId: 'read', role, slots, slot: 0,
+    expectedRevision: view.revision, evidenceRefs };
+  assert.equal((await f.raw('dispatch-next', attempt)).reply.error.code, 'INVALID_INPUT');
+  const git = (...args) => execFileSync('git', ['-C', f.checkout, ...args],
+    { encoding: 'utf8', stdio: 'pipe' }).trim();
+  const expectedHead = git('rev-parse', 'HEAD');
+  await f.ok('dispatch-next', { ...attempt, workspaceChecks: [
+    { workspaceId, expectedHead, expectedBranch: null, required: [] },
+  ] });
+  const workerId = 'read-worker';
+  const workerToken = secret();
+  await f.ok('register', { worker: { id: workerId, hostId: 'fixture', role, mode: 'direct',
+    capabilities: ['write'], workerToken, principal: { hostId: 'fixture', agentId: workerId, evidenceRefs } } });
+  await f.ok('record-dispatch', { taskId: claim.taskId, role, status: 'known', attemptId: 'read',
+    hostId: 'fixture', workerId, capacityObservation: { available: true, evidenceRefs }, evidenceRefs });
+  await f.ok('grant', { taskId: claim.taskId, workerId, approvalRevision: 2 });
+  const payload = { ...claim, actorId: workerId, workerToken, operationId: 'read-pin-claim' };
+  git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+    '-c', 'core.hooksPath=NUL', 'commit', '--allow-empty', '-m', 'New revision');
+  const denied = await f.at(f.project, 'claim', payload);
+  assert.equal(denied.reply.error.code, 'CONFLICT');
+  assert.equal((await f.ok('schedule')).result.pending[0].status, 'known');
+  git('switch', '--detach', expectedHead);
+  const assigned = await f.at(f.project, 'claim', payload);
+  assert.equal(assigned.code, 0, JSON.stringify(assigned.reply.error));
+  const submission = {
+    ...payload, operationId: 'read-pin-submit', assignmentId: assigned.reply.result.assignment.id,
+    taskRevision: 3, inputRevision: 'fixture-frozen', writesStopped: true, processStopped: true,
+    evidenceRefs: ['fixture/review'],
+  };
+  // A receipt for the correct revision must not attest the same path at a later revision.
+  git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+    '-c', 'core.hooksPath=NUL', 'commit', '--allow-empty', '-m', 'Post-claim drift');
+  assert.equal((await f.at(f.project, 'claim', payload)).reply.error?.code, 'CONFLICT');
+  assert.equal((await f.at(f.project, 'submit', submission)).reply.error?.code, 'CONFLICT');
+  git('switch', '--detach', expectedHead);
+  if (withReport) {
+    await mkdir(join(f.checkout, 'reports'), { recursive: true });
+    await writeFile(join(f.checkout, 'reports', 'result.txt'), 'legitimate report');
+    assert.equal((await f.at(f.project, 'claim', payload)).code, 0);
+    const neighbor = join(f.checkout, 'reports-other.txt');
+    await writeFile(neighbor, 'outside approved output');
+    assert.equal((await f.at(f.project, 'submit', submission)).reply.error?.code, 'CONFLICT');
+    await rm(neighbor);
+  }
+  assert.equal((await f.at(f.project, 'submit', submission)).code, 0);
+}

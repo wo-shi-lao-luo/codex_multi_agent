@@ -20,6 +20,10 @@ Use one current finding/coverage record rather than a second tracker.
    data/state owners, dependencies, configuration, fallbacks and failure/recovery
    paths. Inspect actual consumers and affected existing behavior. Load focused
    context as questions arise rather than reading the whole repository by default.
+   For shared behavior, independently pick an unchanged consumer and trace its
+   output back to the authority using [connected behavior](architecture-migration.md#follow-connected-behavior).
+   Challenge the author's reachability assumptions with a transition and an
+   unaffected control. Record mismatches or untested edges in existing findings.
 4. **Select risk coverage.** Assess applicable correctness, authorization, security,
    data, concurrency, compatibility, resilience, performance, UI and maintenance.
    Retain existing comment/readability/UI/test obligations. Record excluded or
@@ -117,6 +121,8 @@ in its appropriate location; or removed after usage/compatibility checks. Git hi
 usually preserves superseded implementations. A `legacy/` folder alone is not lifecycle
 management. Review never authorizes deletion, relocation, deduplication or redesign.
 Record broader historical debt separately with impact and a bounded follow-up scope.
+
+For a material change to an invariant, independently [challenge the surviving entry paths](architecture-migration.md#challenge-the-migration-from-the-old-entry). Require behavior evidence and a control for each distinct enforcement boundary.
 
 For a material replacement, compare the declared current documents and folder map with
 their bodies, default commands, package/build/test entrypoints and the implementation

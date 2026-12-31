@@ -1,6 +1,7 @@
 /** Lead-controlled contract changes and ownership transitions; all calls run inside storage UOW. */
 import { busyExecutor, inFlight } from '../domain/dispatch-state.mjs';
-import { dispatchUnknown } from './dispatch.mjs';
+import { dispatchUnknown, verifyAssignedReads } from './dispatch.mjs';
+import { foreignReadRoots } from '../domain/workspace-scope.mjs';
 import { managedHold } from './resources.mjs';
 import { executorBinding, roleEligible, validateExecutionContract } from '../domain/executor.mjs';
 import { collectTaskWorkspaceIds, normalizeWorkspaceScope, scopeResourceKey }
@@ -171,6 +172,7 @@ export function lifecycle(tx, operation, input, helpers) {
     requireValue(task.inputValid === true && !task.needsReconcile && dependenciesReady(tx, task),
       'DEPENDENCY_BLOCKED', 'Applicable inputs must be reconciled before returning to execution.');
     const worker = tx.workers.get(owner.workerId);
+    verifyAssignedReads(tx, task, owner);
     currentExecutionEligibility(tx, task, { worker,
       grant: tx.grants.get(compositeId(task.id, owner.workerId)), record: owner,
       requireGrant: true, requireActive: true });
@@ -204,6 +206,8 @@ export function lifecycle(tx, operation, input, helpers) {
     }
   }
   if (operation === 'transfer') {
+    requireValue(!foreignReadRoots(task).length, 'RECOVERY_REQUIRED',
+      'Release stopped cross-checkout work and dispatch again with current read pins.');
     requireValue(!task.questionHold, 'QUESTION_PENDING', 'Resolve the approval hold before transfer.');
     requireValue(input.writesStopped === true && input.processStopped === true,
       'RECOVERY_REQUIRED', 'Transfer requires stopped writers and processes.');
@@ -218,6 +222,8 @@ export function lifecycle(tx, operation, input, helpers) {
       input.expectedApprovalRevision === task.approvalRevision,
       'UNAUTHORIZED', 'The new owner requires current explicit authorization.');
     requireValue(!busyExecutor(tx, worker, task.id), 'CONFLICT', 'The observed executor is already working.');
+    requireValue(!task.dispatchRequired || worker.mode === 'lead-inline',
+      'RECOVERY_REQUIRED', 'Release stopped work and dispatch a new delegated owner.');
     requireValue(!dispatchUnknown(tx, worker, task) &&
       !(tx.board.dispatchAttempts ?? []).some(a => a.taskId === task.id && a.selection && inFlight(a)),
       'RECOVERY_REQUIRED', 'Reconcile any pending host invitation before transferring ownership.');

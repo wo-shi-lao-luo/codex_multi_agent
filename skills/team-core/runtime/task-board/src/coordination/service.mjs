@@ -2,18 +2,19 @@
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { busyExecutor } from '../domain/dispatch-state.mjs';
 import { resourcesAvailable } from './resources.mjs';
-import { schedule, dispatchNext } from './schedule.mjs';
+import { schedule, dispatchNext, dispatchView } from './schedule.mjs';
 import { retireWorkspace } from './workspace-retirement.mjs';
 import { preflightWorkspace } from './workspace-preflight.mjs';
 import { BoardError } from '../domain/errors.mjs';
 import { compositeId } from '../domain/identity.mjs';
-import { dependenciesReady, consumeDependencies, consumableResult } from '../domain/graph.mjs';
+import { dependenciesReady, consumeDependencies, consumableResult, validateDependencyInputs }
+  from '../domain/graph.mjs';
 import { lifecycle, lifecycleOperations } from './lifecycle.mjs';
 import { currentExecutionEligibility, currentAuthorization, executionBinding } from '../domain/execution.mjs';
 import { questionOperations, questionMutation, effectivePending, projectQuestion, questionPolicy,
   assertNoBackpressure } from '../questions/service.mjs';
 import { blocksExecution } from '../questions/service.mjs';
-import { recordDispatch, dispatchUnknown, consumeDispatch } from './dispatch.mjs';
+import { recordDispatch, dispatchUnknown, consumeDispatch, verifyAssignedReads } from './dispatch.mjs';
 import { compactQuery, readiness, snapshotContext } from './projection.mjs';
 import { validateSourceRefs, requireCurrentSources, observeSources, resetSourceObservation }
   from '../sources/adapter.mjs';
@@ -110,6 +111,7 @@ export function authorizeReplay(tx, operation, input, result, context = {}) {
       'STALE_ASSIGNMENT', 'Transferred allocation is no longer current.');
     authenticate(input.newClaimToken, assignment.tokenHash);
     const task = tx.tasks.get(assignment.taskId);
+    verifyAssignedReads(tx, task, assignment);
     currentExecutionEligibility(tx, task, { worker: tx.workers.get(assignment.workerId),
       grant: tx.grants.get(compositeId(task.id, assignment.workerId)),
       record: assignment, requireGrant: true, requireActive: true });
@@ -169,6 +171,7 @@ export function authorizeReplay(tx, operation, input, result, context = {}) {
   authenticate(input.claimToken, assignment.tokenHash);
   const task = tx.tasks.get(assignment.taskId);
   if (worker?.mode === 'direct') requireExecutionCwd(tx, task, context.cwd);
+  if (operation === 'claim') verifyAssignedReads(tx, task, assignment);
   // A receipt describes historical success. Later phases do not revoke a still-current allocation;
   // current credentials and immutable input bindings below remain the replay authority boundary.
   currentExecutionEligibility(tx, task, { worker,
@@ -359,6 +362,8 @@ function mutateAuthorized(tx, operation, input, worker, provenance) {
     const read = (item.scope?.read ?? []).map(value =>
       normalizeWorkspaceScope(tx, item, value, normalizeScope));
     const task = { id: item.id, title: item.title, outcome: item.outcome,
+      // The legacy add command cannot bypass managed dispatch after adoption.
+      ...(tx.board.managedDispatch && { dispatchRequired: true }),
       sourceRefs: item.sourceRefs, acceptanceRefs: item.acceptanceRefs,
       requiredSkills: item.requiredSkills ?? [], responsibilities: item.responsibilities ?? [],
       allowLeadInline: item.allowLeadInline === true, workspaceId: item.workspaceId ?? 'main',
@@ -370,11 +375,7 @@ function mutateAuthorized(tx, operation, input, worker, provenance) {
       needsReconcile: false, cleanupPending: false, resources: item.resources ?? [],
       executionRevision: 1 };
     workspaceBindings(tx, collectTaskWorkspaceIds(task, tx));
-    for (const edge of item.dependencies ?? []) {
-      requireValue(['accepted-result', 'frozen-submission'].includes(edge.gate) &&
-        edge.taskId !== item.id && tx.tasks.get(edge.taskId),
-        'INVALID_INPUT', 'Dependency must reference an existing task and a supported gate.');
-    }
+    validateDependencyInputs(tx, task.id, item.dependencies ?? []);
     tx.tasks.put(task);
     for (const edge of item.dependencies ?? []) {
       tx.dependencies.put({ id: compositeId(item.id, edge.taskId), taskId: item.id,
@@ -449,8 +450,8 @@ function mutateAuthorized(tx, operation, input, worker, provenance) {
       tokenHash: tokenHash(input.claimToken), approvalRevision: task.approvalRevision,
       generation: tx.board.generation, ...executorBinding(worker, provenance),
       actualExecutor: executorBinding(worker, provenance), ...executionBinding(tx, task) };
+    consumeDispatch(tx, task, assignment, worker);
     tx.assignments.put(assignment);
-    consumeDispatch(tx, task, assignment);
     consumeDependencies(tx, task);
     for (const resource of tx.taskResources.list({ taskId: task.id })) {
       tx.reservations.put({ ...resource, id: randomUUID(), assignmentId: assignment.id, active: true });
@@ -468,6 +469,7 @@ function mutateAuthorized(tx, operation, input, worker, provenance) {
     authenticate(input.claimToken, assignment.tokenHash);
     requireValue(['running', 'blocked'].includes(task.state), 'CONFLICT', 'Task is not executing.');
     if (operation === 'submit') {
+      verifyAssignedReads(tx, task, assignment);
       requireValue(!task.verification || task.scope.write.length === 0 ||
         worker.capabilities.includes('write'), 'UNAUTHORIZED', 'Verification cannot elevate write permission.');
       requireValue(!effectivePending(tx, task.id).some(question => blocksExecution(tx, question)),
@@ -506,6 +508,8 @@ function mutateAuthorized(tx, operation, input, worker, provenance) {
       }
       let applicable = true;
       try {
+        // A progress update must not resume work against a different read-only revision.
+        if (operation === 'report') verifyAssignedReads(tx, task, assignment);
         currentExecutionEligibility(tx, task, { worker,
           grant: tx.grants.get(compositeId(task.id, worker.id)), record: assignment,
           requireGrant: true, requireActive: true });
@@ -568,7 +572,7 @@ export function publicSnapshot(snapshot, {
   beginWorkspaceObservation(tx);
   try { return redact({ ...lists,
     tasks: lists.tasks.filter(task => includeArchived || task.archived !== true)
-      .map(task => ({ ...task, ...readiness(tx, task, resourcesAvailable),
+      .map(task => ({ ...task, ...readiness(tx, task, resourcesAvailable), ...dispatchView(tx, task),
         ...(includeManualConfirmation ? { manualConfirmation: manualConfirmationView(tx, task) } : {}) })),
     questions: lists.questions.map(question => projectQuestion(tx, question)),
     questionPolicy: questionPolicy(board), schemaVersion: 1, databaseSchemaVersion: board.schemaVersion,
@@ -619,9 +623,10 @@ export function query(tx, operation, input) {
       return { taskId: task.id, taskRevision: task.taskRevision, inputRevision: task.inputRevision,
         observation: observeSources(tx, task) };
     }
-    return { task: { ...task, ...readiness(tx, task, resourcesAvailable, worker) },
+    return { task: { ...task, ...readiness(tx, task, resourcesAvailable, worker),
+      ...(!worker && dispatchView(tx, task)) },
       assignment: redact(tx.assignments.list({ taskId: task.id, active: true })[0] ?? null),
       submissions: tx.submissions.list({ taskId: task.id }).slice(-20) };
   }
-  return redact(compactQuery(tx, operation, input, worker, resourcesAvailable));
+  return redact(compactQuery(tx, operation, input, worker, resourcesAvailable, dispatchView));
 }

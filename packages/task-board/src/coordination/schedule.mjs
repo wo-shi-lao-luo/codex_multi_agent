@@ -5,7 +5,7 @@ import { BoardError } from '../domain/errors.mjs';
 import { currentExecutionEligibility } from '../domain/execution.mjs';
 import { readOnlyRole, requireWorkerScope } from '../domain/executor.mjs';
 import { compositeId } from '../domain/identity.mjs';
-import { executionRoots, verifyDispatchInputs } from './dispatch-inputs.mjs';
+import { executionRoots, MAX_DISPATCH_CHECKS, verifyDispatchInputs } from './dispatch-inputs.mjs';
 import { chooseBatch } from './dispatch-plan.mjs';
 import { inFlight, occupiedAssignments } from '../domain/dispatch-state.mjs';
 import { recordDispatch, roleUnresolved, subjectIdentity, usableSeat } from './dispatch.mjs';
@@ -67,11 +67,14 @@ function conflicts(tx, a, b) {
 }
 
 /** Report only short codes. Workspace roots, credentials and evidence stay on their original paths. */
-function candidate(tx, task, unlocks) {
+function candidate(tx, task, unlocks, invited) {
   const hold = assignmentBarrier(tx, task);
   if (hold) return { id: task.id, reason: hold.readinessReason };
   try {
     currentExecutionEligibility(tx, task);
+    if (executionRoots(task).length > MAX_DISPATCH_CHECKS) {
+      return { id: task.id, reason: 'WORKSPACE_CHECK_LIMIT' };
+    }
     if (!resourcesAvailable(tx, task, { scheduling: true })) {
       return { id: task.id, reason: 'SCOPE_CONFLICT' };
     }
@@ -79,13 +82,49 @@ function candidate(tx, task, unlocks) {
     if (task.verification && !author) return { id: task.id, reason: 'SUBJECT_IDENTITY_UNKNOWN' };
     const roles = eligibleRoles(task);
     if (!roles.length) return { id: task.id, reason: 'NO_ELIGIBLE_ROLE' };
-    return { id: task.id, task, author, roles, resources: tx.taskResources.list({ taskId: task.id }),
+    const item = { id: task.id, task, author, roles, resources: tx.taskResources.list({ taskId: task.id }),
       priority: Number.isSafeInteger(task.priority) && task.priority > 0 ? task.priority : 0,
-      unlocks: unlocks.get(task.id) ?? 0 };
+      unlocks: unlocks?.get(task.id) ?? 0 };
+    if (invited.some(other => other.task.id !== item.id && conflicts(tx, item, other))) {
+      return { id: item.id, reason: 'DISPATCH_CONFLICT' };
+    }
+    return item;
   } catch (error) {
     if (!error.code) throw error;
     return { id: task.id, reason: error.code };
   }
+}
+
+// Legacy host intents have no selection or reservation. Both projections must still honor them.
+function legacyInvitations(tx, pending) {
+  return pending.flatMap(attempt => {
+    const task = !attempt.selection && attempt.taskId && tx.tasks.get(attempt.taskId);
+    return task ? [{ task, resources: tx.taskResources.list({ taskId: task.id }) }] : [];
+  });
+}
+
+/** Expose only the durable queue stage. A preview, open grant or host seat is not a start. */
+export function dispatchView(tx, task) {
+  if (!['open', 'closed', 'canceled'].includes(task.state)) return {};
+  const pending = (tx.board.dispatchAttempts ?? []).filter(inFlight);
+  const invitation = pending.find(row => row.taskId === task.id);
+  // Revocation does not undo an external launch. Its destination can remain held
+  // before the worker has claimed, when there are no reservation rows to inspect.
+  if (task.state !== 'open') {
+    return invitation ? { dispatchState: 'releasing', dispatchReason: 'PENDING_DISPATCH' } : {};
+  }
+  if (!task.dispatchRequired && !invitation) return {};
+  const item = candidate(tx, task, null, legacyInvitations(tx, pending));
+  if (item.reason && item.reason !== 'NO_ELIGIBLE_ROLE') {
+    return { dispatchState: 'blocked', dispatchReason: item.reason };
+  }
+  if ((invitation && !invitation.selection) || invitation?.status === 'unknown' ||
+      (!invitation && item.roles?.every(role => roleUnresolved(pending, role)))) {
+    return { dispatchState: 'blocked', dispatchReason: 'UNKNOWN_DISPATCH' };
+  }
+  if (invitation) return { dispatchState: 'dispatched' };
+  if (item.reason) return task.allowLeadInline ? {} : { dispatchState: 'blocked' };
+  return { dispatchState: 'queued' };
 }
 
 function requestedTasks(tx, ids) {
@@ -112,12 +151,9 @@ export function schedule(tx, input) {
   const pending = (tx.board.dispatchAttempts ?? []).filter(inFlight);
   // Pre-claim invitations have no reservation rows. Include their work in every subsequent
   // selection, even if the caller requests a different subset of the queue.
-  const invited = [];
+  const invited = legacyInvitations(tx, pending);
   for (const attempt of pending) {
     if (attempt.executorKey) busy.add(attempt.executorKey);
-    // Managed invitations are already checked against manual and scheduled work in resourcesAvailable.
-    const task = !attempt.selection && attempt.taskId && tx.tasks.get(attempt.taskId);
-    if (task) invited.push({ task, resources: tx.taskResources.list({ taskId: task.id }) });
   }
   const tasks = requestedTasks(tx, input.taskIds);
   const unlocks = new Map();
@@ -131,13 +167,9 @@ export function schedule(tx, input) {
   const candidates = new Map();
   const blocked = [];
   for (const task of tasks) {
-    const item = candidate(tx, task, unlocks);
+    const item = candidate(tx, task, unlocks, invited);
     if (item.reason) {
       blocked.push(item);
-      continue;
-    }
-    if (invited.some(other => other.task.id !== item.id && conflicts(tx, item, other))) {
-      blocked.push({ id: item.id, reason: 'DISPATCH_CONFLICT' });
       continue;
     }
     item.actions = slots.map(seat => actionFor(tx, item, seat, busy));
@@ -180,6 +212,7 @@ export function dispatchNext(tx, input) {
     item.slot === input.slot);
   if (!selection) throw new BoardError('CONFLICT', 'Refresh the next available dispatch.');
   verifyDispatchInputs(tx, selection, input.workspaceChecks);
+  tx.board.managedDispatch = true;
   const { attempt } = recordDispatch(tx, {
     actorId: input.actorId, attemptId: input.attemptId, role: selection.role, taskId: selection.id,
     status: 'planned', capacityObservation: { available: true, evidenceRefs: input.evidenceRefs },

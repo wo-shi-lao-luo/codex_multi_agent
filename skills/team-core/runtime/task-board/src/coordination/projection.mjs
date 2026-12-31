@@ -3,7 +3,7 @@ import { currentExecutionEligibility } from '../domain/execution.mjs';
 import { compositeId } from '../domain/identity.mjs';
 import { BoardError } from '../domain/errors.mjs';
 import { busyExecutor } from '../domain/dispatch-state.mjs';
-import { dispatchUnknown } from './dispatch.mjs';
+import { dispatchUnknown, missingInvitation } from './dispatch.mjs';
 import { hasPendingHumanStep } from './human-step.mjs';
 import { effectivePending, notification, questionPolicy, projectQuestion }
   from '../questions/service.mjs';
@@ -43,6 +43,10 @@ export function readiness(tx, task, resourcesAvailable, worker) {
       currentExecutionEligibility(tx, task, { worker: candidate,
         grant: tx.grants.get(compositeId(task.id, candidate.id)), requireGrant: true });
       if (candidate.mode === 'lead-proxy' && task.scope.write.length) continue;
+      if (missingInvitation(tx, task, candidate)) {
+        reason = 'Waiting for a managed dispatch invitation.';
+        continue;
+      }
       if (busyExecutor(tx, candidate, task.id)) {
         reason = 'The observed executor is already working.';
         continue;
@@ -91,7 +95,7 @@ export function page(tx, items, input, filter, defaultLimit = 20, maxLimit = 100
 }
 
 /** Return compact task pages or the Lead inbox, bounded without exporting full context by default. */
-export function compactQuery(tx, operation, input, worker, resourcesAvailable) {
+export function compactQuery(tx, operation, input, worker, resourcesAvailable, dispatchView) {
   if (operation === 'inbox') {
     const pending = effectivePending(tx).map(question => {
       const projected = projectQuestion(tx, question);
@@ -119,6 +123,7 @@ export function compactQuery(tx, operation, input, worker, resourcesAvailable) {
   const summaries = tasks.map(task => ({ id: task.id, title: String(task.title).slice(0, 160),
     state: task.state, phase: task.phase, taskRevision: task.taskRevision,
     inputRevision: task.inputRevision, ...readiness(tx, task, resourcesAvailable, worker),
+    ...(!worker && dispatchView?.(tx, task)),
     ownerId: tx.assignments.list({ taskId: task.id, active: true })[0]?.workerId ?? null,
     progress: String(task.progress ?? '').slice(0, 280),
     lastReportAt: task.lastReportAt ?? null,

@@ -20,7 +20,7 @@ For uncertain application AI behavior, use the [AI evaluation contract](../team-
 
 ## Investigate
 
-Read [role routing](../team-core/references/role-routing.md) in full before delegation; apply named-role preflight and preserve actual identity limits. Read [execution templates](../team-core/references/execution-templates.md) in full when creating Task/Debug/Work records, and the [Test & Acceptance Contract](../team-core/references/test-acceptance-contract.md) plus [TDD protocol](../team-core/references/tdd-protocol.md) in full when choosing regression evidence. Read the [repair and diagnosis loop guard](../team-core/references/repair-loop-guard.md) in full for every persistent issue. Read the [handoff format](../team-core/references/handoff-format.md) in full for final roster reporting and [feedback recording](../team-core/references/feedback-recording.md) in full after handoff preparation.
+Before delegation apply relevant [role routing](../team-core/references/role-routing.md) rows and named-role preflight. Use applicable [execution templates](../team-core/references/execution-templates.md), [Test & Acceptance Contract](../team-core/references/test-acceptance-contract.md) and [TDD protocol](../team-core/references/tdd-protocol.md) sections. For persistent issues follow the [repair loop guard](../team-core/references/repair-loop-guard.md). Report the [actual roster](../team-core/references/handoff-format.md).
 
 Apply the shared [repair and diagnosis loop guard](../team-core/references/repair-loop-guard.md) throughout investigation. Keep diagnostics within the authorized scope and respect explicit limits. Carry applicable confirmed constraints using [approved constraint continuity](../team-core/references/approved-constraints.md); debugging does not relax them. For existing source-linked Agent guidance, inspect only relevant evidence with [Agent documentation](../team-core/references/agent-documentation.md). Carry the same issue identity, history and budgets through [outcome-based handoffs](../team-core/references/agent-handoffs.md). This read-only investigation does not edit project docs or source maps.
 
@@ -51,4 +51,4 @@ Recommended fix scope, owner, and verification plan
 Remaining uncertainty or required user decision
 ```
 
-After preparing this investigation handoff, create the local minimal feedback record described in [feedback recording](../team-core/references/feedback-recording.md). Record the reproduction and confidence as concise evidence only. A recording failure does not make an unproven cause appear less or more certain.
+For reported issues [check capture and explain confirmed gaps](../team-core/references/feedback-recording.md#follow-through-on-a-reported-gap). Follow the eligible [close procedure](../team-core/references/feedback-recording.md) once after preparing handoff.

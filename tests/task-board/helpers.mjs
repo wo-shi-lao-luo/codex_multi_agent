@@ -12,6 +12,20 @@ export const cli = sourcePath('packages/task-board/src/cli/cli.mjs');
 // Generate caller-owned fixture credentials with the production minimum entropy.
 export const secret = () => randomBytes(32).toString('hex');
 
+// Exercise a real invitation for a registered test principal. A grant alone cannot
+// satisfy the dispatch gate, and a preview alone must never become an assignment.
+export async function invite(f, taskId, workerId, role, hostId) {
+  const slots = [{ role, workerId }];
+  const taskIds = [taskId];
+  const plan = (await f.ok('schedule', { taskIds, slots })).result;
+  assert.equal(plan.selected[0]?.id, taskId, JSON.stringify(plan.blocked));
+  const evidenceRefs = ['fixture/dispatch'];
+  const request = { taskId, role, attemptId: 'invite-' + taskId, evidenceRefs };
+  await f.ok('dispatch-next', { ...request, slots, taskIds, slot: 0, expectedRevision: plan.revision });
+  await f.ok('record-dispatch', { ...request, status: 'known', hostId, workerId,
+    capacityObservation: { available: true, evidenceRefs } });
+}
+
 // Run a real CLI request, isolating ancestor Git discovery to the declared project by default.
 // Set isolateGit:false for deliberate ancestor tests; overrides affect only this owned child.
 // Optional entrypoint selects a frozen packaged CLI; omitted entrypoint preserves source CLI behavior.
@@ -81,10 +95,10 @@ export async function fixture(t) {
     await ok('register', { worker: { id, hostId: `fixture-${id}`, role,
       mode: 'direct', capabilities: ['write'], workerToken } });
   }
-  async function task(id, write = `src/${id}.mjs`, dependencies = []) {
+  async function task(id, write = `src/${id}.mjs`, dependencies = [], role = 'backend') {
     await ok('add', { task: { id, title: id, outcome: 'Verified output',
       sourceRefs: [`fixture/work#${id}`], acceptanceRefs: [`fixture/accept#${id}`],
-      eligibleRoles: ['backend'], scope: { read: [], write: [write] },
+      eligibleRoles: [role], scope: { read: [], write: [write] },
       resources: [], dependencies } });
     await ok('approve', { taskId: id, taskRevision: 1 });
   }

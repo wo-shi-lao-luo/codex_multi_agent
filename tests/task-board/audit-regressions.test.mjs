@@ -24,14 +24,14 @@ for (const boundary of ['claim', 'submit']) {
     f.confirm('ancestor');
     const ancestor = f.claim('ancestor');
     f.submit(ancestor.owner);
-    f.add('intermediate', [{ taskId: 'ancestor', gate: 'frozen-submission' }]);
-    const intermediate = f.claim('intermediate');
+    f.add('intermediate', [{ taskId: 'ancestor', gate: 'frozen-submission' }], 'team-tester');
+    const intermediate = f.claim('intermediate', 'check-worker');
     f.submit(intermediate.owner);
-    f.add('consumer', [{ taskId: 'intermediate', gate: 'frozen-submission' }]);
-    const consumer = boundary === 'submit' ? f.claim('consumer') : undefined;
+    f.add('consumer', [{ taskId: 'intermediate', gate: 'frozen-submission' }], 'team-tester');
+    const consumer = boundary === 'submit' ? f.claim('consumer', 'check-worker') : undefined;
     const stateBefore = f.tx.tasks.get('consumer').state;
     writeFileSync(sourcePath, '# Changed ancestor contract\n');
-    assert.throws(() => boundary === 'claim' ? f.claim('consumer') : f.submit(consumer.owner),
+    assert.throws(() => boundary === 'claim' ? f.claim('consumer', 'check-worker') : f.submit(consumer.owner),
       error => error.code === 'DEPENDENCY_BLOCKED');
     assert.equal(f.tx.tasks.get('consumer').state, stateBefore);
     assert.equal(f.tx.submissions.list({ taskId: 'consumer' }).length, 0);

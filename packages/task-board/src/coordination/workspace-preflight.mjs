@@ -99,8 +99,19 @@ function gitProbe(root) {
   };
 }
 
+// Porcelain v1 -z with renames disabled gives one literal path per entry. An output
+// directory never excuses a sibling with a similar prefix, or a changed HEAD or branch.
+function outsideOutputs(status, outputs) {
+  if (!status || !outputs.length) return Boolean(status);
+  return status.split('\0').some(entry => {
+    if (!entry) return false;
+    const file = entry.slice(3);
+    return !outputs.some(dir => file === dir || file.startsWith(dir + '/'));
+  });
+}
+
 /** Block ambiguous or executable checkout configurations before asking Git for status. */
-function inspectGit(root, request) {
+function inspectGit(root, request, outputs) {
   const { git, newlineMode } = gitProbe(root);
   try {
     // A status refresh may invoke a clean filter. Refuse these and config includes before refresh.
@@ -123,7 +134,7 @@ function inspectGit(root, request) {
 
     const status = git(['-c', 'core.autocrlf=' + newlineMode(), 'status', '--porcelain=v1', '-z',
       '--untracked-files=all', '--ignore-submodules=all', '--no-renames']);
-    if (status.length) problems.push({ code: 'DIRTY_WORKTREE' });
+    if (outsideOutputs(status, outputs)) problems.push({ code: 'DIRTY_WORKTREE' });
     return problems;
   } catch {
     return [{ code: 'GIT_UNAVAILABLE' }];
@@ -136,9 +147,9 @@ function inspectGit(root, request) {
  * INVALID_INPUT. Environmental blockers return a bounded list of codes and optional asset indexes.
  * Results describe this invocation and confer no authority or reservation over later changes.
  */
-export function preflightWorkspace(root, request) {
+export function preflightWorkspace(root, request, outputs = []) {
   validateRequest(request);
   const assets = request.required.map((asset, index) => inspectAsset(root, asset, index));
-  const problems = [...inspectGit(root, request), ...assets.filter(Boolean)];
+  const problems = [...inspectGit(root, request, outputs), ...assets.filter(Boolean)];
   return { ready: problems.length === 0, problems };
 }

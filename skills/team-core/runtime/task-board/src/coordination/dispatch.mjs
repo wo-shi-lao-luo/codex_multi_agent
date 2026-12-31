@@ -1,10 +1,11 @@
 /** The Lead records host observations. An invitation is neither an executor nor a write grant. */
 import { BoardError } from '../domain/errors.mjs';
 import { checkerRole } from './execution-evidence.mjs';
-import { verifyDispatchInputs } from './dispatch-inputs.mjs';
+import { executionRoots, verifyDispatchInputs } from './dispatch-inputs.mjs';
 import { busyExecutor, inFlight } from '../domain/dispatch-state.mjs';
 import { currentExecutionEligibility } from '../domain/execution.mjs';
 import { compositeId } from '../domain/identity.mjs';
+import { foreignReadRoots } from '../domain/workspace-scope.mjs';
 
 // The fact that an agent can read a task does not prove it can use its claim transport.
 export function usableSeat(worker) {
@@ -26,12 +27,39 @@ export function dispatchUnknown(tx, worker, task) {
   });
 }
 
+/** A grant alone cannot attest which version the Lead selected in a different checkout. */
+export function missingInvitation(tx, task, worker) {
+  const delegated = task.dispatchRequired && worker?.mode !== 'lead-inline';
+  return (delegated || foreignReadRoots(task).length > 0) && !(tx.board.dispatchAttempts ?? []).some(
+    attempt => attempt.taskId === task.id && attempt.selection && inFlight(attempt)
+  );
+}
+
+/** Recheck the input of retained assignments, excluding mutable outputs from cleanliness checks. */
+export function verifyAssignedReads(tx, task, assignment) {
+  const inputs = foreignReadRoots(task);
+  if (!inputs.length) return;
+  const invitation = tx.board.dispatchAttempts?.find(a => a.taskId === task.id &&
+    a.assignmentId === assignment.id && a.selection);
+  const checks = invitation?.selection.workspaceChecks ?? [];
+  if (inputs.some(id => !checks.some(check => check.workspaceId === id))) {
+    throw new BoardError('RECOVERY_REQUIRED', 'Release stopped work and dispatch with pinned read inputs.');
+  }
+  verifyDispatchInputs(tx, { requiredWorkspaces: inputs },
+    checks.filter(check => inputs.includes(check.workspaceId)), task.scope.write);
+}
+
 /** Mark the handoff consumed in the assignment transaction, never on a successful tool call alone. */
-export function consumeDispatch(tx, task, assignment) {
+export function consumeDispatch(tx, task, assignment, worker) {
+  if (missingInvitation(tx, task, worker)) {
+    throw new BoardError('RECOVERY_REQUIRED', 'Use dispatch-next and confirm the actual worker before claiming.');
+  }
   const active = tx.board.dispatchAttempts?.find(a => a.taskId === task.id && a.selection && inFlight(a));
   if (active) {
     // A lost runtime asset or branch change after the invitation rolls back the whole claim.
-    verifyDispatchInputs(tx, active.selection, active.selection.workspaceChecks);
+    // Retained invitations from older versions omitted read roots. Never trust the old list alone.
+    const roots = new Set([...(active.selection.requiredWorkspaces ?? []), ...executionRoots(task)]);
+    verifyDispatchInputs(tx, { requiredWorkspaces: [...roots] }, active.selection.workspaceChecks);
     active.assignmentId = assignment.id;
     tx.audit('dispatch-claimed', { attemptId: active.attemptId, taskId: task.id, assignmentId: assignment.id });
   }

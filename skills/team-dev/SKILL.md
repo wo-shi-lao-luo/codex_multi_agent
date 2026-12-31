@@ -52,13 +52,13 @@ For new applications, multi-stage work or material structural changes, apply the
 
 For file placement or documentation decisions, follow [workspace governance](../team-core/references/workspace-governance.md), including the relevant project folder map on small tasks. For material replacements, apply its linked migration check to the canonical document body and the real default entrypoints.
 
-When the task materially migrates architecture, contracts, workflow/state, configuration or eligibility, persisted data/jobs, or compatibility behavior, also apply the conditional [architecture and contract migration guide](../team-core/references/architecture-migration.md). Trace existing rules to approved targets and affected consumers; keep structural decisions in the Blueprint and verification/results in the stage packet. An internal/model-only change with unchanged approved semantics does not need an exhaustive migration pass.
+For material migrations of architecture, contracts, workflow, configuration, eligibility, data/jobs or compatibility, [trace connected consumers and challenge old entries](../team-core/references/architecture-migration.md) including unchanged readers and competing decisions before implementation and at integrated review. Keep structure in the Blueprint and evidence in the existing packet.
 
 Use [execution templates](../team-core/references/execution-templates.md) as needed. Standard work creates or reuses one stage packet before implementation. Map affected behaviors, owners, checks and evidence under the [Test & Acceptance Contract](../team-core/references/test-acceptance-contract.md) and [TDD protocol](../team-core/references/tdd-protocol.md). Validate the plan. Apply [test tiers](../team-core/references/test-acceptance-contract.md#efficient-test-execution) and [scoped regression checks](../team-core/references/test-acceptance-contract.md#tier-selection-reuse-and-resource-limits) by risk.
 
 Apply the [repair decision check](../team-core/references/repair-loop-guard.md#repair-decision-check) at the first proposal or strategy change.
 
-Before dispatch, check [delegation necessity](../team-core/references/role-routing.md#delegation-necessity-checkpoint), actual named roles, [file ownership](../team-core/references/file-ownership.md), [task coordination](../team-core/references/task-coordination.md), [concurrency](../team-core/references/role-routing.md#adaptive-child-thread-concurrency) and [child lifecycle](../team-core/references/role-routing.md#child-thread-lifecycle). Define acceptance and any required independent checks before execution. Use [isolated worktrees](../team-core/references/isolated-worktrees.md) for separately assigned checkouts. Children cannot assign work or create agents. Preserve bounded preauthorized peer follow-ups.
+Before dispatch check [delegation necessity](../team-core/references/role-routing.md#delegation-necessity-checkpoint), [capacity](../team-core/references/role-routing.md#adaptive-child-thread-concurrency), [lifecycle](../team-core/references/role-routing.md#child-thread-lifecycle), [file ownership](../team-core/references/file-ownership.md), [task coordination](../team-core/references/task-coordination.md) and [checkout isolation](../team-core/references/isolated-worktrees.md). Declare due gates before execution.
 
 ## Execute and integrate
 
@@ -76,7 +76,7 @@ When the change used the task document set or affects a durable project claim, [
 
 Reconcile actual role calls and source evidence, close eligible children safely, and retain pending human acceptance. On canonical packets run Validate with `-RequireAutomatedEvidence` before claiming readiness. Recheck affected evidence after changes. Follow [outcome-based handoffs](../team-core/references/agent-handoffs.md) on pause, transfer or rework. Apply the [user feedback checkpoint](../team-core/references/feedback-recording.md#capture-explicit-user-feedback) before acting on a qualifying follow-up.
 
-After the normal Handoff is prepared, read [feedback recording](../team-core/references/feedback-recording.md). Eligible light work does not require a record; for other supported work, include only redacted workflow evidence and treat recording failure as a non-blocking remaining risk.
+At handoff [explain confirmed escapes and verify feedback status](../team-core/references/feedback-recording.md#follow-through-on-a-reported-gap). Apply the [close procedure](../team-core/references/feedback-recording.md) only when eligible.
 
 ## Return paths
 

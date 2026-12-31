@@ -5,7 +5,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { sessionLocation, normalizeSessionProfile } from '../domain/session.mjs';
 import { inspectPath } from '../storage/paths.mjs';
 import { callCli } from './transport.mjs';
-import { requestIssues } from './request.mjs';
+import { requestIssues, invalidLeadActivationTask } from './request.mjs';
 import { verifyRecoveryCredential } from './service-recovery.mjs';
 
 const canonical = x => Array.isArray(x) ? x.map(canonical) : x && typeof x === 'object'
@@ -45,6 +45,8 @@ export async function prepareNextTask(projectRoot, retained) {
       claimToken:randomBytes(32).toString('hex'),...spec};
     const issues=requestIssues(candidate);
     if (issues.missingFields.length || issues.invalidFields.length) reject('NEXT_TASK_INVALID');
+    const invalidTask = invalidLeadActivationTask(candidate.task);
+    if (invalidTask) return invalidTask;
     const publicText=JSON.stringify(spec);
     if (['leadToken','serviceControlToken','claimToken'].some(k=>retained[k] && publicText.includes(retained[k]))) reject('CREDENTIAL_IN_PUBLIC_CONTEXT');
     const selected=sessionLocation(normalizeSessionProfile(retained.sessionProfile)), root=inspectPath(projectRoot);

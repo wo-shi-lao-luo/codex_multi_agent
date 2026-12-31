@@ -14,6 +14,15 @@ export function collectTaskWorkspaceIds(task, tx, visited = new Set()) {
       .filter(item => item && typeof item === 'object')
       .map(item => item.workspaceId ?? task.workspaceId ?? 'main')])];
 }
+/** Cross-checkout reads need a trusted dispatch pin, unlike reads in the working directory. */
+export function foreignReadRoots(task) {
+  const reads = Array.isArray(task.scope?.read) ? task.scope.read : [];
+  const sources = Array.isArray(task.sourceRefs) ? task.sourceRefs : [];
+  const ids = [...reads, ...sources].map(row => row?.workspaceId)
+    .filter(id => id && id !== (task.workspaceId ?? 'main'));
+  return [...new Set(ids)];
+}
+
 /** Normalize a scope using the strict existing path validator and registered root. */
 export function normalizeWorkspaceScope(tx, task, value, normalize) {
   const id = typeof value === 'string' ? task.workspaceId ?? 'main' : value?.workspaceId;

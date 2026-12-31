@@ -1,7 +1,7 @@
 // Semantic teamwork operations use real CLI/SQLite receipts, never a second task journal.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fixture, secret, assertRedacted } from './helpers.mjs';
+import { fixture, secret, assertRedacted, invite } from './helpers.mjs';
 import { help } from '../../packages/task-board/src/cli/help.mjs';
 
 const contract = id => ({ id, title: id, outcome: 'Bounded team output',
@@ -60,7 +60,11 @@ test('SYNC.denialsAreAtomicAndDoNotInventWorkersOrProxyDirectReports', async t =
     workerId: 'missing', claimToken: secret() };
   assert.notEqual((await f.raw('sync-task', payload)).code, 0);
   assert.deepEqual((await f.ok('inspect')).result, before);
-  await f.worker('writer');
+  const workerToken = secret();
+  await f.ok('register', { worker: { id: 'writer', role: 'backend', mode: 'direct', hostId: 'host',
+    workerToken, capabilities: ['write'],
+    principal: { agentId: 'writer', hostId: 'host', evidenceRefs: ['fixture/observed'] } } });
+  await invite(f, 'team', 'writer', 'backend', 'host');
   before = (await f.ok('inspect')).result;
   assert.notEqual((await f.raw('sync-task', { ...payload, workerId: 'writer', claimToken: 'invalid' })).code, 0);
   assert.deepEqual((await f.ok('inspect')).result, before, 'Failed claim must roll back its new grant');

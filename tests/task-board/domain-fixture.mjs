@@ -40,14 +40,15 @@ export function domainFixture() {
       expectedInputRevision: current?.inputRevision, reason: 'Fixture contract transition', ...input };
   }
   const run = (operation, input) => mutate(tx, operation, request(operation, input));
-  for (const id of ['first-worker', 'second-worker']) {
-    run('register', { worker: { id, hostId: randomUUID(), role: 'backend',
+  for (const [id, role] of [['first-worker', 'backend'], ['second-worker', 'backend'],
+    ['check-worker', 'team-tester']]) {
+    run('register', { worker: { id, hostId: randomUUID(), role,
       mode: 'direct', capabilities: ['write'], workerToken } });
   }
-  function add(id, dependencies = []) {
+  function add(id, dependencies = [], role = 'backend') {
     run('add', { task: { id, title: id, outcome: 'Bounded outcome',
       sourceRefs: ['opaque:fixture-source'], acceptanceRefs: ['opaque:fixture-acceptance'],
-      eligibleRoles: ['backend'], scope: { read: [], write: [] }, resources: [], dependencies } });
+      eligibleRoles: [role], scope: { read: [], write: [] }, resources: [], dependencies } });
     run('approve', { taskId: id });
   }
   function claim(taskId, workerId = 'first-worker') {

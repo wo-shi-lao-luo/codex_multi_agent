@@ -20,6 +20,12 @@ Reuse the applicable active PRD or confirmed user decision for intended behavior
 
 Bound the migration to affected capabilities, data, callers, versions, and rollout paths. Distinguish confirmed facts, approved decisions, and unknowns. Ask the Lead to obtain focused Explorer facts, architecture judgment, or test-acceptance judgment when the relevant evidence or decision is missing. Keep independent, authorized work separate from work blocked by a contract or user decision.
 
+## Follow connected behavior
+
+Before editing a shared decision, interface, event, stored value or lifecycle, the Lead and writer use the existing trace or work note. Start with the changed fact and its single authority. Follow actual callers upstream and consumers downstream until an independently observable outcome or a proven unchanged boundary. Include unchanged modules that interpret, cache, mirror or reconstruct that fact, indirect readers such as jobs and views, old entrypoints and generated copies. Look for a second decision from the same data and for one object's state affecting an unrelated object. Search real wiring and persisted keys as well as imports. Bound exclusions by evidence.
+
+For each distinct interpretation identify the owner, transition, expected action or prohibition and where to observe it. Compare a normal case, a consequential intermediate or recovery state and an unaffected control when applicable. Replay the same identity and revision through the real writer and readers. Check both directions of disagreement, including a reader announcing success too early and hiding a real blocker. Distinguish stale or missing evidence from permission. Revisit this map against the integrated diff, including indirect changes discovered during implementation. A missed edge reopens affected verification. Keep small local edits to a focused self-check.
+
 ## Trace behavior into the target
 
 For each material rule or behavior, trace:
@@ -46,6 +52,15 @@ Map only the facets that apply to this migration. Preserve the semantic distinct
 Do not invent migration behavior to fill a gap. Record the affected consumers and consequence, list viable options when they exist, and return material unresolved intent, precedence, data, or compatibility choices to the Lead for a user decision.
 
 Use existing [role routing](role-routing.md) only when the work needs distinct evidence: Explorer supplies repository facts; Architect assesses software boundaries; assigned Developers check their implementation scope; the ordinary Tester assesses the real software chain; `team-ai-tester` handles only assigned AI behavior evaluation; Reviewer checks the migration map against the change; and Docs reports confirmed document meaning and authority. The Lead coordinates and owns decisions. These are responsibilities, not a required roster for every migration.
+
+## Challenge the migration from the old entry
+
+For a material replacement or refactor that changes an invariant, the Lead and implementer use the existing trace row to name the **forbidden old outcome**, where it can still arise and the authoritative check that prevents it. Include alternate callers, defaults, retained state and generated delivery copies when affected. If simplification is promised, compare what an ordinary caller loads or executes before and after, including indirect requirements. Moving duplicate text or adding a new entry alone earns no reduction.
+
+- Before implementation, derive a counterexample from the approved rule. Pair it with a permitted control. Preserve restrictions supplied by the caller through normalization, persistence, execution and recovery. An unsupported old request must fail safely without side effects or silent fallback.
+- Exercise the same intent through the real current path and each materially different surviving path, including resume or direct operation where relevant. Change one dependency between check and use. Inspect the final observable result, denied side effects and retry state. A shared implementation can reuse evidence after proving all callers reach it.
+- Independently work backwards from the old command, saved input or consumer. Challenge tests that still bless superseded behavior. Compare an actual outcome to the approved rule, independently of the writer's test oracle. For instruction changes, rehearse a realistic decision including a misleading or negative input. Links, string checks and a passing new path alone are insufficient.
+- Reopen the affected row for a mismatch, invalidate dependent evidence and repeat the control and counterexample after repair. Unreachable or unexercised paths stay explicitly unverified. Use the existing review and packet, without adding a separate sign-off for small edits.
 
 ## Verification and evidence
 

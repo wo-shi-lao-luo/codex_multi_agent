@@ -34,8 +34,8 @@ test('P2.review.scopeObligationCannotDowngrade', () => {
 test('P2.review.lateAnswerPreservesSubmittedLifecycle', () => {
   const { f, owner, answer } = arrange(false);
   f.submit(owner.owner);
-  f.add('review', [{ taskId: 'writer', gate: 'frozen-submission' }]);
-  const review = f.claim('review');
+  f.add('review', [{ taskId: 'writer', gate: 'frozen-submission' }], 'team-tester');
+  const review = f.claim('review', 'check-worker');
   f.submit(review.owner);
   f.run('accept', { taskId: 'review', gatesSatisfied: true, evidenceRefs: ['fixture/review#pass'] });
   answer('needs-approval');
@@ -136,8 +136,8 @@ test('P2.review.resolutionReceiptContinuity', () => {
 test('P2.review.ancestorHoldThreeHopReuse', () => {
   const { f, owner, question, answer } = arrange(false);
   f.submit(owner.owner);
-  f.add('review', [{ taskId: 'writer', gate: 'frozen-submission' }]);
-  const review = f.claim('review');
+  f.add('review', [{ taskId: 'writer', gate: 'frozen-submission' }], 'team-tester');
+  const review = f.claim('review', 'check-worker');
   f.submit(review.owner);
   f.run('accept', { taskId: 'review', gatesSatisfied: true, evidenceRefs: ['fixture/review#pass'] });
   f.add('integration', [{ taskId: 'review', gate: 'accepted-result' }]);

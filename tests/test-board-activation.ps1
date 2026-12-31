@@ -3,6 +3,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $contract = Get-Content (Join-Path $root 'skills/team-core/references/task-coordination.md') -Raw
+$operations = Get-Content (Join-Path $root 'skills/team-core/references/board-operations.md') -Raw
+$panel = Get-Content (Join-Path $root 'skills/team-core/references/board-presentation.md') -Raw
 function Require([bool]$Value, [string]$Message) { if (-not $Value) { throw $Message } }
 # BA01: authorized execution has a default visibility checkpoint.
 # BA05: human visibility must not depend on a second agent or inflate a small task.
@@ -24,20 +26,22 @@ foreach ($entry in @('skills/team/SKILL.md','skills/team-dev/SKILL.md',
 # BA03: exceptions and degradation are explicit; existing unsafe Boards cannot be replaced.
 # Expected: lightweight work, opt-out and missing prerequisites do not silently bypass policy.
 foreach ($term in @('Respect opt-out','standalone consultation','activation-pending',
-    'Unknown ownership or conflicting scopes stop affected writes','Do not fabricate','existing Board','not-attempted')) {
+    'Unknown ownership or conflicting scopes stop affected writes','Do not fabricate','existing Board')) {
   Require ($contract.Contains($term)) "BA03: missing activation boundary: $term"
 }
 # BA04: URL minting is separate from UI success; retries cannot steal focus.
 # Expected: queued/link-only/unknown states and no-reopen protections remain authoritative.
 foreach ($term in @('service-open','open_in_codex','queued','link-only','unknown',
-    'Do not open the panel again','SSE')) {
-  Require ($contract.Contains($term)) "BA04: missing presentation safeguard: $term"
+    'Do not open the panel again','SSE','not-attempted')) {
+  Require ($panel.Contains($term)) "BA04: missing presentation safeguard: $term"
 }
 # BA07: starts/resumes reach an executable entry, not only another policy paragraph.
 foreach ($term in @('## Unified activation entry', 'activate-board.ps1',
-    'runtime-doctor is not activation', 'record-open-result', 'caller-held',
-    'SessionStart', 'UserPromptSubmit', 'review and trust')) {
-  Require ($contract.Contains($term)) "BA07: executable/resume checkpoint missing: $term"
+    'runtime-doctor is not activation', 'record-open-result', 'caller-held')) {
+  Require ($operations.Contains($term)) "BA07: executable/resume checkpoint missing: $term"
+}
+foreach ($term in @('SessionStart', 'UserPromptSubmit', 'review and trust')) {
+  Require ($panel.Contains($term)) "BA07: missing hook boundary: $term"
 }
 foreach ($entry in @('skills/team/SKILL.md','skills/team-dev/SKILL.md','skills/team-plan/SKILL.md')) {
   $text = Get-Content (Join-Path $root $entry) -Raw
@@ -105,5 +109,18 @@ $commands = Get-Content (Join-Path $root 'skills/team-core/references/orchestrat
 foreach ($term in @('schedule','dispatch-next','expectedRevision','record-dispatch',
     'workspace-preflight','workspace-retire','Only the Lead calls the host')) {
   Require ($commands.Contains($term)) "BA16: Lead command contract missing: $term"
+}
+# BA17: common paths can route without loading either operator handbook. Legacy launch
+# must be scoped to the Lead and alternatives must be reachable from both documents.
+foreach ($term in @('board-operations.md#unified-activation-entry','board-presentation.md',
+    'orchestration-cli.md#schedule-and-dispatch','Lead-only','Serial work grows')) {
+  Require ($contract.Contains($term)) "BA17: coordination routing missing: $term"
+}
+Require ($operations.Contains('orchestration-cli.md#schedule-and-dispatch')) 'BA17: legacy dead end'
+Require (-not ($contract -match '(?m)^#+ (Service execution and recovery|Target-session panel verification|Task synchronization CLI)')) 'BA17: operator manual leaked back into core'
+# BA18: delegation and investigation must not reintroduce full-book reads.
+foreach ($workflow in @('team-dev','team-plan','team-review','team-debug')) {
+  $entryText = Get-Content (Join-Path $root "skills/$workflow/SKILL.md") -Raw
+  Require (-not ($entryText -match '(?i)(role-routing|execution-contract|task-coordination)\.md\) in full')) "BA18: full management read at $workflow"
 }
 Write-Output 'Board activation instruction-contract checks passed; native automatic routing remains a separate acceptance.'

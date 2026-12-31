@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { sessionLocation } from '../domain/session.mjs';
+import { inFlight } from '../domain/dispatch-state.mjs';
 import { openBoard } from '../storage/index.mjs';
 import { inspectPath } from '../storage/paths.mjs';
 import { dashboardTasks } from '../server/dashboard-card-projection.mjs';
@@ -19,6 +20,24 @@ function reportedProgress(card) {
   return card.progress ? phase + ' · ' + card.progress : phase;
 }
 
+// Display only Board facts. Do not turn a grant, an invitation or a capacity estimate into progress.
+function queueStatus(card) {
+  if (card.cleanupPending || card.dispatchState === 'releasing') return 'releasing';
+  if (card.state === 'submitted' || card.state === 'blocked') return 'blocked';
+  if (card.state === 'planned') return 'planned';
+  if (card.state === 'running') return 'running';
+  if (card.state === 'open') return card.dispatchState ?? 'queued';
+  return 'unknown';
+}
+
+const dispatchReasons = new Map([
+  ['SCOPE_CONFLICT', '文件或运行资源仍被占用'],
+  ['DISPATCH_CONFLICT', '其他派工正在占用相同范围'],
+  ['UNKNOWN_DISPATCH', '等待核对派工结果'],
+  ['PENDING_DISPATCH', '任务已结束，派工仍待核对'],
+  ['DEPENDENCY_BLOCKED', '等待上游结果'],
+]);
+
 function projectCard(card) {
   const step = card.humanStep?.state === 'pending' ? card.humanStep : null;
   const approval = card.manualConfirmation?.state === 'ready' ? card.manualConfirmation : null;
@@ -29,11 +48,13 @@ function projectCard(card) {
   const status = step || approval ? 'manual'
     : card.needsReconcile ? 'blocked'
     : frozen ? 'verify'
-    : card.cleanupPending || card.state === 'submitted' || card.state === 'blocked' ? 'blocked'
-    : card.state === 'running' ? 'running' : 'unknown';
+    : queueStatus(card);
+  const reason = dispatchReasons.get(card.dispatchReason);
   return {
     id: card.id, title: card.title, role: card.responsibility.person?.role ?? '',
-    status, progress: reportedProgress(card), next: card.nextCheckpoint,
+    status, progress: reason || reportedProgress(card),
+    next: card.dispatchReason === 'PENDING_DISPATCH' ? '核对原派工是否启动，确认停止后再撤回' :
+      status === 'releasing' ? '确认写入和进程已停止后释放资源' : card.nextCheckpoint,
     updatedAt: card.lastReportAt || card.updatedAt,
     ...((step || approval) && { manual: {
       start: guide?.setup,
@@ -70,10 +91,13 @@ export function legacySource(input) {
       if (revision !== previous?.revision) {
         const snapshot = board.snapshot();
         const tasks = dashboardTasks(snapshot)
-          .filter(card => !['closed', 'canceled'].includes(card.state))
+          .filter(card => card.cleanupPending || card.dispatchState === 'releasing' ||
+            !['closed', 'canceled'].includes(card.state))
           .map(projectCard);
         // Closed, archived, and canceled IDs still belong to v1. Never resurrect a shadow card.
-        previous = { revision, tasks, ids: new Set(snapshot.tasks.map(task => task.id)) };
+        const hasHolds = snapshot.reservations.some(row => row.active) ||
+          snapshot.assignments.some(row => row.active) || (snapshot.board.dispatchAttempts ?? []).some(inFlight);
+        previous = { revision, tasks, hasHolds, ids: new Set(snapshot.tasks.map(task => task.id)) };
       }
       return previous;
     } finally {

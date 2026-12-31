@@ -1,19 +1,22 @@
 /** A Lead proposes work from a snapshot. Validate the same physical inputs again before the claim. */
 import { BoardError } from '../domain/errors.mjs';
+import { collectTaskWorkspaceIds } from '../domain/workspace-scope.mjs';
 import { assertWorkspaceBinding } from '../storage/workspaces.mjs';
 import { preflightWorkspace } from './workspace-preflight.mjs';
 
 // A main-only project can be an ordinary directory or contain the user's uncommitted work.
-// Separate execution roots and write destinations must have explicit Git pins.
+// Pin directly declared inputs too. Dependency history has its own evidence bindings.
 export function executionRoots(task) {
-  return [...new Set([task.workspaceId, ...task.scope.write.map(row =>
-    row.workspaceId ?? task.workspaceId)])].filter(id => id && id !== 'main');
+  const roots = collectTaskWorkspaceIds(task);
+  return roots.filter(id => id !== 'main' || (task.workspaceId ?? 'main') !== 'main');
 }
 
+export const MAX_DISPATCH_CHECKS = 6;
+
 /** Only registered roots and bounded, nonsecret runtime declarations may be stored. */
-export function verifyDispatchInputs(tx, selection, checks = []) {
+export function verifyDispatchInputs(tx, selection, checks = [], assignedWrites = []) {
   const expected = new Set(selection.requiredWorkspaces);
-  if (!Array.isArray(checks) || checks.length > 6) {
+  if (!Array.isArray(checks) || checks.length > MAX_DISPATCH_CHECKS) {
     throw new BoardError('INVALID_INPUT', 'Declare up to six workspace checks per dispatch.');
   }
   const seen = new Set();
@@ -24,7 +27,9 @@ export function verifyDispatchInputs(tx, selection, checks = []) {
     }
     seen.add(workspaceId);
     const { root } = assertWorkspaceBinding(tx, workspaceId);
-    const result = preflightWorkspace(root, request);
+    // Only a post-claim recheck supplies approved outputs. No caller payload can relax preflight.
+    const outputs = assignedWrites.filter(row => row.workspaceId === workspaceId).map(row => row.path);
+    const result = preflightWorkspace(root, request, outputs);
     if (!result.ready) {
       throw new BoardError('CONFLICT', 'Refresh checkout and runtime prerequisites.', {
         workspaceId, problems: result.problems,
@@ -32,6 +37,6 @@ export function verifyDispatchInputs(tx, selection, checks = []) {
     }
   }
   if ([...expected].some(id => !seen.has(id))) {
-    throw new BoardError('INVALID_INPUT', 'A pinned check is required for each secondary workspace.');
+    throw new BoardError('INVALID_INPUT', 'A pinned check is required for each declared checkout.');
   }
 }

@@ -7,16 +7,16 @@ import { domainFixture } from './domain-fixture.mjs';
 test('P1A.review.repeatedInputInvalidation', () => {
   const f = domainFixture();
   f.add('producer');
-  f.add('consumer', [{ taskId: 'producer', gate: 'frozen-submission' }]);
+  f.add('consumer', [{ taskId: 'producer', gate: 'frozen-submission' }], 'team-tester');
   const producer = f.claim('producer');
   f.submit(producer.owner);
-  const consumer = f.claim('consumer');
+  const consumer = f.claim('consumer', 'check-worker');
   f.run('return', { taskId: 'producer', evidenceRefs: ['fixture/review#repair'] });
   f.submit(producer.owner);
   f.confirm('consumer');
   assert.throws(() => f.submit(consumer.owner),
     error => error.code === 'STALE_ASSIGNMENT' || error.code === 'DEPENDENCY_BLOCKED');
-  const transferred = f.run('transfer', { taskId: 'consumer', newWorkerId: 'first-worker',
+  const transferred = f.run('transfer', { taskId: 'consumer', newWorkerId: 'check-worker',
     newClaimToken: '76'.repeat(32),
     expectedApprovalRevision: f.tx.tasks.get('consumer').approvalRevision,
     writesStopped: true, processStopped: true, handoffRefs: ['fixture/handoff#new-input'] });
@@ -55,10 +55,10 @@ test('P1A.review.zeroApprovalCannotTransfer', () => {
 test('P1A.review.invalidInputReceiptRejected', () => {
   const f = domainFixture();
   f.add('producer');
-  f.add('consumer', [{ taskId: 'producer', gate: 'frozen-submission' }]);
+  f.add('consumer', [{ taskId: 'producer', gate: 'frozen-submission' }], 'team-tester');
   const producer = f.claim('producer');
   f.submit(producer.owner);
-  const consumer = f.claim('consumer');
+  const consumer = f.claim('consumer', 'check-worker');
   const boundInput = f.tx.tasks.get('consumer').inputRevision;
   f.run('return', { taskId: 'producer', evidenceRefs: ['fixture/review#invalidate'] });
   const invalid = f.tx.tasks.get('consumer');
@@ -74,11 +74,11 @@ test('P1A.review.invalidInputReceiptRejected', () => {
 test('P1A.review.immutableConsumptionHistory', () => {
   const f = domainFixture();
   f.add('producer');
-  f.add('consumer', [{ taskId: 'producer', gate: 'frozen-submission' }]);
+  f.add('consumer', [{ taskId: 'producer', gate: 'frozen-submission' }], 'team-tester');
   const producer = f.claim('producer');
   f.submit(producer.owner);
   const consumed = f.tx.tasks.get('producer');
-  const consumer = f.claim('consumer');
+  const consumer = f.claim('consumer', 'check-worker');
   f.submit(consumer.owner);
   const oldAssignmentId = consumer.result.assignment.id;
   const oldSubmissionId = f.tx.submissions.list({ taskId: 'consumer' })[0].id;
@@ -94,7 +94,7 @@ test('P1A.review.immutableConsumptionHistory', () => {
   f.run('return', { taskId: 'producer', evidenceRefs: ['fixture/review#new-input'] });
   f.submit(producer.owner);
   f.confirm('consumer');
-  const moved = f.run('transfer', { taskId: 'consumer', newWorkerId: 'first-worker',
+  const moved = f.run('transfer', { taskId: 'consumer', newWorkerId: 'check-worker',
     newClaimToken: '87'.repeat(32),
     expectedApprovalRevision: f.tx.tasks.get('consumer').approvalRevision,
     writesStopped: true, processStopped: true, handoffRefs: ['fixture/handoff#new-allocation'] });

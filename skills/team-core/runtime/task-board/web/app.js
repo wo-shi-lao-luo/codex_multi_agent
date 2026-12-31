@@ -170,15 +170,17 @@ function resultStatus(task) {
 }
 /** Claim readiness describes open tasks; other states need their own attention evidence. */
 function needsAttention(task) {
-  return task.state === 'blocked' || (task.state === 'open' && task.readiness === 'blocked') ||
-    task.cleanupPending || task.needsReconcile || invalidClosedResult(task) ||
+  return task.state === 'blocked' || (task.state === 'open' && laneFor(task) === 'blocked') ||
+    task.cleanupPending || task.dispatchState === 'releasing' || task.needsReconcile || invalidClosedResult(task) ||
     pendingQuestions(task).length > 0;
 }
 /** Readiness belongs to the backend; an open task without projection stays unconfirmed. */
 function laneFor(task) {
   if (['closed', 'canceled'].includes(task.state)) return 'ended';
   if (task.state === 'open') {
+    if (task.dispatchState === 'blocked') return 'blocked';
     if (task.readiness === 'ready') return 'ready';
+    if (task.dispatchState === 'queued' || task.dispatchState === 'dispatched') return 'planned';
     if (task.readiness === 'blocked') return 'blocked';
     return 'planned';
   }
@@ -223,8 +225,10 @@ function card(task) {
   if (task.state === 'canceled') phase = '已取消';
   button.append(node('span', phase, 'meta'));
   if (task.state === 'open') {
-    const readinessLabel = task.readiness === 'ready' ? '就绪条件已满足' :
-      text(task.readinessReason, '就绪条件待确认');
+    const readinessLabel = task.dispatchState === 'blocked' ? '受阻，需核对派工条件' :
+      task.dispatchState === 'dispatched' ? '已派工，待领取' :
+      task.readiness === 'ready' ? '就绪条件已满足' :
+      task.dispatchState === 'queued' ? '待派工' : text(task.readinessReason, '就绪条件待确认');
     button.append(node('span', readinessLabel, 'meta'));
   }
   button.append(node('span', text(task.progress, '尚无实际进展报告'), 'progress'));
@@ -234,6 +238,7 @@ function card(task) {
   if (related('dependencies', task).length) flags.push(`依赖 ${related('dependencies', task).length}`);
   if (pendingQuestions(task).length) flags.push(`待处理问询 ${pendingQuestions(task).length}`);
   if (task.cleanupPending) flags.push('待安全收尾 · 资源可能仍被占用');
+  if (task.dispatchState === 'releasing') flags.push('等待释放 · 需核对原派工');
   if (task.needsReconcile) flags.push('待协调确认');
   if (flags.length) button.append(node('span', flags.join(' · '), 'warning'));
   button.append(node('span', `最近报告：${date(task.lastReportAt)}`, 'meta report-time'));

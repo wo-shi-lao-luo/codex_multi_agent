@@ -1,7 +1,7 @@
 /** Verify the Lead's orchestration loop at the real JSON + SQLite boundary. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fixture, assertRedacted, secret } from './helpers.mjs';
+import { fixture, invite, assertRedacted, secret } from './helpers.mjs';
 
 const role = 'team-tester';
 const slots = [{ role }, { role }];
@@ -53,6 +53,7 @@ test('schedule distinguishes unseen capacity, no capacity and a new role from a 
   const authorized = (await f.ok('schedule', { slots: reuse })).result;
   assert.equal(authorized.selected[0].action, 'assign');
   assertRedacted(authorized, [f.leadToken, f.workers.one]);
+  await invite(f, 'a', 'one', role, 'fixture');
   assert.equal((await f.claim('one', 'a')).code, 0);
   assert.equal((await f.ok('schedule', { slots })).result.candidateCount, 0);
 });
@@ -74,7 +75,8 @@ test('batching protects later paths and logical resources, prioritizing useful i
   assert.deepEqual(restricted.selected.map(item => item.id), ['a-conflict', 'y-independent']);
   await register(f, 'hotfix');
   await f.grant('hotfix', 'z-hotfix');
-  await f.claim('hotfix', 'z-hotfix');
+  await invite(f, 'z-hotfix', 'hotfix', role, 'fixture');
+  assert.equal((await f.claim('hotfix', 'z-hotfix')).code, 0);
   const held = (await f.ok('schedule', { slots })).result;
   assert.equal(held.blocked.find(item => item.id === 'a-conflict').reason, 'SCOPE_CONFLICT');
   assert.deepEqual(held.selected.map(item => item.id), ['y-independent']);
@@ -109,6 +111,7 @@ test('Lead-only queries reject false capacity and preserve uncertain dispatch ou
 // Use real grants and closed submissions so the stage transition depends on both results.
 async function finishCheck(f, id) {
   await register(f, id);
+  await invite(f, id, id, role, 'fixture');
   await f.grant(id, id);
   const owner = { actorId: id, workerToken: f.workers[id], taskId: id, claimToken: secret() };
   const { assignment } = (await f.ok('claim', { ...owner, taskRevision: 2 })).result;
@@ -137,6 +140,7 @@ test('freeze permits independent testers with the next stage, never the author a
   const seats = [...slots, { role: 'team-backend-engineer' }];
   const first = (await f.ok('schedule', { slots: seats })).result;
   assert.deepEqual(first.selected.map(item => item.id), ['draft', 'next']);
+  await invite(f, 'draft', 'author', role, 'fixture');
   const claimToken = secret();
   const assignment = (await f.ok('claim', { actorId: 'author', workerToken: f.workers.author,
     taskId: 'draft', taskRevision: 2, claimToken })).result.assignment;

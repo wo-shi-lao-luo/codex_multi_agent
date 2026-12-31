@@ -1,7 +1,7 @@
 // Forward-only identity repair preserves historical evidence and requires a new execution.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fixture, secret, invoke } from './helpers.mjs';
+import { fixture, invite, secret, invoke } from './helpers.mjs';
 import { requestIssues } from '../../packages/task-board/src/activation/request.mjs';
 import { sessionLocation } from '../../packages/task-board/src/domain/session.mjs';
 import { activate } from '../../packages/task-board/src/activation/orchestrator.mjs';
@@ -65,13 +65,14 @@ test('IDENTITY.forwardBindingPreservesOldFreezeAndNeedsFreshIndependentCheck', a
   assert.equal(manualWithoutReview.reply.error.code, 'DEPENDENCY_BLOCKED',
     'Moving a task to manual confirmation cannot replace a required independent review.');
   assert.equal((await f.ok('show', { taskId: 'producer' })).result.task.taskRevision, shown.task.taskRevision);
-  await f.ok('register', { worker: { id: 'reviewer', role: 'team-reviewer', mode: 'lead-proxy',
+  await f.ok('register', { worker: { id: 'reviewer', role: 'team-reviewer', mode: 'lead-proxy', hostId: principal.hostId,
     capabilities: ['read'], workerToken: secret(), principal: { ...principal, agentId: 'actual-reviewer' } } });
   await f.ok('sync-task', { action: 'prepare', contractApproved: true, task: {
     id: 'check', title: 'Independent check', outcome: 'Check current frozen output', sourceRefs: ['fixture/review'],
     acceptanceRefs: ['fixture/check'], eligibleRoles: ['team-reviewer'], scope: { read: ['src/output'], write: [] },
     dependencies: [{ taskId: 'producer', gate: 'frozen-submission' }],
     verification: { kind: 'independent-review', subjectTaskId: 'producer' } } });
+  await invite(f, 'check', 'reviewer', 'team-reviewer', 'fixture-host');
   const reviewToken = secret();
   const review = await f.ok('sync-task', { action: 'assign', workerId: 'reviewer', taskId: 'check',
     taskRevision: 2, approvalRevision: 2, claimToken: reviewToken });
