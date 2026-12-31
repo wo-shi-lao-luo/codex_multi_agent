@@ -7,6 +7,38 @@ import { preflightWorkspace } from './workspace-preflight.mjs';
 import { hasPendingHumanStep } from './human-step.mjs';
 
 /**
+ * Find consumers whose declared inputs or accepted evidence reach the checkout.
+ * An accepted task points to its checker, which can point back to the task's frozen submission.
+ * Traverse consumers once from matching workspace references so that cycle cannot recur.
+ */
+function checkoutConsumers(tx, tasks, aliasIds) {
+  const consumers = new Map();
+  const addConsumer = (upstreamId, taskId) => {
+    if (!consumers.has(upstreamId)) consumers.set(upstreamId, []);
+    consumers.get(upstreamId).push(taskId);
+  };
+  for (const edge of tx.dependencies.list()) addConsumer(edge.dependsOnTaskId, edge.taskId);
+
+  const affected = new Set();
+  const targetsCheckout = binding => aliasIds.has(binding.workspaceId);
+  for (const task of tasks) {
+    const accepted = task.acceptedResult;
+    const checks = accepted?.checkBindings ?? [];
+    for (const check of checks) addConsumer(check.taskId, task.id);
+    if (collectTaskWorkspaceIds(task).some(id => aliasIds.has(id)) ||
+      accepted?.workspaceBindings?.some(targetsCheckout) ||
+      checks.some(check => check.workspaceBindings?.some(targetsCheckout))) {
+      affected.add(task.id);
+    }
+  }
+  // A Set visits entries added during iteration and ignores already encountered tasks.
+  for (const id of affected) {
+    for (const taskId of consumers.get(id) ?? []) affected.add(taskId);
+  }
+  return affected;
+}
+
+/**
  * Retire one verified secondary binding after stop proof, dependency and clean checkout checks.
  * Return the remaining binding IDs and revisions that still require preserving the same root.
  */
@@ -25,10 +57,10 @@ export function retireWorkspace(tx, input) {
   const aliases = tx.board.workspaces.filter(item =>
     item.checkoutIdentity === workspace.checkoutIdentity || item.root === workspace.root);
   const aliasIds = new Set(aliases.map(item => item.id));
-  const affected = new Set();
-  for (const task of tx.tasks.list()) {
-    if (!collectTaskWorkspaceIds(task, tx).some(workspaceId => aliasIds.has(workspaceId))) continue;
-    affected.add(task.id);
+  const tasks = tx.tasks.list();
+  const affected = checkoutConsumers(tx, tasks, aliasIds);
+  for (const task of tasks) {
+    if (!affected.has(task.id)) continue;
     if (!['closed', 'canceled'].includes(task.state) || task.cleanupPending ||
       task.questionHold || hasPendingHumanStep(tx.board, task) ||
       tx.assignments.list({ taskId: task.id, active: true }).length ||
@@ -40,7 +72,8 @@ export function retireWorkspace(tx, input) {
   const holders = new Set(tx.reservations.list({ active: true }).map(row => row.assignmentId));
   const occupied = tx.assignments.list().some(row =>
     (row.active || holders.has(row.id)) &&
-    row.workspaceBindings?.some(binding => aliasIds.has(binding.workspaceId)));
+    (row.workspaceBindings?.some(binding => aliasIds.has(binding.workspaceId)) ||
+      row.inputBindings?.some(binding => affected.has(binding.taskId))));
   if (occupied) throw new BoardError('CONFLICT', 'An allocation still depends on this checkout.');
 
   const pending = (tx.board.dispatchAttempts ?? []).some(row => inFlight(row) &&
