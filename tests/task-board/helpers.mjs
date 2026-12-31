@@ -56,7 +56,7 @@ export function invoke(project, board, operation, request, options = {}) {
 }
 
 // Create an isolated project with real registration/grant helpers and owner-scoped cleanup.
-export async function fixture(t) {
+export async function fixture(t, { prepareProject } = {}) {
   const parent = sourcePath('_work/task-board/test-fixtures');
   await mkdir(parent, { recursive: true });
   const project = await mkdtemp(join(parent, 'p0-'));
@@ -71,6 +71,7 @@ export async function fixture(t) {
     await rm(project, { recursive: true, force: true });
   });
   await mkdir(join(project, 'src'));
+  await prepareProject?.(project);
   const board = join(project, '_work', 'board');
   const leadToken = secret();
   let generation;
@@ -95,11 +96,11 @@ export async function fixture(t) {
     await ok('register', { worker: { id, hostId: `fixture-${id}`, role,
       mode: 'direct', capabilities: ['write'], workerToken } });
   }
-  async function task(id, write = `src/${id}.mjs`, dependencies = [], role = 'backend') {
+  async function task(id, write = `src/${id}.mjs`, dependencies = [], role = 'backend', resources = []) {
     await ok('add', { task: { id, title: id, outcome: 'Verified output',
       sourceRefs: [`fixture/work#${id}`], acceptanceRefs: [`fixture/accept#${id}`],
       eligibleRoles: [role], scope: { read: [], write: [write] },
-      resources: [], dependencies } });
+      resources, dependencies } });
     await ok('approve', { taskId: id, taskRevision: 1 });
   }
   async function grant(workerId, taskId) {

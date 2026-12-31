@@ -2,6 +2,8 @@
 
 ## Development observer and existing coordination
 
+For a retained task, `LEGACY_AUTHORITY` identifies the Board as the progress source. An unresolved binding requires reconciliation. The Lead can [split a running task](../skills/team-core/references/orchestration-cli.md#split-a-running-task) under one Board transaction, keeping its original acceptance gate and checkpoint paths. Host observations, worktree preparation and actual file integration stay outside that transaction.
+
 The default development view is read-only and session-bound when the user has enabled the observer integration. The [development observer contract](../skills/team-core/references/task-coordination.md#development-observer) owns presentation and collection policy. It can display progress before any legacy task claim succeeds. The existing coordination protocol remains authoritative for claims, scope conflicts, evidence and human acceptance. Existing sessions retain their original protocol until a safe handoff. The historical design below describes the coordination engine and its optional legacy dashboard.
 
 The Lead selects direct observation or coordinated execution. Only a matching task ID establishes retained authority. Other reservations and pending invitations require an overlap check. The observer projects waiting, dispatched, active, blocked, verification, manual and release states from the same Board as the scheduler. A terminal task with retained resources stays visible until release. See the [current dispatch contract](../skills/team-core/references/orchestration-cli.md#schedule-and-dispatch) for the adoption and compatibility boundary.

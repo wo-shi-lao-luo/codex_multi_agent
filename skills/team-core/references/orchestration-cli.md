@@ -7,7 +7,7 @@ Lead-only, on demand. For task selection and failure return use [orchestration](
 Use this route for every new delegated package. Successful `sync-task prepare` or `dispatch-next` enables managed dispatch for subsequent tasks on this Board, even via raw `add`. A prepared task retains this requirement after release or amendment. A grant, manual dispatch log or old assign command cannot replace a confirmed invitation. For a new delegated owner stop and release safely, then redispatch. Keep explicit Lead-inline approval and existing legacy task contracts intact. Never switch to a fresh legacy board to evade checks.
 
 1. Prepare approved work with `sync-task` action `prepare`. Use narrow paths and named resources. Include the actual dependency gate. Use the registered execution workspace. Explicit, positive integer priorities run in ascending order. Unspecified or other priorities follow. Ties favor more direct open consumers, then stable task ID. This is a deterministic heuristic, not an estimate of duration.
-2. Call `schedule` with the normal Lead query credentials. Omit `slots` for discovery before capacity is known. An empty array means no available seats. Each of at most six entries represents one currently observed opportunity to start or reuse a named role. Include `workerId` only for a verified free registered worker with a known host principal. Never count a configured ceiling as availability. Repeated roles are distinct seats. This sample shows the fields **in addition** to the private envelope.
+2. Call `dispatch-plan` (`schedule` plus registered idle candidates) with the normal Lead query credentials. Omit `slots` for discovery before capacity is known. An empty array means no available seats. Each of at most six entries represents one currently observed opportunity to start or reuse a named role. Include `workerId` only for a verified free registered worker with a known host principal. Never count a configured ceiling as availability. Repeated roles are distinct seats. This sample shows the fields **in addition** to the private envelope.
 
 ```json
 {
@@ -22,10 +22,44 @@ Use this route for every new delegated package. Successful `sync-task prepare` o
 
 3. Read `revision`, `pending`, `selected`, `deferred` and `blocked`. A candidate can lack a grant. `spawn` proposes a new instance, `grant` an existing one still needing authorization, and `assign` a currently granted one. No selection reserves work. `ready` retains its actual grant rules. Blocked and deferred lists default to 20 entries each with a maximum of 100. Narrow a truncated result with 1–100 distinct `taskIds`. Unlisted active owners, dependencies and invitations still matter.
 4. For one selected dispatch call `dispatch-next` with the normal mutation envelope, fresh `attemptId`, `expectedRevision` from the preview, the same `slots` and optional `taskIds`, selected `taskId` (from `id`), zero-based `slot`, `role`, and `evidenceRefs` for the capacity observation. For every ID listed in `selected[].requiredWorkspaces`, include a matching entry in `workspaceChecks` as described below. The command recomputes the plan, checks the supplied pins and records one planned invitation. Stale or replayed requests require reconciliation. If the response is lost, read `schedule.pending` and host state. Never repeat a spawn from an old receipt.
-5. Only the Lead calls the host. Spawn the selected named role or contact the exact existing one. Require the worker to wait for the binding before writes. Register a new actual worker with observed principal, role, mode and permissions. For the same `attemptId`, `taskId` and `role`, call `record-dispatch` with observed `status`, `capacityObservation` and evidence. `known` requires matching `hostId`, `workerId` and available capacity. Use `unknown` for uncertainty, then reconcile to `known` or `failed`. An unknown outcome blocks new invitations for the same role, including reuse. Reconcile the invitation before changing its task. Confirmed failure requeues eligible work. Withdraw a known but unclaimed handoff as failed only with proof of stopped processes and writes, both stop flags and evidence.
-6. Re-read the task and check real access. Grant and claim through the normal authorized transport. For Lead-recorded work use `sync-task` action `assign` with current task and approval revisions. A direct worker claims from its bound checkout. Assignment checks the pinned inputs again. Only a successful assignment and readback allow work. A blocked claim leaves the invitation intact for reconciliation. Recompute after each transition with remaining live capacity. Lost ownership goes through [safe recovery](task-coordination.md#state-questions-and-safety), never blind retry.
+5. Only the Lead calls the host. Spawn the selected named role or contact the exact existing one. Have the worker wait for verified assignment before writes. Reconcile uncertain outcomes before trying again.
+6. [Bind the actual worker](#bind-and-observe-dispatch) and read back the assignment. Recompute with remaining live capacity after each transition. Lost ownership goes through [safe recovery](task-coordination.md#state-questions-and-safety).
 
 Capacity is host-observed. The existing journal accepts at most 100 distinct attempts per board. Resolve pending attempts within the same IDs. If the journal is full, stop creating invitations and report the limit. Never reset a live board. A direct claim still checks its own grant, reservations and observed executor. Managed invitations and live scheduled assignments also protect their checkout and integration destinations against manual claims. The protection follows a transferred writer and the retained checkout after amendment or cancellation until release. Two older manual assignments retain the [physical path rules](task-coordination.md#executor-identity-lead-inline-work-and-registered-workspaces).
+
+## Bind and observe dispatch
+
+- Before freezing resumed work for independent review, check the actual executor identity. If the old Lead allocation lacks it or scheduling reports `SUBJECT_IDENTITY_UNKNOWN`, follow [forward-only binding](board-operations.md#forward-only-lead-identity-binding). Verify a fresh allocation and submission before inviting a reviewer. Never relabel an old freeze.
+- For a **known** planned or previously unknown managed invitation, use `dispatch-bind` with the mutation envelope, original `attemptId`, `taskId`, `role`, current `taskRevision` and `approvalRevision`, observed `hostId`, `workerId`, `status:"known"`, `evidenceRefs` and `capacityObservation:{"available":true,"evidenceRefs":["host observation"]}`. Supply the normal `worker` registration only for a new observed principal. Proxy and recorded modes require a private `claimToken`. Registration, confirmation and assignment succeed or roll back together. A direct worker gets only a grant and must claim from its bound checkout.
+- For uncertainty use `record-dispatch` with `unknown` on the **same attempt**. It blocks invitations for that role until resolved. Record confirmed failure as `failed`. Withdraw a known unclaimed handoff only with evidence and both stop flags. Availability is a JSON boolean or `null` for unknown, never a count. For rejected input correct the field on the same attempt. Do not spawn again. If already recorded as known, finish the existing grant/claim or `sync-task` assign path instead of rebinding.
+- After a lost reply query `dispatch-status` by attempt or task, reconcile host state, then read back the current assignment. Idle candidates are Board hints, never proof of host capacity. Counts cover retained invitations. `inviteToClaimMs` measures elapsed time between matched Board events, including human and host delays. Missing, mismatched or expired evidence yields null. This does not measure CPU, token use or productive overlap.
+
+The optional status summary uses the latest 600 relevant Board events. `observation.windowMs` is the observed event span. `phaseMs` uses consecutive reports for the same assignment, ending at the next checkpoint or submission. Report `waiting-resource` for a verified resource wait. Gaps and unfinished intervals contribute no duration. `reportedOverlapMs` counts coincident declared working intervals once. Transition counts cover transfers, splits, returns and reopens within the retained window. Missing timing and token usage stay unknown. Never equate these observations with actual productivity or whole-project cost.
+
+## Split a running task
+
+First follow [checkpoint preparation](orchestration.md#replanning-active-work). `replan-preview` takes Lead query credentials and a proposal like this one. Use real task and assignment revisions, reviewed file evidence and approved child contracts.
+
+```json
+{
+  "taskId": "catalog", "taskRevision": 8, "assignmentId": "current-assignment",
+  "checkpoint": {
+    "revision": "snapshot-3", "evidenceRefs": ["verified change manifest"],
+    "protectedPaths": ["src/index.ts"]
+  },
+  "remaining": { "scope": { "read": [], "write": ["src/index.ts"] }, "resources": [] },
+  "children": [{
+    "id": "lookup", "title": "Lookup", "outcome": "Resolve a known item",
+    "sourceRefs": ["catalog contract"], "acceptanceRefs": ["lookup cases"],
+    "eligibleRoles": ["team-backend-engineer"],
+    "scope": { "read": [], "write": ["src/lookup.ts"] }
+  }]
+}
+```
+
+1. Specify 1–12 new contracts in dependency order. Original prerequisites are inherited. Keep destinations disjoint within the old write scope, account for named resources without weakening them, and keep protected files on the original checkout. Inspect affected tasks and serialization. Same-checkout writers still serialize. Give parallel writers distinct registered workspaces and preflight their actual inputs. The checkpoint is a Lead declaration, not an automatic Git inventory.
+2. Repeat the exact proposal with `replan-apply`, private mutation envelope, `expectedRevision` from preview `revision`, `previewHash`, reason and verified `contractApproved:true`, `writesStopped:true`, `processStopped:true`. A conflict requires a new preview. Failure rolls back Board changes only. After a lost reply read back parent, children and reservations before proceeding. Never infer permission to resume a stopped writer.
+3. Keep required child IDs stable. Amend and reapprove a child when its implementation changes. A required child cannot be canceled while the original integration still relies on it. Check the old grants are revoked and the original task waits for accepted results. Schedule ready children normally. After acceptance, `reconcile` the original inputs. Use decision `amend` with reviewed integration scope when bringing files back, retaining protected destinations. Approve and assign anew before merging. Canceling protected integration requires explicit abandonment authority and `handoffRefs` proving preservation. No command copies files, starts agents or confirms acceptance for the user.
 
 ## Check and retire workspaces
 

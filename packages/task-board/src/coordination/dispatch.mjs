@@ -104,12 +104,28 @@ export function roleUnresolved(attempts, role) {
   return attempts.some(attempt => attempt.role === role && attempt.status === 'unknown');
 }
 
-/** Keep a bounded durable attempt history; resolution updates state and appends immutable audit. */
+/**
+ * Record an observed dispatch in the Board transaction. Validation failures commit no attempt
+ * or receipt. Correct only the observation; this operation never starts a host worker.
+ */
 export function recordDispatch(tx, input, selection) {
   const observation = input.capacityObservation;
+  if (![true, false, null].includes(observation?.available)) {
+    throw new BoardError(
+      'INVALID_INPUT',
+      'capacityObservation.available must be a JSON boolean or null.',
+      {
+        field: 'capacityObservation.available',
+        expected: 'boolean|null',
+        received: Array.isArray(observation?.available) ? 'array' : typeof observation?.available,
+        retryable: true,
+        nextStep: 'Use the actual host observation and retry the same command for this attemptId. '
+          + 'Reuse the existing host dispatch. A known outcome requires true.',
+      },
+    );
+  }
   if (typeof input.attemptId !== 'string' || !input.attemptId || typeof input.role !== 'string' ||
-    !['planned', 'known', 'unknown', 'failed'].includes(input.status) || !observation ||
-    ![true, false, null].includes(observation.available) ||
+    !['planned', 'known', 'unknown', 'failed'].includes(input.status) ||
     !Array.isArray(observation.evidenceRefs) || !observation.evidenceRefs.length ||
     !Array.isArray(input.evidenceRefs) || !input.evidenceRefs.length) {
     throw new BoardError('INVALID_INPUT', 'An explicit bounded host observation is required.');
@@ -130,9 +146,24 @@ export function recordDispatch(tx, input, selection) {
   if (!existing && input.status === 'planned' && roleUnresolved(attempts, input.role)) {
     throw new BoardError('RECOVERY_REQUIRED', 'Resolve the related unknown host outcome before retrying.');
   }
-  if (input.status === 'known' && (!input.hostId || !input.workerId ||
-    observation.available !== true)) {
-    throw new BoardError('INVALID_INPUT', 'Known dispatch requires observed real host and worker identities.');
+  if (input.status === 'known') {
+    if (observation.available !== true) {
+      throw new BoardError(
+        'INVALID_INPUT',
+        'Known dispatch requires capacityObservation.available to be true.',
+        {
+          field: 'capacityObservation.available',
+          expected: 'true',
+          retryable: false,
+          nextStep: 'Reconcile the actual host outcome for this attemptId. Use unknown if it is uncertain.',
+        },
+      );
+    }
+    if (!input.hostId || !input.workerId) {
+      throw new BoardError(
+        'INVALID_INPUT', 'Known dispatch requires observed real host and worker identities.',
+      );
+    }
   }
   const handoff = existing?.selection ?? selection;
   const executorKey = handoff && input.status === 'known' ? checkedExecutor(tx, existing, input)

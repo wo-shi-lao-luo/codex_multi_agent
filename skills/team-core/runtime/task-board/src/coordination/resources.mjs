@@ -76,8 +76,18 @@ function coordinatedConflict(tx, task, requested, held, scheduling) {
     (managed || managedHold(tx, row)) && heldWriterConflict(tx, task, row));
 }
 
+/** Two checkouts can share a logical destination or physically nest under one another. */
+export function checkpointConflict(tx, owner, task) {
+  return owner.id !== task.id && owner.replan?.protectedPaths?.some(path =>
+    task.scope.write.some(output => overlaps(output.path ?? output, path) ||
+      overlaps(scopeResourceKey(tx, task, output), scopeResourceKey(tx, owner, path))));
+}
+
 /** Check current reservations under the same write lock as assignment creation. */
 export function resourcesAvailable(tx, task, { scheduling = false } = {}) {
+  if (task.scope.write.length && tx.tasks.list().some(owner => checkpointConflict(tx, owner, task))) {
+    return false;
+  }
   // Filesystem aliases can appear after approval. Reuse the exact scope validator before any
   // reservation acquisition or stopped-owner transfer; prospective nonexistent leaves remain valid.
   for (const value of [...task.scope.read, ...task.scope.write]) {

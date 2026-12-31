@@ -4,6 +4,8 @@ Apply to parallel production writers and explicitly registered linked worktrees.
 
 ## Plan and bind
 
+If a task already owns uncommitted work, [identify which outputs can move](orchestration.md#replanning-active-work) before creating another checkout. A matching HEAD alone does not reproduce local edits.
+
 - Give each parallel production writer a managed worktree and branch, using the host's supported worktree operation. Reuse a suitable existing checkout when possible. Bind the writer to the exact checkout path, branch, task, and one pinned common base commit before any writes. Confirm the checkout ancestry and inspect dirty/untracked state; never assume caller changes were copied. Unexpected state or unsupported binding means stop and use a safe sequential workflow.
 - Require a clean pinned base and agreed dependencies/API before parallel edits. Assign one owner to each shared API, schema, migration, generated client, lockfile, and concrete path. Parallelize only independent packages with disjoint write paths and resources; separate checkouts do not grant overlapping path ownership.
 - For coordinated execution, register verified linked worktrees from the same Git common directory and bind every claim to the registry snapshot. Follow the [workspace protocol](task-coordination.md#executor-identity-lead-inline-work-and-registered-workspaces). Run the [checkout and runtime checks](orchestration-cli.md#check-and-retire-workspaces) before work. Verify required Demo assets, product Skills, build outputs, caches, isolated ports, disposable databases and runner access without copying private configuration. A compile alone cannot establish runtime readiness.

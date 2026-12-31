@@ -3,6 +3,9 @@ import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { busyExecutor } from '../domain/dispatch-state.mjs';
 import { resourcesAvailable } from './resources.mjs';
 import { schedule, dispatchNext, dispatchView } from './schedule.mjs';
+import { dispatchBind, dispatchStatus, idleCandidates, replayDispatchBind } from './dispatch-helpers.mjs';
+import { recordPhase } from './dispatch-metrics.mjs';
+import { replan } from './replan.mjs';
 import { retireWorkspace } from './workspace-retirement.mjs';
 import { preflightWorkspace } from './workspace-preflight.mjs';
 import { BoardError } from '../domain/errors.mjs';
@@ -75,6 +78,7 @@ export function authorizeReplay(tx, operation, input, result, context = {}) {
   // A lost response requires reconciliation. Replaying a durable intent must never invite a second worker.
   if (operation === 'dispatch-next') throw new BoardError('CONFLICT', 'Read pending dispatches before retrying.');
   if (operation === 'sync-task') return replaySync(tx, input, result, context, authorizeReplay);
+  if (operation === 'dispatch-bind') return replayDispatchBind(tx, input, result, context, authorizeReplay);
   if (operation === 'bind-lead-principal') {
     requireValue(tx.workers.get(tx.board.leadId)?.executorKey === result.worker.executorKey,
       'CONFLICT', 'The observed Lead principal no longer matches the binding receipt.');
@@ -214,6 +218,8 @@ export function mutate(tx, operation, input, context = {}) {
   requireValue(!Object.hasOwn(input, 'lastReportAt'), 'INVALID_INPUT', 'Report time is server-owned.');
   const leadOnly = !['claim', 'submit', 'report', 'block', 'ask', 'ack-answer'].includes(operation);
   let worker = authority(tx, input, leadOnly);
+  if (operation === 'dispatch-bind') return dispatchBind(tx, input, context, mutate);
+  if (operation === 'replan-apply') return replan(tx, input, mutate, true);
   if (operation === 'sync-task') {
     const result = syncTask(tx, input, context, mutate);
     const event = { taskId: result.task.id, action: input.action,
@@ -451,6 +457,12 @@ function mutateAuthorized(tx, operation, input, worker, provenance) {
       generation: tx.board.generation, ...executorBinding(worker, provenance),
       actualExecutor: executorBinding(worker, provenance), ...executionBinding(tx, task) };
     consumeDispatch(tx, task, assignment, worker);
+    // Once the integration owner has actually claimed the protected paths, its normal
+    // reservations replace the checkpoint guard in this same transaction.
+    if (task.replan?.pending) {
+      task.replan.protectedPaths = [];
+      task.replan.pending = false;
+    }
     tx.assignments.put(assignment);
     consumeDependencies(tx, task);
     for (const resource of tx.taskResources.list({ taskId: task.id })) {
@@ -557,6 +569,7 @@ function mutateAuthorized(tx, operation, input, worker, provenance) {
     throw new BoardError('UNKNOWN_OPERATION', 'Unsupported operation.');
   }
   task.taskRevision++;
+  if (['report', 'block', 'submit'].includes(operation)) recordPhase(tx, task, input.assignmentId);
   tx.tasks.put(task);
   return { task };
 }
@@ -598,8 +611,12 @@ export function query(tx, operation, input) {
     authenticate(input.workerToken, worker.tokenHash);
   } else authority(tx, input, true);
   if (operation === 'workspaces') return { workspaces: tx.board.workspaces.map(item => assertWorkspaceBinding(tx, item.id)) };
-  if (operation === 'schedule' || operation === 'workspace-preflight') {
+  if (['schedule', 'dispatch-plan', 'dispatch-status', 'replan-preview', 'workspace-preflight'].includes(operation)) {
     requireValue(!worker, 'UNAUTHORIZED', 'The Lead owns orchestration queries.');
+    if (operation === 'replan-preview') return redact(replan(tx, input, mutate, false));
+    if (operation === 'dispatch-status') return redact(dispatchStatus(tx, input));
+    if (operation === 'dispatch-plan') return redact({ ...schedule(tx, input),
+      idleCandidates: idleCandidates(tx, tx.board.dispatchAttempts ?? []) });
     if (operation === 'schedule') return redact(schedule(tx, input));
     requireValue(typeof input.workspaceId === 'string' && input.workspaceId,
       'INVALID_INPUT', 'An explicit registered workspace is required.');

@@ -4,6 +4,17 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 The two historical `0.10.1` preview records came from separate development branches. Both retain their original release text and dates, `2026-10-04` and `2026-10-10`.
 
+## [2.5.0] - 2027-01-01
+
+### Added
+
+- Preview and apply a split of a running task with `replan-preview` and `replan-apply`. The Board checks ownership, preserves declared uncommitted paths and keeps integration and acceptance on the original task.
+- Use `dispatch-plan`, `dispatch-bind` and `dispatch-status` to identify reusable workers, bind an observed host invitation and inspect reported phase durations and overlap. Missing observations do not establish actual runtime or model usage.
+
+### Changed
+
+- Clarify capacity field types and how to retry a rejected report without starting another worker. Observer now identifies the Task Board as the progress source for retained tasks and keeps unresolved bindings separate.
+
 ## [2.4.0] - 2026-12-31
 
 ### Added

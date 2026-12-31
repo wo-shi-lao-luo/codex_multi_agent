@@ -42,7 +42,13 @@ function boardHandle(db, paths, { readOnly = false, testHooks = {}, sessionKey }
         db.exec('BEGIN');
         const board = readMetadata(db);
         assertSession(board, sessionKey);
-        tx = { board, ...repositories(db) };
+        tx = { board, ...repositories(db),
+          // A status query must use the same read snapshot as the attempts it describes.
+          dispatchEvents: () => db.prepare(`SELECT payload FROM audit_events
+            WHERE type IN ('record-dispatch', 'dispatch-claimed', 'dispatch-phase',
+              'return', 'reopen', 'transfer', 'replan-apply')
+            ORDER BY sequence DESC LIMIT 600`).all().reverse().map(row => JSON.parse(row.payload)),
+        };
         beginWorkspaceObservation(tx);
         const result = callback(tx);
         if (result && typeof result.then === 'function') {

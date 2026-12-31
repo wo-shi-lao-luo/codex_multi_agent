@@ -33,6 +33,8 @@ export function createObserver(configPath, workspace = process.cwd()) {
   const nativeRoot = fs.realpathSync.native(inspectPath(workspace));
   const panels = new Map();
   const sources = new Map();
+  // Reopening another task in this session cannot turn a missing retained ID into direct work.
+  const unresolved = new Map();
   let store;
   let home;
 
@@ -59,13 +61,25 @@ export function createObserver(configPath, workspace = process.cwd()) {
     if (name === 'stop_observing') {
       store.unregister(key);
       sources.delete(id);
+      unresolved.delete(id);
       stopPanel(id);
       return { mode: 'off', shouldOpen: false };
     }
     if (name === 'report_task') {
       if (!sources.has(id)) throw new Error('Register the current view first');
       const source = sources.get(id);
-      if (source?.().ids.has(input.taskId)) return { changed: false, reason: 'LEGACY_AUTHORITY' };
+      // Only a verified retained ID makes this an expected no-op. Read failures still fail closed.
+      if (source?.().ids.has(input.taskId)) {
+        return {
+          changed: false,
+          reason: 'LEGACY_AUTHORITY',
+          authority: 'task-board',
+          actionRequired: false,
+          retryable: false,
+          nextStep: 'Use the bound Task Board for task progress and verification.',
+        };
+      }
+      if (unresolved.get(id)?.has(input.taskId)) throw new Error('Reconcile legacy binding');
       return { changed: store.record(input) };
     }
     if (name === 'report_view') {
@@ -108,6 +122,12 @@ export function createObserver(configPath, workspace = process.cwd()) {
       return { ...policy, mode: 'off', presentation: 'off', reason: 'STOPPED' };
     }
     sources.set(id, legacy);
+    if (policy.reason === 'RECONCILE_EXISTING_BINDING') {
+      if (!unresolved.has(id)) unresolved.set(id, new Set());
+      unresolved.get(id).add(input.taskId);
+    } else {
+      unresolved.get(id)?.delete(input.taskId);
+    }
     if (policy.presentation === 'off') {
       store.invalidateView(key);
       stopPanel(id);

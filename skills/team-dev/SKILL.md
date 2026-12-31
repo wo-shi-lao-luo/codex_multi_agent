@@ -62,6 +62,8 @@ Before dispatch check [delegation necessity](../team-core/references/role-routin
 
 ## Execute and integrate
 
+When resuming a broad task or discovering a new independent deliverable mid-flight, [reassess the remaining work](../team-core/references/orchestration.md#replanning-active-work) before continuing under the original write scope.
+
 Resolve only the dependencies needed for the next increment. On concurrent work run the [dispatch loop](../team-core/references/orchestration.md#dispatch-loop) at meaningful changes. Integrate verified increments, overlap independent work with testing and [route defects back](../team-core/references/orchestration.md#pipeline-and-defect-return). For migrations or missed checkpoints use [migration batching](../team-core/references/execution-contract.md#migration-batches-and-progress) and [Lead progress inquiries](../team-core/references/role-routing.md#lead-progress-inquiries).
 
 Use separate Testers for independent gates or distinct ready risk checks that benefit from parallel work. The Lead can self-check serial work. A Lead self-check is not independent evidence. Every material implementation still receives independent `team-reviewer` review. Include `team-database-specialist` for material data work. The Lead de-duplicates findings, assigns focused fixes, and keeps the original owner responsible for the changed boundary.

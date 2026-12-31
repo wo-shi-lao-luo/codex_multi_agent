@@ -12,11 +12,12 @@ import { maintenanceOperations, maintenanceCommand } from './maintenance.mjs';
 import { protectArtifacts } from '../coordination/artifact-protection.mjs';
 
 import { validateSessionInitialization } from '../domain/session.mjs';
+import { canonical } from '../domain/identity.mjs';
 
 // Reuse this list for artifact protection, storage open mode and dispatch. A new read must
 // never fall through to operation logging or .gitignore maintenance.
 const queries = new Set(['show', 'source-check', 'ready', 'status', 'inbox', 'workspaces',
-  'schedule', 'workspace-preflight']);
+  'schedule', 'dispatch-plan', 'dispatch-status', 'replan-preview', 'workspace-preflight']);
 const reads = new Set([...queries, 'inspect', 'maintenance-status', 'diagnose']);
 
 export async function executeBoardCommand(location, operation, input, { cwd }) {
@@ -145,14 +146,4 @@ function verifyLead(handle, input) {
     throw new BoardError('STALE_GENERATION', 'Board generation changed.');
   }
   return metadata;
-}
-
-/** Object property order is transport trivia, so equivalent retries share a request hash. */
-function canonical(value) {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
-  if (value && typeof value === 'object') {
-    return `{${Object.keys(value).sort().map(key =>
-      `${JSON.stringify(key)}:${canonical(value[key])}`).join(',')}}`;
-  }
-  return JSON.stringify(value);
 }

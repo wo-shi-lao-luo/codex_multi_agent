@@ -11,6 +11,16 @@ Before claiming a wide directory or writing production code, test whether part o
 3. In the existing plan or Work contract annotate only the active horizon: deliverable and case IDs, incoming version and gate, role and actual owner when known, write destinations and runtime resources, integration owner and next observable checkpoint. Distinguish a missing input, a pending human decision, no safe environment, a host restriction and insufficient useful parallel work.
 4. If two useful packages can move concurrently, **delegate ready packages to named subagents now** within the approved scope and current host permissions. Repeated roles are valid. Keep the critical decision or a disjoint integration task with the Lead. When work must serialize, name the specific constraint and retry trigger. Do not add agents just to fill seats.
 
+## Replanning active work
+
+At resume, interface freeze, new scope, ready tests, independent defects, newly idle capacity or a bottleneck, separate completed work, still-changing inputs and independently useful remaining outcomes. The overall goal tracks integration and acceptance without holding the whole codebase. Let execution packages own specific writes. Keep localized, nearly finished or inseparable edits with their owner. A slow check alone is no reason to move files.
+
+1. Read the current task, owner, host activity, dependencies, pending human decisions, accepted evidence and held paths/resources. A submitted result stays frozen for verification. Use the existing return path for defects. For a whole-owner change use [transfer](file-ownership.md#writer-assignment-and-transfer).
+2. For a running task with separable outputs, retain its ID, outcome, acceptance obligations and integration owner. Pin current inputs and preserve prior edits. Inspect staged, unstaged and relevant untracked files with the writer. Keep uncommitted destinations in the original checkout. Identify every consuming package and which earlier results become stale.
+3. A clean commit cannot supply uncommitted inputs. Give readers a reviewed, immutable, minimal snapshot with a manifest and runtime dependencies. Exclude secrets and unrelated changes. Writers need a reproducible approved baseline in a [bound checkout](isolated-worktrees.md#plan-and-bind). If missing, separate read-only verification or patch proposals now and defer affected writes until a safe baseline exists. Never auto-commit, stash or reset to manufacture parallelism.
+4. [Preview and apply the split](orchestration-cli.md#split-a-running-task) only when safe. The Lead verifies the writer and related processes actually stopped, rechecks checkpoint contents, then redistributes ready work. If ownership, inputs or scope remain uncertain, retain the original allocation and name the next checkpoint. No new author may write from a preview.
+5. Read back actual grants and holds. Integrate accepted outputs in dependency order with fresh authority over the exact merge destinations. Compare against the preserved checkpoint, invalidate affected evidence and verify the combined result. Child acceptance alone cannot close the original task.
+
 ## Dispatch loop
 
 The Lead runs this loop using the host's native agent tools. The Board supplies durable state, not a scheduler process. Do not open a second task tracker or launch model APIs for coordination.
@@ -30,6 +40,6 @@ The Lead runs this loop using the host's native agent tools. The Board supplies 
 
 ## Evidence of useful concurrency
 
-Use observed activity, roles, task and version bindings in the existing record. Report the actual `phase` (`design`, `implementation`, `test-authoring`, `testing`, `verification`, `review`, `integration`, `waiting` or `retest`), result and next checkpoint in the current progress update. For direct Observer reports use the plain-language phase in `progress`. Coordination cards derive it from the last reported phase. Keep the Observer read-only. A running card or a count of Skills proves neither activity nor overlap.
+Use observed activity, roles, task and version bindings in the existing record. Report the actual `phase` (`design`, `implementation`, `test-authoring`, `testing`, `verification`, `review`, `integration`, `waiting`, `waiting-resource` or `retest`), result and next checkpoint in the current progress update. For direct Observer reports use the plain-language phase in `progress`. Coordination cards derive it from the last reported phase. Keep the Observer read-only. A running card or a count of Skills proves neither activity nor overlap.
 
 For a comparison, hold scope, baseline and acceptance constant. Measure wall time through the same gates, intervals with at least two productive executors, dependency/resource/capacity waits, rework, merge conflicts, escaped defects and available cost counters. Count overlapping wall intervals once. Report unknowns instead of inferring utilization or claiming a speedup from a single run.
