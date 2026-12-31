@@ -12,9 +12,9 @@ This guide installs the Codex Multi-Agent Kit for the user account on the machin
 - If the checkout is a Git repository, inspect the selected commit and whether the working tree has local changes. Do not deploy an unexpected or unreviewed checkout. An install from a working tree can include its local edits.
 - The manager does not fetch a ref or switch your checkout. For an exact Git-ref deployment, follow the separate procedure in [safe deployment](safe-deployment.md).
 
-The full `install-user.ps1` and `update-user.ps1` entrypoints also establish the optional Task Board runtime. They reuse Node.js only when its version is `>=26.13.0` and `<27` and its actual built-in SQLite version is `>=3.54.0`; otherwise they provision the pinned Node.js `26.13.0` into a private, versioned directory under the selected Agents home. The official archive digest is verified before extraction; only the Node executable and its `LICENSE` are retained. This does not change `PATH` or install global npm packages. The Task Board is unnecessary for ordinary questions, brief explanations and standalone read-only consultation/review; authorized execution tasks use its visibility checkpoint by default, subject to user opt-out and prerequisite availability. Windows x64 is the only verified platform for this runtime path; other platforms remain unverified.
+The full `install-user.ps1` and `update-user.ps1` entrypoints also establish the optional Task Board runtime. They reuse Node.js only when its version is `>=26.13.0` and `<27` and its actual built-in SQLite version is `>=3.54.0`; otherwise they provision the pinned Node.js `26.13.0` into a private, versioned directory under the selected Agents home. The official archive digest is verified before extraction; only the Node executable and its `LICENSE` are retained. `-Offline` forbids network acquisition. Installation first reuses a verified managed runtime, then checks for a compatible runtime on `PATH`. If neither is available offline, supply the exact platform archive through `-RuntimeArchivePath` for local provisioning. This does not change `PATH` or install global npm packages. The Task Board is unnecessary for ordinary questions, brief explanations and standalone read-only consultation/review; authorized execution tasks use its visibility checkpoint by default, subject to user opt-out and prerequisite availability. See the [platform support matrix](platform-support.md#platform-matrix-and-evidence) for verified platforms.
 
-Full installation accepts `-SourceRoot`, `-GitRef`, `-RuntimeArchivePath`, and `-Offline` in addition to the deployment options. A selected Git ref is resolved and digest-checked. Existing Node is reused only when found on the inherited `PATH` and both version/SQLite checks pass; otherwise `-RuntimeArchivePath` supplies the exact platform archive for offline provisioning, while `-Offline` forbids network acquisition. No custom executable pointer is persisted. `-WhatIf` is read-only and does not download or provision a runtime. Inspect current command help for exact parameter sets.
+Full installation accepts `-SourceRoot`, `-GitRef`, `-RuntimeArchivePath`, and `-Offline` in addition to the deployment options. A selected Git ref is resolved and digest-checked. No custom executable pointer is persisted. `-WhatIf` is read-only and does not download or provision a runtime. Inspect current command help for exact parameter sets.
 
 Check the PowerShell version and the source you selected:
 
@@ -105,6 +105,16 @@ To enable just this preference for an already-installed Kit, run `.\scripts\enab
 Verify in a fresh Codex chat with a normal engineering request that omits the Skill name. Check that the agent reads the Team entry and selects the appropriate workflow before acting. The file provides startup guidance, and actual execution is verified separately.
 
 ### Optional Team Observer
+
+Check `observerStatus` on every full install or update, even when you did not request a configuration change. In a preview this describes the current registration. The separate `observer` preview describes the requested change. After deployment the installer reads the selected homes again.
+
+| Result | Meaning |
+| --- | --- |
+| `disabled` | No managed registration. The installed code alone cannot open a panel. |
+| `registered` | The MCP block, Hook groups, presentation mode and required executable paths were checked. Only `auto` requests automatic display. |
+| `needs-attention` | The check could not confirm the registration. Inspect the reported category and run the status command below with the same homes. Preserve existing settings until the discrepancy is understood. |
+
+The offline check leaves Hook trust and live display unverified. For a live check, review the Observer Hooks in Codex, start a new session with a small development task and check for a task update and fresh activity. A queued view or a successful manual diagnostic does not establish automatic opening. Report registration, actual Hook activity and observed presentation separately.
 
 Preview the named MCP server and lifecycle Hook registration in the selected Codex home. Remove `-WhatIf` when you want to enable it. For an update, use the same arguments with `update-user.ps1`.
 

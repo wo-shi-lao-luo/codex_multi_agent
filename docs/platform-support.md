@@ -4,7 +4,7 @@ The kit uses one PowerShell implementation for Windows, macOS, and Linux. Agent 
 
 ## Runtime and installation
 
-Install PowerShell 7 separately and make `pwsh` available to the shell that runs the kit. Full installation on implemented Windows/macOS/Linux paths may provision its pinned, private Task Board Node runtime when no compatible local Node/SQLite pair is available; it verifies the official archive digest and leaves global `PATH` and npm unchanged. Only Windows x64 has been verified. `-WhatIf`, `Doctor`, and `Verify` never download or provision. The lower-level payload deployer remains offline. Test suites use local fixtures; the default suite requires a compatible Board runtime or an explicitly supplied archive, with no network fallback. Runtime acquisition, Git traffic and any later live provider test must follow the user's approved network route.
+Install PowerShell 7 separately and make `pwsh` available to the shell that runs the kit. The full installer can provision the optional Task Board runtime; see the [Codex installation guide](codex-install.md#before-you-start) for versions, offline options and network behavior. Windows x64 is the only verified full-install platform. macOS and Linux setup entrypoints exist, with evidence and limits listed in the platform matrix below. The lower-level payload deployer remains offline. Test suites use local fixtures; the default suite requires a compatible Board runtime or an explicitly supplied archive, with no network fallback. Runtime acquisition, Git traffic and any later live provider test must follow the user's approved network route.
 
 The same commands work from PowerShell, macOS zsh, or Linux shells once `pwsh` is available:
 

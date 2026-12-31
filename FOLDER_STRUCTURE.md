@@ -12,19 +12,9 @@ The toolkit source is the current editable master. `scripts/setup.sh` and `scrip
 
 - `.github/ISSUE_TEMPLATE/` — optional bilingual first-use support and usage-feedback forms; no automatic telemetry.
 
-- `agents/` — native Codex custom-agent TOML files.
-- `agents/team-docs-maintainer.toml` — Luna/high documentation specialist; bounded assigned-doc maintenance and evidence-backed findings.
-- `agents/team-designer.toml` — Astra/medium page-design specialist for a concrete brief or isolated prototype. Does not own production page files.
-- `agents/team-researcher.toml` — Luna/medium optional external evidence collector with bounded peer handoffs; Lead owns scope and shared budget.
-- `agents/team-data-scientist.toml` — Sol/high on-demand analyst/model-prototyping role; bounded research and prototype ownership, with no automatic paid compute/data/model downloads or independent acceptance/trading authority.
-- `agents/team-ai-simulation-actor-basic.toml` and `team-ai-simulation-actor-advanced.toml` — bounded read-only AI workflow actors with the same behavior contract and basic/advanced profiles.
-- `agents/team-ai-architect.toml` — Astra/xhigh read-only AI-domain architect, separate from software-wide `team-architect`.
-- `agents/team-ai-engineer.toml` — Sol/medium implementation role for assigned AI prompts, context, model/tool protocols and workflow state.
-- `agents/team-ai-tester.toml` — Astra/high specialist for assigned application AI behavior evaluation. Production behavior remains with its implementation owner.
-- `agents/team-code-maintainer.toml` — Luna/medium role for assigned, behavior-preserving code formatting after ownership is frozen.
-- `agents/team-delivery-checker.toml` — Luna/high read-only role for conditional Git delivery policy and evidence assessment.
+- `agents/` — native Codex custom-agent TOML profiles. Each profile is authoritative for its model, reasoning effort, and role boundary; the [architecture guide](docs/architecture.md) explains how the Lead routes work among them.
 - `skills/` — reusable Codex Skills. `$team` is the recommended unified composition entry, available for task-matched engineering requests and explicit invocation; other `team-*` Skills remain direct workflow entrypoints. `team-project-rules` also routes from task-time evidence checks in `$team-plan`/`$team-dev`. `team-core` bundles shared contracts and routing references for installation.
-- `skills/team/` — unified Lead entrypoint for task-matched engineering work or explicit `$team`; it selects or composes existing workflows without a new role or runtime.
+- `skills/team/` — unified Lead entrypoint; workflow selection and scope are documented in the [architecture guide](docs/architecture.md) and [workflow routing contract](skills/team-core/references/workflow-routing.md).
 - `skills/team/agents/openai.yaml` — metadata permits best-effort automatic Team selection and explicit invocation; it does not guarantee host selection or loading.
 - `skills/team-core/references/workflow-routing.md` — single source for `$team` mode selection, composition and links to existing adapters; domain contracts remain in their existing Skills/references.
 - `skills/team-ai-simulate/` — explicit-only local AI agent/workflow prototyping Skill; simulation is separate from production authorization.

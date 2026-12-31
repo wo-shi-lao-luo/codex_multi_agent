@@ -428,7 +428,6 @@ function Invoke-SetupMain {
         $installOutput=Invoke-SetupManager (Join-Path $script:SetupRoot 'scripts/install-user.ps1') $arguments $installTimeout
         if ($Preview) { $report.installation.plan=Get-SetupPreview $installOutput $CodexHome $AgentsHome }
         elseif ($EnableTeamGuidance) { $report.installation.teamGuidance='enabled' }
-        if ($EnableObserver -and -not $Preview) { $report.installation.observer='registered-review-required' }
       }
       if ($Preview) { $report.status='what_if'; $report.success=$true }
       else {
@@ -446,6 +445,16 @@ function Invoke-SetupMain {
         if (-not $report.discovery.passed) { throw 'skill_discovery_mismatch' }
         $report.success=$true; $report.status=if ($Action -eq 'Install') {'installed_verified'} else {'verified'}
       }
+    }
+    # Read back registrations even when the caller did not request a configuration change.
+    $report.installation.observerStatus = & (Join-Path $script:SetupRoot 'scripts/observer-install-status.ps1') `
+      -CodexHome $CodexHome -AgentsHome $AgentsHome
+    if ($Action -eq 'Install' -and $EnableObserver -and -not $Preview) {
+      $status = $report.installation.observerStatus
+      if ($status.state -cne 'registered' -or $status.presentation -ne $ObserverPresentation) {
+        throw 'installer_failed'
+      }
+      $report.installation.observer='registered-review-required'
     }
   } catch {
     # Only local allowlisted categories leave the process; never emit raw client,
@@ -508,7 +517,7 @@ else {
     if ($plan.observer) { Write-Output "Team Observer registration preview ($($plan.observer))" }
   }
   if ($result.installation.teamGuidance) { Write-Output 'Team routing guidance is enabled in the selected Codex home.' }
-  if ($result.installation.observer) { Write-Output 'Team Observer registered. Review the Hooks in Codex.' }
+  if ($result.installation.observerStatus) { Write-Output $result.installation.observerStatus.message }
   if ($result.discovery.checked) { Write-Output "Selected installation Skills: $($result.discovery.matchedCount)/$($result.discovery.expectedCount)" }
   foreach ($message in @($result.errors)+@($result.guidance)) { Write-Output $message }
 }

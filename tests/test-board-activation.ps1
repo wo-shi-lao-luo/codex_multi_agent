@@ -44,6 +44,11 @@ foreach ($entry in @('skills/team/SKILL.md','skills/team-dev/SKILL.md','skills/t
   Require ($text.Contains('task-coordination.md#development-observer')) "BA08: policy link missing: $entry"
 }
 # BA14: An opted-in observer must reach Desktop without a legacy claim or a second opening.
+# BA15: A solo task in a project with unrelated old boards still needs the launch call.
+# Expected: front-door routing names the call and the binding rule separates project and task history.
+$teamEntry = Get-Content (Join-Path $root 'skills/team/SKILL.md') -Raw
+Require ($teamEntry.Contains('ensure_view') -and $teamEntry.Contains('report_task')) 'BA15: direct launch and outcome reporting must be explicit'
+Require ($contract.Contains('existing:false') -and $contract.Contains('existing:true')) 'BA15: explain the existing-task flag'
 $observer = [regex]::Match($contract,
   '(?s)### Development observer\r?\n(?<body>.*?)(?=\r?\n### )').Groups['body'].Value
 foreach ($term in @('team_observer','ensure_view','shouldOpen:true','open_in_codex',

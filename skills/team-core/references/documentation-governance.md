@@ -10,6 +10,10 @@ Some projects benefit from a conditional `docs/agent/` index for concise, source
 
 ## Document responsibility and placement
 
+When looking up a current rule, start with the applicable project instructions, active specification or Skill reference. Open a scoped governance review for its readiness decision, and a stage packet for the evidence or pending acceptance of that task. Search archived assessments when a prior decision or change of scope matters. Keep the runtime's required inventory and freshness checks intact.
+
+Before adding a persistent documentation page, identify its reader and the decision or procedure it supports. Update the existing authoritative page for a durable change. Return one-off findings in the task or PR. Create a separate page when explicitly requested, required by the project, or needed by a reader whose needs the existing pages cannot meet. Preserve acceptance evidence, incident history and other required records in their established locations.
+
 Assign each edited document a purpose and source-of-truth responsibility, not just a path. In repositories that use a root `README.md` as the project entrypoint, keep it focused on stable purpose, onboarding, setup/configuration, basic commands, user-relevant limitations and navigation. It may carry a brief current-status summary with a link to its authoritative record, but it is not a per-run results log, test-count ledger, diagnostic-progress journal or workflow diary. Preserve an established repository convention when its README serves another explicit purpose.
 
 Follow [workspace governance](workspace-governance.md#choose-one-durable-home) for folder-map discovery, a canonical body for each durable topic, lifecycle labels, and task-close consolidation. A folder map records important directory purposes and canonical homes. It does not replace document-level authority, and it should not become a full file inventory.
@@ -47,6 +51,8 @@ Consolidating passages within an assigned document does not authorize deleting, 
 
 ## Readiness assessment
 
+In a refreshed readiness assessment, cite the existing packet and the case or result that changed the readiness decision. Keep detailed test runs, failures, retries and manual steps in that packet. When validation still covers the same task and evidence, reuse the current assessment.
+
 Assess requirements, architecture, interfaces/data, UI/UX, runtime/development, testing/acceptance and security/migration information as required, conditional or not applicable, with task-specific reasons. These are information dimensions, not mandatory document types. Consider outcomes/non-goals, happy/failure paths and business rules, module placement, external contracts, applicable UI states, reproducible run/test conditions and observable acceptance.
 
 Every finding states source evidence, impact/affected work, the missing/conflicting information, recommended options and a question when user choice is required. For a cross-document conflict, identify the competing passages and the conditions in which they disagree. Distinguish absent, unread, inaccessible and not applicable. Never claim coverage from summaries of documents that were not actually read. Ready means the requested scope has sufficient reviewed information; partial means explicitly named independent work can proceed; blocked means dependent implementation waits. No document check establishes tested correctness or human acceptance.
@@ -55,7 +61,9 @@ Every finding states source evidence, impact/affected work, the missing/conflict
 
 ## Legacy handling
 
-Use `<docsRoot>/legacy/` for documents confirmed superseded or no longer applicable, never as a catch-all for material unrelated to this task. Historical decisions can remain useful and need not be archived solely by age. Before an authorized unambiguous move, inspect references, establish replacement/retained value, record original path, reason and replacement, preserve bytes and update links/indexes. If uncertain, ask and leave the document in place. Do not delete material or automatically archive based on a filename, hash, scan result or PRD date. The runtime deliberately has no command that decides or performs legacy moves.
+For a requested cleanup, inventory the agreed scope and identify consumers: readers, incoming links, scripts, packaging and agent instructions. Apply the [cross-document consistency checks](#cross-document-consistency) to overlapping claims. AI authorship, age, similar names, hashes and missing backlinks alone do not establish that a document is disposable.
+
+Follow the project's retention convention (the Kit default is `<docsRoot>/legacy/`) for documents confirmed superseded or no longer applicable. Before an authorized move, identify the replacement, preserve unique decisions and evidence, record the original path and reason, preserve the bytes, and update active links and indexes. Keep unresolved candidates in place. A scan authorizes neither archiving nor deletion. Remove a whole file only within an explicitly authorized deletion scope. The runtime does not decide or perform legacy moves.
 
 Historical files remain inventoried as historical, not current authority. Validate current references into legacy: historical context may be valid, dependency on an obsolete requirement needs reassessment.
 
@@ -80,6 +88,8 @@ When authorized to edit documentation, inspect the relevant surrounding and link
 Before adding a detailed rule, locate the existing document responsible for that topic and update or reference it rather than creating a competing definition. Run semantic consistency checks during scoped adoption, when relevant documents are added or changed, when a material implementation change affects documented claims, at task closure, or when an authorized edit reveals a related defect. Recheck the affected sources, links, indexes and declared dependencies after reconciliation. These triggers call for task-scoped review, not a full-repository semantic sweep for every small task or a background watcher. An inventory, hash refresh or prior review does not by itself establish that document meanings were reconciled.
 
 ## Runtime and authored review
+
+When `RecordReview` replaces a current assessment, it archives the previous JSON record under `<docsRoot>/governance/reviews/archive/`. Read the historical Markdown with `(Get-Content -Raw -Encoding utf8 -LiteralPath $archivePath | ConvertFrom-Json).assessment.report`. The record's `reportSha256` is the SHA-256 digest of that text encoded as UTF-8 without a BOM. Earlier JSON/Markdown archive pairs stay in place. The current assessment still has both a JSON record and a readable Markdown report.
 
 PowerShell 7 is required. Use `../scripts/documentation.ps1`:
 

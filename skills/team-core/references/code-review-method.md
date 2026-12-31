@@ -47,6 +47,17 @@ use one reviewer. When independent verification is needed, pass frozen code, int
 and concise claim/reproduction, not the author's or discoverer's full reasoning.
 Disclose actual identity/isolation: a different role label alone is not independence.
 
+## Application AI review evidence
+
+Use [AI engineering](../../ai-engineering/SKILL.md) for design guidance and the
+[AI evaluation contract](ai-evaluation.md) for cases, judges, and evidence. Trace
+approved behavior through the authoritative prompt or workflow source, runtime
+selection, context assembly, actual invocation, and tool results to observed
+behavior. File presence or a Codex Skill link does not establish availability
+at the target runtime. Classify gaps by design or instruction, assembly, tool
+or runtime, model, or evaluator. Check judge calibration and hard gates before
+relying on model-generated quality scores.
+
 ## Disposition and human decisions
 
 Judge **evidence certainty**, **impact** and **action** separately. Subjective

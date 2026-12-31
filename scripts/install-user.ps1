@@ -80,6 +80,8 @@ try {
   if ($GitRef) { $arguments += @('-GitRef',$GitRef) }
   if ($Force) { $arguments += '-Force' }
   $preview = Invoke-TrustedDeployment ($arguments + '-WhatIf')
+  $observerCheck = Join-Path $PSScriptRoot 'observer-install-status.ps1'
+  $observerHomes = @{ CodexHome=$CodexHome; AgentsHome=$AgentsHome }
   if ($preview.boardRequired -and -not (Test-RuntimePin $preview.runtimeSelection (Get-BoardRuntimeLock))) {
     throw 'RUNTIME_LOCK: Selected Board package has no supported pinned runtime contract; use payload-only Deploy for historical packages.'
   }
@@ -102,6 +104,8 @@ try {
     $preview.observer = & $observerScript @observerArguments -WhatIf
   }
   if (-not $PSCmdlet.ShouldProcess($AgentsHome, 'Prepare dependencies and install the full Kit')) {
+    # Current state and requested registration are separate in a read-only preview.
+    $preview.observerStatus = & $observerCheck @observerHomes
     $preview.dependency = @{required=$preview.boardRequired; action='resolve-or-provision'; networkAllowed=(-not $Offline)}
     $preview.installationComplete = $false
     $preview.filesCommitted = $false
@@ -138,7 +142,14 @@ try {
   if ($EnableObserver) {
     $deployment.observer = & $observerScript @observerArguments -NodePath $dependency.nodePath -Confirm:$false
   }
+  # Preserve the existing opt-in on ordinary updates, but always check it from disk.
+  $deployment.observerStatus = & $observerCheck @observerHomes
+  if ($EnableObserver -and ($deployment.observerStatus.state -cne 'registered' -or
+      $deployment.observerStatus.presentation -ne $ObserverPresentation)) {
+    throw 'OBSERVER_VERIFY: Requested registration or presentation could not be confirmed.'
+  }
   $deployment | ConvertTo-Json -Depth 15
+  Write-Information $deployment.observerStatus.message -InformationAction Continue
   try {
     . (Join-Path $PSScriptRoot 'optional-capabilities.ps1')
     Write-Information (Get-OptionalCapabilityGuidance) -InformationAction Continue

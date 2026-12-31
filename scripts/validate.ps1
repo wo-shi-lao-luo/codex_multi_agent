@@ -647,20 +647,89 @@ function Get-ValidationMarkdownFiles([string]$Directory) {
   }
 }
 
-Get-ValidationMarkdownFiles $root | ForEach-Object {
-  $markdownFile = $_
-  $content = Get-Content -LiteralPath $markdownFile.FullName -Raw
-  foreach ($match in [regex]::Matches($content, '\[[^\]]*\]\(([^)]+)\)')) {
-    $target = $match.Groups[1].Value.Trim()
-    if ($target.StartsWith('#') -or $target -match '^[a-z][a-z0-9+.-]*:' -or $target.StartsWith('//')) { continue }
-    $relativePath = ($target -split '[#?]', 2)[0]
-    if ([string]::IsNullOrWhiteSpace($relativePath)) { continue }
-    $resolvedPath = Join-Path $markdownFile.DirectoryName $relativePath
-    if (-not (Test-Path -LiteralPath $resolvedPath)) {
-      $failures.Add("$($markdownFile.FullName) links to missing local path $relativePath")
+# Markdown exposes raw HTML as inline or block nodes. Let the parser delimit whole
+# tags (including comments and quoted '>') before examining their attributes.
+function Add-HtmlAnchorIds($markup, $sections) {
+  $slice = [Markdig.Helpers.StringSlice]::new($markup)
+  $attributes = [regex]'\G\s+(?<name>[^\s=/<>]+)(?:\s*=\s*(?:"(?<value>[^"]*)"|''(?<value>[^'']*)''|(?<value>[^\s"''=<>`]+)))?'
+  while ($slice.Start -le $slice.End) {
+    $tag = ''
+    if ($slice.CurrentChar -ne '<' -or -not [Markdig.Helpers.HtmlHelper]::TryParseHtmlTag([ref]$slice, [ref]$tag)) {
+      $null = $slice.NextChar()
+      continue
+    }
+    $opening = [regex]::Match($tag, '^<([a-zA-Z][a-zA-Z0-9-]*)')
+    if (-not $opening.Success) { continue }
+    for ($attribute = $attributes.Match($tag, $opening.Length); $attribute.Success; $attribute = $attribute.NextMatch()) {
+      $name = $attribute.Groups['name'].Value
+      if ($name -eq 'id' -or ($name -eq 'name' -and $opening.Groups[1].Value -eq 'a')) {
+        $value = [Net.WebUtility]::HtmlDecode($attribute.Groups['value'].Value)
+        if ($value) { $null = $sections.Add($value) }
+      }
     }
   }
 }
+
+function Test-LocalMarkdownLinks {
+  # A parser or file read error must fail validation rather than silently skip a document.
+  $ErrorActionPreference = 'Stop'
+
+  # PowerShell ships Markdig with ConvertFrom-Markdown. Its default heading IDs strip
+  # non-ASCII text, so select the GitHub heading algorithm used by the Kit's links.
+  $null = ConvertFrom-Markdown -InputObject 'init'
+  $builder = [Markdig.MarkdownPipelineBuilder]::new()
+  $builder.PreciseSourceLocation = $true
+  $null = [Markdig.MarkdownExtensions]::UseYamlFrontMatter($builder)
+  $null = [Markdig.MarkdownExtensions]::UsePipeTables($builder, $null)
+  $null = [Markdig.MarkdownExtensions]::UseAutoIdentifiers($builder, [Markdig.Extensions.AutoIdentifiers.AutoIdentifierOptions]::GitHub)
+  $markdownPipeline = $builder.Build()
+  $pathComparer = if ($IsWindows) { [StringComparer]::OrdinalIgnoreCase } else { [StringComparer]::Ordinal }
+  $sectionsByFile = [Collections.Generic.Dictionary[string,object]]::new($pathComparer)
+  $localLinks = [Collections.Generic.List[object]]::new()
+  foreach ($file in Get-ValidationMarkdownFiles $root) {
+    $document = [Markdig.Markdown]::Parse([IO.File]::ReadAllText($file.FullName), $markdownPipeline)
+    $sections = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    $sectionsByFile.Add($file.FullName, $sections)
+    foreach ($node in [Markdig.Syntax.MarkdownObjectExtensions]::Descendants($document)) {
+      if ($node -is [Markdig.Syntax.HeadingBlock]) {
+        $id = [Markdig.Renderers.Html.HtmlAttributesExtensions]::TryGetAttributes($node).Id
+        if ($id) { $null = $sections.Add($id) }
+      } elseif ($node -is [Markdig.Syntax.Inlines.HtmlInline]) {
+        Add-HtmlAnchorIds $node.Tag $sections
+      } elseif ($node -is [Markdig.Syntax.HtmlBlock]) {
+        Add-HtmlAnchorIds $node.Lines.ToString() $sections
+      } elseif ($node -is [Markdig.Syntax.Inlines.LinkInline]) {
+        $target = $node.Url
+        if ($target -and $target -notmatch '^(?:[a-z][a-z0-9+.-]*:|//)') {
+          $localLinks.Add([pscustomobject]@{ File = $file; Line = $node.Line + 1; Target = $target })
+        }
+      }
+    }
+  }
+
+  foreach ($link in $localLinks) {
+    $destination, $fragment = $link.Target -split '#', 2
+    $relativePath = [Uri]::UnescapeDataString(($destination -split '\?', 2)[0])
+    $resolvedPath = $link.File.FullName
+    $sourceLocation = "$($link.File.FullName):$($link.Line)"
+    if ($relativePath) {
+      $base = if ($relativePath.StartsWith('/')) { $root } else { $link.File.DirectoryName }
+      $resolvedPath = [IO.Path]::GetFullPath((Join-Path $base $relativePath.TrimStart('/')))
+      if (-not (Test-Path -LiteralPath $resolvedPath)) {
+        $failures.Add("$sourceLocation links to missing local path $relativePath")
+        continue
+      }
+    }
+    # Fragments of non-Markdown resources and excluded checkout-local records are
+    # outside the heading contract; their local path still needs to exist.
+    if ($fragment -and $sectionsByFile.ContainsKey($resolvedPath) -and
+      -not $sectionsByFile[$resolvedPath].Contains([Uri]::UnescapeDataString($fragment))) {
+      $failures.Add("$sourceLocation links to missing local section $($link.Target)")
+    }
+  }
+}
+
+Test-LocalMarkdownLinks
 
 $installer = Get-Content -LiteralPath (Join-Path $root 'scripts/install-user.ps1') -Raw
 foreach ($requiredInstallerFeature in 'SupportsShouldProcess', '[switch]$Force', 'install-receipt.json') {

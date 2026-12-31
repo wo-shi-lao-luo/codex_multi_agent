@@ -90,6 +90,9 @@ try {
   # A valid install returns a successful trusted runtime probe and a receipt for the selected package.
   $installation = & $installer -CodexHome $codexHome -AgentsHome $agentsHome @runtimeArguments |
     Out-String | ConvertFrom-Json
+  # A complete payload without opt-in must explicitly report that automatic display is disabled.
+  Assert-Condition ($installation.observerStatus.state -ceq 'disabled' -and
+    -not $installation.observerStatus.enabled) 'Fresh install hid disabled Observer.'
   Assert-Condition (
     $installation.installationComplete -and $installation.filesCommitted -and
     $installation.dependency.diagnostic.available -and
@@ -157,7 +160,11 @@ try {
   $treeAfterWhatIf = Get-TreeFingerprint -Path $testRoot
   Assert-Condition ($treeBeforeWhatIf -eq $treeAfterWhatIf) 'Update -WhatIf changed files in the isolated installation.'
 
-  & $updater -CodexHome $codexHome -AgentsHome $agentsHome @runtimeArguments -EnableTeamGuidance
+  # Opt-in must be checked from disk, including a mode that collects without opening the panel.
+  $update = & $updater -CodexHome $codexHome -AgentsHome $agentsHome @runtimeArguments -EnableTeamGuidance -EnableObserver -ObserverPresentation Off |
+    Out-String | ConvertFrom-Json
+  Assert-Condition ($update.observerStatus.enabled -and $update.observerStatus.presentation -ceq 'off' -and
+    $update.observerStatus.hookCount -eq 9) 'Update did not verify Observer registration.'
   $guidanceText = [IO.File]::ReadAllText($guidancePath)
   $guidanceBackups = @(Get-ChildItem -LiteralPath $codexHome -Filter 'AGENTS.md.team-guidance-*' -File)
   Assert-Condition ($guidanceText.StartsWith("# Existing instructions`n") -and $guidanceText.Contains('$team')) 'Update did not preserve and extend global guidance.'
@@ -172,7 +179,11 @@ try {
   Assert-Condition $conflictDetected 'Modified installed file was not detected as a conflict.'
   Assert-Condition ((Get-Content -LiteralPath $agentPath -Raw) -match 'user customization') 'Conflict handling changed the user-modified file.'
 
-  & $updater -CodexHome $codexHome -AgentsHome $agentsHome @runtimeArguments -Force
+  # Ordinary updates must report a retained registration without changing the mode.
+  $retained = & $updater -CodexHome $codexHome -AgentsHome $agentsHome @runtimeArguments -Force |
+    Out-String | ConvertFrom-Json
+  Assert-Condition ($retained.observerStatus.state -ceq 'registered' -and
+    $retained.observerStatus.presentation -ceq 'off') 'Update lost the existing Observer mode.'
   $expectedAgent = Get-Content -LiteralPath (Join-Path $root 'agents\\team-architect.toml') -Raw
   Assert-Condition ((Get-Content -LiteralPath $agentPath -Raw) -eq $expectedAgent) '-Force did not replace the conflicting agent.'
   $customizedBackups = @(Get-ChildItem -LiteralPath (Join-Path $agentsHome 'codex-multi-agent\\backups') -Filter 'team-architect.toml' -File -Recurse | Where-Object {

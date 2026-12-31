@@ -38,6 +38,7 @@ try {
   # Preview and status must leave missing homes untouched.
   $status = & $configure @selected -Action Status
   Assert-Condition (-not $status.enabled) 'Unconfigured Observer reported as enabled.'
+  Assert-Condition ($status.state -ceq 'disabled' -and $status.hookCount -eq 0) 'Missing registration must be explicit.'
   $preview = & $configure @selected -Action Enable -WhatIf
   Assert-Condition ($preview.action -ceq 'preview') 'Enable did not return a preview.'
   Assert-Condition (-not (Test-Path -LiteralPath $scratch)) 'Preview touched the selected homes.'
@@ -99,11 +100,52 @@ url = "https://example.com"
   $again = & $configure @selected -Action Enable -Presentation Auto
   $status = & $configure @selected -Action Status
   Assert-Condition ($again.action -ceq 'enabled' -and $status.presentation -ceq 'auto') 'Update failed.'
+  # Registration proves exact settings, not Hook trust or a visible Desktop panel.
+  Assert-Condition ($status.state -ceq 'registered' -and $status.hookCount -eq 9 -and
+    $status.hookTrust -ceq 'not-verified' -and $status.panel -ceq 'not-verified') 'Registration overstated runtime readiness.'
+  # An absent entry point breaks an otherwise intact registration.
+  $entry = Join-Path $observer 'mcp.mjs'
+  $saved = [IO.File]::ReadAllBytes($entry)
+  [IO.File]::Delete($entry)
+  Assert-Refused { & $configure @selected -Action Status } 'OBSERVER_RUNTIME:'
+  [IO.File]::WriteAllBytes($entry,$saved)
   $oneBlock = [regex]::Matches([IO.File]::ReadAllText($toml),'\[mcp_servers.team_observer\]').Count
   Assert-Condition ($oneBlock -eq 1) 'Duplicate MCP entry.'
+  # Trust metadata added by Codex is not an inline Hook definition. Status in any case is read-only.
+  $boundBytes = [IO.File]::ReadAllBytes($toml)
+  $boundToml = [IO.File]::ReadAllText($toml)
+  $trustTable = "[hooks.state.'fixture']`ntrusted_hash = 'fixture'`n"
+  $trustText = $boundToml + $trustTable
+  [IO.File]::WriteAllText($toml,$trustText)
+  foreach ($spelling in 'status','STATUS') {
+    $checked = & $configure @selected -Action $spelling
+    Assert-Condition ($checked.enabled -and [IO.File]::ReadAllText($toml) -ceq $trustText) 'Status altered the registration.'
+  }
+  $preview = & $configure @selected -Action Enable -WhatIf
+  Assert-Condition ($preview.operation -ceq 'enable') 'Trust metadata blocked an update.'
+  # Extra keys still apply after an end comment. Inline Hook definitions also need review.
+  foreach ($suffix in @("# comment`nenabled = false`n", "[[hooks.Stop]]`n")) {
+    [IO.File]::WriteAllText($toml, $boundToml + $suffix)
+    Assert-Refused { & $configure @selected -Action Status } 'OBSERVER_CONFLICT:'
+    Assert-Condition ([IO.File]::ReadAllText($toml) -ceq ($boundToml + $suffix)) 'Status rewrote TOML drift.'
+  }
+  [IO.File]::WriteAllBytes($toml,$boundBytes)
+  # Reject settings the runtime cannot load, without coercing numbers, strings or oversized input.
+  $validSettings = [IO.File]::ReadAllText($settingsPath)
+  foreach ($bad in @($validSettings.Replace('"enabled": true','"enabled": 1'),
+      $validSettings.Replace('"schema": 1','"schema": "1"'), ($validSettings + (' ' * 8193)))) {
+    [IO.File]::WriteAllText($settingsPath,$bad)
+    Assert-Refused { & $configure @selected -Action Status } 'OBSERVER_CONFLICT:'
+    Assert-Condition ([IO.File]::ReadAllText($settingsPath) -ceq $bad) 'Status rewrote invalid settings.'
+  }
+  [IO.File]::WriteAllText($settingsPath,$validSettings)
   $unchangedHooks = [IO.File]::ReadAllText($hooks)
   $challenge = $unchangedHooks.Replace('async": true', 'async": false')
   [IO.File]::WriteAllText($hooks,$challenge)
+  # A conflicting registration cannot be reported as enabled or silently repaired.
+  $summary = & (Join-Path $repo 'scripts/observer-install-status.ps1') -CodexHome $codex -AgentsHome $agents
+  Assert-Condition ($summary.state -ceq 'needs-attention' -and $null -eq $summary.enabled -and
+    $summary.reason -ceq 'OBSERVER_CONFLICT') 'Install summary hid a conflicting Hook.'
   Assert-Refused { & $configure @selected -Action Disable } 'OBSERVER_CONFLICT:'
   Assert-Condition ([IO.File]::ReadAllText($hooks) -ceq $challenge) 'Conflict modified existing settings.'
   [IO.File]::WriteAllText($hooks,$unchangedHooks)
@@ -134,6 +176,13 @@ url = "https://example.com"
   $remaining = Get-Content -LiteralPath $hooks -Raw | ConvertFrom-Json -AsHashtable
   Assert-Condition ($remaining.description -ceq 'other' -and $remaining.hooks.Count -eq 1 -and
     $remaining.hooks.Stop.Count -eq 1) 'Disable changed unrelated Hook config.'
+
+  # Codex may append trust metadata after installation. Removing the MCP block must
+  # leave the following table separate even when the initial file lacked a newline.
+  $null = & $configure @selected -Action Enable
+  [IO.File]::AppendAllText($toml,$trustTable)
+  $null = & $configure @selected -Action Disable
+  Assert-Condition ([IO.File]::ReadAllText($toml) -ceq ($original + "`n" + $trustTable)) 'Hook trust table lost its line boundary.'
 
   # Unowned MCP entries and inline Hook definitions require review before registration.
   "[mcp_servers.'team_observer']`ncommand = 'other'" | Set-Content -LiteralPath $toml

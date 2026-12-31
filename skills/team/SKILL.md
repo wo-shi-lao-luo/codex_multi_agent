@@ -11,13 +11,15 @@ Match the current user goal and directly related follow-ups. Respect an explicit
 
 On each user follow-up, identify any observation about the existing Team result before choosing advice, planning, or implementation. When the user identifies a problem or a substantive improvement to that result, apply [user feedback capture and review](../team-core/references/feedback-recording.md#capture-explicit-user-feedback) in this turn, even if the user asks only what could be improved. Use the [optional receiver chat](../team-core/references/feedback-recording.md#optional-receiver-chat) for explicit receiver setup and verified inbound deliveries. Handle feedback-store-only requests directly without activating the Board or starting an engineering workflow. Capture also applies to the light path. Match the user's own feedback message to the Team task before checking capture.
 
+Before the first edit or test in authorized execution, including solo light work, the main Lead applies the [development observer checkpoint](../team-core/references/task-coordination.md#development-observer). When enabled and permitted, call `team_observer` `ensure_view` with the verified project binding, act on `shouldOpen:true` once and use `report_task` at milestones and close. Report unavailable capabilities. Check legacy coordination independently.
+
 Reuse approved decisions and evidence. Compose only needed stages. Review, planning and diagnosis do not grant implementation authority. Use the [light path](../team-core/references/execution-contract.md#risk-proportional-light-path) when eligible. Keep one issue history and explicit limits across diagnosis and repair.
 
 For a new implementation task, use the [task document selection rule](../team-task-docs/SKILL.md#select-the-document-path) to honor an explicit request or offer a Development Plan, System Design, and Test Plan once when user review would help a material decision. If selected, route drafting through Team plan and carry its outcome into Team development after approval. Reuse an existing selection at direct entry and resume.
 
 Keep special adapters conditional: use simulation only for unmistakable, explicit prototype intent; assess project documentation or instruction rules only when relevant; and use delivery checking only for clear commit, push, pull request, merge, release, or installation-source intent. These adapters do not grant implementation, instruction-file, Git, installation, or external-operation authority.
 
-For authorized execution, follow the [development observer checkpoint](../team-core/references/task-coordination.md#development-observer). It selects presentation and any required legacy coordination independently. Verify actual outcomes and report unavailable capabilities.
+For a delegated assignment, pass the scope, acceptance checks and resolved Skill source. When only a section applies, include its heading and a short excerpt or a line range for the assigned revision so the child can read that section directly. A Markdown fragment alone does not limit file reads. The child follows applicable project and role instructions and expands the reading scope when needed. Lead-only orchestration stays with the Lead. Report an unavailable or mismatched source before relying on a substitute.
 
 ## Output contract
 

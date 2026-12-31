@@ -69,17 +69,74 @@ try {
     'docs/governance/reviews', 'openspec/.team-recovery', '.git', '.hg', '.svn')) {
     Set-LinkProbe "$scope/nested/stale.md" 'missing-local-snapshot-target.md'
   }
+  $guide = Join-Path $testRoot 'docs/My Guide (v2).md'
+  [IO.File]::WriteAllText($guide, @'
+# 中文标题
+## 重复标题
+## 重复标题
+## Read `this` guide
+
+<a name="keep-anchor"></a>
+
+<div class="box"
+     id='block-anchor'>
+</div>
+
+<!-- <a name="comment-anchor"></a> -->
+
+```md
+## Fenced heading
+[example](missing-inside-fence.md)
+<span id="fenced-anchor"></span>
+```
+
+[Root file](/VERSION) [Local named anchor](#keep-anchor)
+[Root document](</docs/My Guide (v2).md#block-anchor>)
+'@)
+  [IO.File]::WriteAllText((Join-Path $testRoot 'validation-destinations.md'), @'
+# Here
+
+[Guide](<docs/My Guide (v2).md>)
+[Other page](<docs/My Guide (v2).md#重复标题-1>)
+[Other named anchor](<docs/My Guide (v2).md#keep-anchor>)
+[Encoded](docs/My%20Guide%20%28v2%29.md#%E4%B8%AD%E6%96%87%E6%A0%87%E9%A2%98)
+[Inline markup in heading](<docs/My Guide (v2).md?view=1#read-this-guide>)
+[On this page](#here) [Ordinary file](VERSION)
+[Remote](https://example.org/missing#section) [Remote](<https://example.org/missing#section>)
+`[code example](no-such-file.md)`
+'@)
   $baseline = Invoke-LinkValidator
   Assert-LinkCondition ($baseline.Exit -eq 0) `
-    "Local-only Markdown must not become validator input. $($baseline.Out) $($baseline.Error)"
+    "Valid destinations or excluded examples failed validation. $($baseline.Out) $($baseline.Error)"
 
   # Scenario 2: an ordinary public document contains a broken link.
   # Expected: the full validator fails and names that exact missing destination.
   Set-LinkProbe 'docs/validation-public-probe.md' 'missing-public-target.md'
+  $missingLinks = Join-Path $testRoot 'docs/validation-section-probe.md'
+  [IO.File]::WriteAllText($missingLinks, @'
+[Absent file](<Missing Guide.md#section>)
+[Absent same-page heading](#never-here)
+[Absent cross-page heading](<My Guide (v2).md#never-there>)
+[Example text is not a heading](<My Guide (v2).md#fenced-heading>)
+[No third occurrence](<My Guide (v2).md#重复标题-2>)
+[Absent root file](/docs/absent-root-target.md)
+[Fenced element](<My Guide (v2).md#fenced-anchor>)
+[Commented element](<My Guide (v2).md#comment-anchor>)
+'@)
   $public = Invoke-LinkValidator
   Assert-LinkCondition ($public.Exit -ne 0 -and ($public.Out + $public.Error).Contains('missing-public-target.md')) `
     'Public Markdown broken link was not rejected with the named target.'
+  foreach ($expected in @('links to missing local path Missing Guide.md',
+    'links to missing local section #never-here', 'links to missing local section My Guide (v2).md#never-there',
+    'links to missing local section My Guide (v2).md#fenced-heading',
+    'links to missing local section My Guide (v2).md#重复标题-2',
+    'links to missing local path /docs/absent-root-target.md',
+    'links to missing local section My Guide (v2).md#fenced-anchor',
+    'links to missing local section My Guide (v2).md#comment-anchor')) {
+    Assert-LinkCondition (($public.Out + $public.Error).Contains($expected)) "Missing diagnostic: $expected"
+  }
   Set-LinkProbe 'docs/validation-public-probe.md'
+  Set-LinkProbe 'docs/validation-section-probe.md'
 
   # Scenario 3: normal governance policy remains an official source outside the reviews subtree.
   # Expected: pruning local review artifacts cannot hide a broken governance policy link.

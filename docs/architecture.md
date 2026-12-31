@@ -1,5 +1,7 @@
 # Architecture
 
+This page describes how the workflow fits together. The repository directory map is in [`FOLDER_STRUCTURE.md`](../FOLDER_STRUCTURE.md); individual Skill and agent contracts remain authoritative in their own files.
+
 The system has three layers:
 
 1. **Codex native executor** — creates, observes, and joins subagent threads.
@@ -41,7 +43,7 @@ More generally, the Lead may authorize direct same-task factual or clarification
 
 ## Code readability and formatting
 
-Every assigned codewriter and tester follows the shared [code-readability contract](../skills/team-core/references/code-readability.md) alongside the existing code-comment rules. The target project's formatter/configuration takes precedence; shared line lengths are guidance when no project rule applies. For supported formatters, the team-core helper plans, checks and applies formatting to exact assigned files with established tool trust and write authority. The codewriting Agent or assigned Luna maintainer reviews what mechanical formatting does not address and runs a final formatter check after its own edits. A direct formatting-only request uses the `team-code-maintain` Lead adapter and exact `team-code-maintainer` role with proportionate scoped checks. A transfer within material feature work starts only after the original writer freezes its files, and the existing Tester/Reviewer gates remain in force. The maintainer cannot make behavior, API, control-flow, or architecture changes. See the [formatter tool guide](formatter-tool.md) for supported adapters and limits.
+Every assigned codewriter and tester follows the shared [code-readability contract](../skills/team-core/references/code-readability.md) alongside the existing code-comment rules. The target project's formatter/configuration takes precedence; shared line lengths are guidance when no project rule applies. For supported formatters, the team-core helper plans, checks and applies formatting to exact assigned files with established tool trust and write authority. The codewriting Agent or assigned Luna maintainer reviews what mechanical formatting does not address and runs a final formatter check after its own edits. A direct formatting-only request uses the `team-code-maintain` Lead adapter and exact `team-code-maintainer` role with proportionate scoped checks. A transfer within material feature work starts only after the original writer freezes its files, and the existing Tester/Reviewer gates remain in force. The maintainer cannot make behavior, API, control-flow, or architecture changes. The versioned formatter regression suite is `tests/test-formatter-tool.ps1`. Repository-only maintenance and local acceptance notes are described in [`formatter-tool.md`](formatter-tool.md); the installed reference does not depend on repository-only documentation. Keep local acceptance notes under the ignored `docs/verification/` tree and run scoped behavior checks after formatting.
 
 | Module | Owner files and responsibility | Dependencies |
 | --- | --- | --- |
