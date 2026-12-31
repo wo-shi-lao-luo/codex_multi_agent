@@ -1,7 +1,7 @@
 /** The Lead records host observations. An invitation is neither an executor nor a write grant. */
 import { BoardError } from '../domain/errors.mjs';
 import { checkerRole } from './execution-evidence.mjs';
-
+import { verifyDispatchInputs } from './dispatch-inputs.mjs';
 import { busyExecutor, inFlight } from '../domain/dispatch-state.mjs';
 import { currentExecutionEligibility } from '../domain/execution.mjs';
 import { compositeId } from '../domain/identity.mjs';
@@ -30,6 +30,8 @@ export function dispatchUnknown(tx, worker, task) {
 export function consumeDispatch(tx, task, assignment) {
   const active = tx.board.dispatchAttempts?.find(a => a.taskId === task.id && a.selection && inFlight(a));
   if (active) {
+    // A lost runtime asset or branch change after the invitation rolls back the whole claim.
+    verifyDispatchInputs(tx, active.selection, active.selection.workspaceChecks);
     active.assignmentId = assignment.id;
     tx.audit('dispatch-claimed', { attemptId: active.attemptId, taskId: task.id, assignmentId: assignment.id });
   }

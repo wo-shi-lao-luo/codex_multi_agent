@@ -44,7 +44,8 @@ export function retireWorkspace(tx, input) {
   if (occupied) throw new BoardError('CONFLICT', 'An allocation still depends on this checkout.');
 
   const pending = (tx.board.dispatchAttempts ?? []).some(row => inFlight(row) &&
-    (!row.taskId || affected.has(row.taskId) || aliasIds.has(row.selection?.workspaceId)));
+    (!row.taskId || affected.has(row.taskId) || aliasIds.has(row.selection?.workspaceId) ||
+      row.selection?.requiredWorkspaces?.some(workspaceId => aliasIds.has(workspaceId))));
   if (pending) throw new BoardError('CONFLICT', 'Reconcile the outstanding host dispatch first.');
   const check = preflightWorkspace(workspace.root, { expectedHead, expectedBranch, required: [] });
   if (!check.ready) throw new BoardError('CONFLICT', 'Checkout preflight failed.', check);

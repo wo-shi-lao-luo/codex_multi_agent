@@ -1,5 +1,6 @@
 /** Shared reservation predicates for read-only planning and transactional claims. */
 import path from 'node:path';
+import { inFlight } from '../domain/dispatch-state.mjs';
 import { assertWorkspaceBinding } from '../storage/workspaces.mjs';
 import { BoardError } from '../domain/errors.mjs';
 import { canonicalPhysicalPathKey, normalizeScope, normalizeWorkspaceScope,
@@ -31,6 +32,30 @@ export function writersConflict(tx, left, right) {
     overlaps(x.path ?? x, y.path ?? y)));
 }
 
+// Legacy manual claims retain physical-path semantics when neither party used a managed
+// dispatch. Never let a separate manual claim invalidate a scheduled invitation or live writer.
+function coordinatedConflict(tx, task, requested) {
+  const attempts = tx.board.dispatchAttempts ?? [];
+  const guarded = new Set();
+  let managed = false;
+  for (const attempt of attempts) {
+    if (!attempt.selection) continue;
+    if (attempt.assignmentId) guarded.add(attempt.assignmentId);
+    if (!inFlight(attempt)) continue;
+    if (task.id === attempt.taskId) {
+      managed = true;
+      continue;
+    }
+    const other = tx.tasks.get(attempt.taskId);
+    if (!other || writersConflict(tx, task, other) ||
+      resourcesConflict(requested, tx.taskResources.list({ taskId: other.id }))) return true;
+  }
+  if (!managed && !guarded.size) return false;
+  return tx.assignments.list({ active: true }).some(owner =>
+    owner.taskId !== task.id && (managed || guarded.has(owner.id)) &&
+    writersConflict(tx, task, tx.tasks.get(owner.taskId)));
+}
+
 /** Check current reservations under the same write lock as assignment creation. */
 export function resourcesAvailable(tx, task) {
   // Filesystem aliases can appear after approval. Reuse the exact scope validator before any
@@ -56,5 +81,5 @@ export function resourcesAvailable(tx, task) {
       path.isAbsolute(resource.key) && resource.key === canonicalPhysicalPathKey(resource.key))) {
     throw new BoardError('RECOVERY_REQUIRED', 'Resource keys require explicit canonical reconciliation.');
   }
-  return !resourcesConflict(requested, held);
+  return !resourcesConflict(requested, held) && !coordinatedConflict(tx, task, requested);
 }

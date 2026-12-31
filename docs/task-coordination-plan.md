@@ -2,6 +2,8 @@
 
 ## Development observer rollout
 
+For current coordinated execution, use the [orchestration contract](../skills/team-core/references/orchestration.md) and its linked Lead commands. Evaluate overlapping work against the same acceptance scope and retain actual stalls, conflicts and failed checks.
+
 Use the [development observer contract](../skills/team-core/references/task-coordination.md#development-observer) for the current entry policy. Validate an ordinary Desktop execution without a project-specific prompt, then verify native events, read-only projection, legacy coordination protection and explicit stop/resume. Test fresh installation, upgrade and rollback in isolated homes before offering a user-level opt-in. Keep actual verification results in the existing verification record.
 
 Retain the historical coordination milestones below for the existing queue and its stored evidence.

@@ -131,3 +131,56 @@ test('an unusable transport cannot consume a planned seat', async t => {
   assert.notEqual((await f.raw('record-dispatch', known)).code, 0);
   assert.equal((await f.ok('schedule')).result.pending[0].status, 'planned');
 });
+
+// A transfer honors the recipient's other live work even when an explicit grant already exists.
+test('a busy host cannot be assigned a second task by a transfer under an alias', async t => {
+  const { f } = await scenario(t);
+  await observe(f, 'acting');
+  await observe(f, 'original');
+  await observe(f, 'alias', 'acting');
+  await f.grant('acting', 'one');
+  await f.grant('original', 'two');
+  await f.grant('alias', 'two');
+  assert.equal((await f.claim('acting', 'one')).code, 0);
+  assert.equal((await f.claim('original', 'two')).code, 0);
+  const before = (await f.ok('inspect')).result;
+  const blocked = await f.raw('transfer', { taskId: 'two', taskRevision: 3, newWorkerId: 'alias',
+    newClaimToken: secret(), reason: 'Handoff', handoffRefs: evidenceRefs, expectedApprovalRevision: 2,
+    writesStopped: true, processStopped: true });
+  assert.equal(blocked.reply.error?.code, 'CONFLICT');
+  assert.deepEqual((await f.ok('inspect')).result, before);
+});
+
+// Manual allocation cannot invalidate a managed invitation between the host launch and the claim.
+test('a coordinated checkout hold protects the real claim path and releases on confirmed failure', async t => {
+  const f = await fixture(t);
+  await f.task('a');
+  await f.task('b');
+  await f.worker('second');
+  await f.grant('second', 'b');
+  const slots = [{ role: 'backend' }];
+  const preview = (await f.ok('schedule', { slots })).result;
+  const observation = { attemptId: 'reserved', taskId: 'a', role: 'backend', evidenceRefs };
+  await f.ok('dispatch-next', { ...observation, slots, slot: 0, expectedRevision: preview.revision });
+  assert.equal((await f.claim('second', 'b', 'before')).reply.error?.code, 'SCOPE_CONFLICT');
+  assert.deepEqual((await f.ok('ready')).result.tasks, []);
+  await f.ok('record-dispatch', { ...observation, status: 'failed',
+    capacityObservation: { available: false, evidenceRefs } });
+  assert.equal((await f.claim('second', 'b', 'after')).code, 0);
+});
+
+// A stopped author may move on. A defect cannot silently put that same executor back on two tasks.
+test('return preserves the freeze when the original executor has moved on to other work', async t => {
+  const { f } = await scenario(t);
+  await observe(f, 'author');
+  for (const id of ['one', 'two']) await f.grant('author', id);
+  const owner = { actorId: 'author', workerToken: f.workers.author, taskId: 'one', claimToken: secret() };
+  const assignment = (await f.ok('claim', { ...owner, taskRevision: 2 })).result.assignment;
+  await f.ok('submit', { ...owner, assignmentId: assignment.id, taskRevision: 3,
+    inputRevision: 'original', writesStopped: true, processStopped: true, evidenceRefs });
+  assert.equal((await f.claim('author', 'two')).code, 0);
+  const snapshot = (await f.ok('inspect')).result;
+  const returned = await f.raw('return', { taskId: 'one', taskRevision: 4, reason: 'New defect found' });
+  assert.equal(returned.reply.error?.code, 'CONFLICT');
+  assert.deepEqual((await f.ok('inspect')).result, snapshot);
+});

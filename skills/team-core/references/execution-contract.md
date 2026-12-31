@@ -40,7 +40,7 @@ On each new user instruction, priority change and work handoff, apply the [devel
 
 On a new message that explicitly evaluates or corrects a Team task, including a directly related follow-up after handoff, the Lead applies [local user feedback capture](feedback-recording.md#capture-explicit-user-feedback) before the requested response or rework. This checkpoint is shared by direct workflows and `$team`; apply it once per message, on either risk path and regardless of Board availability.
 
-The Lead owns serial implementation, test planning and verification as self-check. For material implementations obtain independent `team-reviewer` review after the complete pass. Use `team-tester` for independent software evaluation and `team-ai-tester` for [application AI evaluation](ai-evaluation.md) as applicable. Keep delegated production and test ownership disjoint. A missing required gate stays pending.
+For a serial outcome the Lead may implement, plan tests and self-check. Identify [parallel packages](orchestration.md#split-decision) before broad ownership. For material implementations obtain independent `team-reviewer` review of the integrated change. Use `team-tester` for independent software evaluation and `team-ai-tester` for [application AI evaluation](ai-evaluation.md) as applicable. Keep delegated production and test ownership disjoint. A missing required gate stays pending.
 
 Standard development retains PRD and document sufficiency, applicable Blueprint, stage packet, coverage, TDD, domain and rendered evidence requirements. Changes to Skill behavior or routing count as implementation. Read-only workflows keep their own limits. Authorized repairs use development. Formatting-only requests use `team-code-maintain` and the [freeze and transfer rules](code-readability.md).
 
@@ -96,9 +96,9 @@ For a material architecture, contract, workflow/state, configuration/eligibility
 - verification to run after the work;
 - rollout, recovery, or compatibility considerations when material.
 
-**Exit:** each writer has bounded ownership and no two writers are assigned the same shared contract.
+**Exit:** each ready outcome has a bounded owner. No two writers own the same shared contract or destination. Record any material serial dependency and the event that allows another split.
 
-Apply the [development observer checkpoint](task-coordination.md#development-observer) at authorized execution start or resume, for one or multiple Agents. Use [legacy coordination](task-coordination.md#unified-activation-entry) when actual coordination or retained work requires it. Independent ready packages may be assigned to multiple instances under the [task coordination contract](task-coordination.md); direct work without a Board follows its explicit exemptions or safe degradation path. This does not relax the single-owner rule for shared contracts or concrete paths, nor the exact-path freeze and transfer requirements.
+Apply the [development observer checkpoint](task-coordination.md#development-observer) at authorized execution start or resume, for one or multiple Agents. Use [legacy coordination](task-coordination.md#unified-activation-entry) when actual coordination or retained work requires it. For concurrent work follow the [dispatch loop](orchestration.md#dispatch-loop). Direct work without a Board follows the explicit exemptions or safe degradation path. This does not relax the single-owner rule for shared contracts or concrete paths, nor the exact-path freeze and transfer requirements.
 
 Apply [role routing](role-routing.md) before delegation: verify needed named roles in the active tool catalog, select them explicitly, and record expected versus available profiles. Missing roles require a user decision before an alternative; task labels are not role selection.
 

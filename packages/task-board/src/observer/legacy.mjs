@@ -6,16 +6,35 @@ import { openBoard } from '../storage/index.mjs';
 import { inspectPath } from '../storage/paths.mjs';
 import { dashboardTasks } from '../server/dashboard-card-projection.mjs';
 
+// Only explicit phases receive a label. A worker's role or an idle interval cannot establish activity.
+const phases = new Map([
+  ['design', '设计'], ['implementation', '开发'], ['test-authoring', '编写测试'],
+  ['testing', '执行测试'], ['verification', '验证'], ['review', '审查'],
+  ['integration', '集成'], ['waiting', '等待'], ['retest', '复测'],
+]);
+
+function reportedProgress(card) {
+  const phase = phases.get(card.phase);
+  if (!phase) return card.progress || card.phase;
+  return card.progress ? phase + ' · ' + card.progress : phase;
+}
+
 function projectCard(card) {
   const step = card.humanStep?.state === 'pending' ? card.humanStep : null;
   const approval = card.manualConfirmation?.state === 'ready' ? card.manualConfirmation : null;
   const guide = (step ?? approval)?.guide;
-  const status = step || approval ? 'manual' : card.cleanupPending || card.needsReconcile ? 'blocked'
-    : ({ running: 'running', submitted: 'verify', blocked: 'blocked' })[card.state] ?? 'unknown';
+  // Submission retains the writer's allocation until explicit release. A valid current freeze
+  // is ready to be checked even while cleanup is pending. An invalidated one is never ready.
+  const frozen = card.state === 'submitted' && card.details.submissions.some(row => row.kind === 'current');
+  const status = step || approval ? 'manual'
+    : card.needsReconcile ? 'blocked'
+    : frozen ? 'verify'
+    : card.cleanupPending || card.state === 'submitted' || card.state === 'blocked' ? 'blocked'
+    : card.state === 'running' ? 'running' : 'unknown';
   return {
     id: card.id, title: card.title, role: card.responsibility.person?.role ?? '',
-    status, progress: card.progress || card.phase, next: card.nextCheckpoint,
-    updatedAt: card.updatedAt,
+    status, progress: reportedProgress(card), next: card.nextCheckpoint,
+    updatedAt: card.lastReportAt || card.updatedAt,
     ...((step || approval) && { manual: {
       start: guide?.setup,
       action: guide?.steps.map(item => item.action).join('\n') ?? step?.instruction,

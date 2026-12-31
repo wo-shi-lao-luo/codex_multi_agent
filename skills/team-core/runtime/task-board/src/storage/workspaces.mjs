@@ -60,7 +60,11 @@ export function finishWorkspaceObservation(tx) {
     // Separate pass: no initial Git observation can satisfy the final verification.
     observations.set(tx, { bindings: new Map(), roots: new Map() });
     for (const [id, binding] of context.bindings) {
-      if (JSON.stringify(assertWorkspaceBinding(tx, id)) !== binding) {
+      // Retirement removes the active id, not the last physical check. Verify the old
+      // identity against Git once more before permitting the transaction to commit.
+      const observed = context.retiring === id
+        ? { board: { ...tx.board, workspaces: [JSON.parse(binding)] } } : tx;
+      if (JSON.stringify(assertWorkspaceBinding(observed, id)) !== binding) {
         throw new StorageError('WORKSPACE_MISMATCH', 'Workspace binding changed during the operation.');
       }
     }
@@ -196,4 +200,15 @@ export function workspaceBindings(tx, workspaceIds = ['main']) {
     return { workspaceId: id, workspaceRevision: record.revision, root: record.root,
       repositoryIdentity: record.repositoryIdentity, checkoutIdentity: record.checkoutIdentity };
   });
+}
+
+/** Forget an active registration after its consumers finish. Historical ids cannot be retargeted. */
+export function retireBinding(tx, id) {
+  const observation = observations.get(tx);
+  if (!observation?.bindings.has(id) || id === 'main') {
+    throw new StorageError('WORKSPACE_MISMATCH', 'Only a verified secondary binding may retire.');
+  }
+  observation.retiring = id;
+  tx.board.workspaces = tx.board.workspaces.filter(item => item.id !== id);
+  (tx.board.retiredWorkspaceIds ??= []).push(id);
 }

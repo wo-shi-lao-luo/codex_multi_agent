@@ -1,14 +1,77 @@
-/** Manual host observations only: an attempt never creates a worker, process or assignment. */
+/** The Lead records host observations. An invitation is neither an executor nor a write grant. */
 import { BoardError } from '../domain/errors.mjs';
+import { checkerRole } from './execution-evidence.mjs';
+import { verifyDispatchInputs } from './dispatch-inputs.mjs';
+import { busyExecutor, inFlight } from '../domain/dispatch-state.mjs';
+import { currentExecutionEligibility } from '../domain/execution.mjs';
+import { compositeId } from '../domain/identity.mjs';
 
-/** Unknown host outcomes hold related new ownership until explicitly resolved. */
+// The fact that an agent can read a task does not prove it can use its claim transport.
+export function usableSeat(worker) {
+  return worker.mode === 'lead-proxy' ? worker.capabilities.includes('read')
+    : worker.mode !== 'lead-inline' && worker.capabilities.includes('write');
+}
+
+/** A verified host registration cannot be substituted by a second handle or a renamed role. */
 export function dispatchUnknown(tx, worker, task) {
-  return (tx.board.dispatchAttempts ?? []).some(attempt => attempt.status === 'unknown' &&
-    attempt.role === worker.role && (!attempt.taskId || attempt.taskId === task.id));
+  return (tx.board.dispatchAttempts ?? []).some(a => {
+    if (a.selection && inFlight(a)) {
+      if (a.taskId === task.id) {
+        return a.status !== 'known' || a.selection.taskRevision !== task.taskRevision ||
+          a.workerId !== worker.id || a.role !== worker.role || a.executorKey !== worker.executorKey;
+      }
+      if (a.executorKey && a.executorKey === worker.executorKey) return true;
+    }
+    return a.status === 'unknown' && a.role === worker.role && (!a.taskId || a.taskId === task.id);
+  });
+}
+
+/** Mark the handoff consumed in the assignment transaction, never on a successful tool call alone. */
+export function consumeDispatch(tx, task, assignment) {
+  const active = tx.board.dispatchAttempts?.find(a => a.taskId === task.id && a.selection && inFlight(a));
+  if (active) {
+    // A lost runtime asset or branch change after the invitation rolls back the whole claim.
+    verifyDispatchInputs(tx, active.selection, active.selection.workspaceChecks);
+    active.assignmentId = assignment.id;
+    tx.audit('dispatch-claimed', { attemptId: active.attemptId, taskId: task.id, assignmentId: assignment.id });
+  }
+}
+
+// A frozen task can only be verified by a different known identity. The actual acceptance
+// check still runs against the final submission. A proposed new seat has no identity yet.
+export function subjectIdentity(tx, task) {
+  if (!task.verification) return null;
+  const subject = tx.tasks.get(task.verification.subjectTaskId);
+  return tx.submissions.list({ taskId: subject.id }).find(row =>
+    row.freezeValid && row.freezeRevision === subject.freezeRevision)?.actualExecutor?.executorKey;
+}
+
+function checkedExecutor(tx, existing, input) {
+  const task = tx.tasks.get(existing.taskId);
+  const worker = tx.workers.get(input.workerId);
+  const selection = existing.selection;
+  if (!worker?.executorKey || worker.mode === 'lead-inline' || worker.role !== input.role ||
+    worker.hostId !== input.hostId || worker.principal?.hostId !== input.hostId ||
+    (selection.workerId && selection.workerId !== worker.id) ||
+    (existing.executorKey && existing.executorKey !== worker.executorKey) ||
+    task?.state !== 'open' || task.taskRevision !== selection.taskRevision ||
+    !usableSeat(worker) || busyExecutor(tx, worker, task.id) ||
+    tx.board.dispatchAttempts.some(a => a !== existing && inFlight(a) && a.executorKey === worker.executorKey)) {
+    throw new BoardError('CONFLICT', 'Reconcile the observed worker and current task before assignment.');
+  }
+  const grant = tx.grants.get(compositeId(task.id, worker.id));
+  currentExecutionEligibility(tx, task, { worker, grant, requireGrant: !!grant });
+  if (task.verification) {
+    const author = subjectIdentity(tx, task);
+    if (!author || author === worker.executorKey || !checkerRole(task.verification.kind, worker.role)) {
+      throw new BoardError('CONFLICT', 'The observed worker cannot independently verify this submission.');
+    }
+  }
+  return worker.executorKey;
 }
 
 /** Keep a bounded durable attempt history; resolution updates state and appends immutable audit. */
-export function recordDispatch(tx, input) {
+export function recordDispatch(tx, input, selection) {
   const observation = input.capacityObservation;
   if (typeof input.attemptId !== 'string' || !input.attemptId || typeof input.role !== 'string' ||
     !['planned', 'known', 'unknown', 'failed'].includes(input.status) || !observation ||
@@ -19,9 +82,12 @@ export function recordDispatch(tx, input) {
   }
   const attempts = tx.board.dispatchAttempts ?? [];
   const existing = attempts.find(attempt => attempt.attemptId === input.attemptId);
-  if (existing && (existing.role !== input.role ||
+  const withdrawing = existing?.selection && existing.status === 'known' && !existing.assignmentId &&
+    input.status === 'failed' && input.processStopped === true && input.writesStopped === true;
+  if (existing && (selection || existing.role !== input.role ||
+    (existing.selection && (existing.taskId !== input.taskId || input.status === 'planned')) ||
     existing.status === 'unknown' && !['known', 'failed'].includes(input.status) ||
-    ['known', 'failed'].includes(existing.status))) {
+    (!withdrawing && ['known', 'failed'].includes(existing.status)))) {
     throw new BoardError('CONFLICT', 'Resolve an unknown outcome without retrying or replacing its identity.');
   }
   if (!existing && attempts.length >= 100) {
@@ -35,7 +101,10 @@ export function recordDispatch(tx, input) {
     observation.available !== true)) {
     throw new BoardError('INVALID_INPUT', 'Known dispatch requires observed real host and worker identities.');
   }
-  const attempt = { attemptId: input.attemptId, role: input.role, status: input.status,
+  const handoff = existing?.selection ?? selection;
+  const executorKey = handoff && input.status === 'known' ? checkedExecutor(tx, existing, input)
+    : existing?.executorKey ?? (selection?.workerId ? tx.workers.get(selection.workerId).executorKey : null);
+  const attempt = { ...(handoff && { selection: handoff, executorKey }), attemptId: input.attemptId, role: input.role, status: input.status,
     taskId: input.taskId ?? null, hostId: input.hostId ?? null, workerId: input.workerId ?? null,
     capacityObservation: observation, evidenceRefs: input.evidenceRefs };
   tx.board.dispatchAttempts = existing ? attempts.map(item => item === existing ? attempt : item) :

@@ -104,6 +104,48 @@ test('cold start, duplicate ensure, evidence readback, explicit stop', { timeout
   assert.notEqual((await get().catch(() => null))?.status, 200);
 });
 
+// Real progress and a retained valid submission must show the work phase, then verification,
+// without ever treating a stopped writer or a screen refresh as final acceptance.
+test('coordinated observation preserves the reported phase and distinguishes a freeze from a blocker', async t => {
+  const { projectRoot, connect } = fixture(t);
+  const profile = { hostId: 'fixture', projectId: 'project', mainSessionId: input.sessionId,
+    sessionName: '开发', projectName: '演示' };
+  const binding = { projectRoot, ...sessionLocation(profile) };
+  const leadToken = secret();
+  const board = initializeBoard({ ...binding, sessionProfile: profile, leadId: 'lead',
+    leadTokenHash: hash(leadToken) });
+  const { generation } = board.metadata();
+  board.close();
+  let seq = 0;
+  const update = async (operation, fields) => {
+    const response = await invoke(projectRoot, binding.boardPath, operation, {
+      generation, actorId: 'lead', operationId: 'phase-' + ++seq, leadToken, ...fields,
+    }, { sessionKey: binding.sessionKey });
+    assert.equal(response.code, 0, JSON.stringify(response.reply.error));
+    return response.reply.result;
+  };
+  await update('register', { worker: { id: 'lead', role: 'lead', mode: 'lead-inline', capabilities: ['write'] } });
+  const taskId = input.taskId;
+  await update('sync-task', { action: 'prepare', contractApproved: true, task: {
+    id: taskId, title: '核对运费', outcome: '检查运费', allowLeadInline: true,
+    eligibleRoles: ['backend'], sourceRefs: ['docs/spec.md'], acceptanceRefs: ['docs/check.md'],
+    scope: { read: [], write: [] },
+  } });
+  const owner = { taskId, workerId: 'lead', claimToken: secret() };
+  const run = await update('sync-task', { ...owner, action: 'assign', taskRevision: 2, approvalRevision: 2 });
+  const report = { ...owner, assignmentId: run.assignment.id };
+  await update('sync-task', { ...report, action: 'report', taskRevision: 3, phase: 'retest',
+    progress: '已核对运费', nextCheckpoint: '确认边界' });
+  const view = await connect()('ensure_view', { ...input, hostId: 'fixture', projectId: 'project', existing: true });
+  const card = async () => (await (await fetch(view.url + 'snapshot')).json()).tasks[0];
+  const active = await card();
+  assert.equal(active.progress, '复测 · 已核对运费');
+  assert.equal(active.next, '确认边界');
+  await update('lead-inline-report', { ...report, action: 'submit', taskRevision: 4,
+    writesStopped: true, processStopped: true, evidenceRefs: ['fixture/accepted-input'], inputRevision: 'test-v1' });
+  assert.equal((await card()).status, 'verify');
+});
+
 // The legacy database remains authoritative, even if a task report incorrectly claims success.
 async function verifyLegacyLifecycle(t, startEarly) {
   const { connect, projectRoot } = fixture(t);

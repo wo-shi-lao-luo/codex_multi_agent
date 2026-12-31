@@ -32,7 +32,7 @@ source delivery, route the bounded read-only assessment through
 [Git delivery contract](../team-core/references/git-delivery.md). Ordinary edits do
 not trigger this route; delivery execution still needs its own authority.
 
-For a serial task, retain one task and one source of evidence across discovery, implementation and checks.
+Keep one task and one source of evidence for serial work. For substantial development, apply the [split decision](../team-core/references/orchestration.md#split-decision) **before** claiming a broad scope. Arrange the first contract and risk-based test design early. Explicitly delegate ready independent packages to named subagents when supported.
 
 ## Establish the work
 
@@ -62,9 +62,9 @@ Before dispatch, check [delegation necessity](../team-core/references/role-routi
 
 ## Execute and integrate
 
-Wait for required discovery or contract decisions before dependent work begins. Communicate at integration points: a shared contract is agreed, a dependency is ready, a handoff identifies a blocker, or verification changes the plan. For substantial delegated work, also follow the execution contract's [migration batching and progress guidance](../team-core/references/execution-contract.md#migration-batches-and-progress) and [Lead progress inquiries](../team-core/references/role-routing.md#lead-progress-inquiries).
+Resolve only the dependencies needed for the next increment. On concurrent work run the [dispatch loop](../team-core/references/orchestration.md#dispatch-loop) at meaningful changes. Integrate verified increments, overlap independent work with testing and [route defects back](../team-core/references/orchestration.md#pipeline-and-defect-return). For migrations or missed checkpoints use [migration batching](../team-core/references/execution-contract.md#migration-batches-and-progress) and [Lead progress inquiries](../team-core/references/role-routing.md#lead-progress-inquiries).
 
-After a coherent implementation pass, the Lead may run checks serially as self-check; use a separate Tester when an independent evaluation gate or demonstrated parallel/context/cost benefit requires one. A Lead self-check is not independent evidence. Every material implementation still receives independent `team-reviewer` review. Include `team-database-specialist` for material data work. The Lead de-duplicates findings, assigns focused fixes, and keeps the original owner responsible for the changed boundary.
+Use separate Testers for independent gates or distinct ready risk checks that benefit from parallel work. The Lead can self-check serial work. A Lead self-check is not independent evidence. Every material implementation still receives independent `team-reviewer` review. Include `team-database-specialist` for material data work. The Lead de-duplicates findings, assigns focused fixes, and keeps the original owner responsible for the changed boundary.
 
 ## Verify and close
 

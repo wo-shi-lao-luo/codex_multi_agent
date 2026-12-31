@@ -65,12 +65,17 @@ export function validateExecutionContract(task, tx) {
   }
 }
 
-/** Enforce registered role ceilings again on stored workers, including explicit legacy migrations. */
-export function requireWorkerScope(task, worker) {
+/** Shared role ceiling, including proposals made before registering an executor. */
+export function readOnlyRole(role) {
   const readonly = ['team-reviewer', 'team-architect', 'team-ai-architect',
     'team-ai-simulation-actor-basic', 'team-ai-simulation-actor-advanced',
     'team-explorer', 'team-delivery-checker'];
-  if (task.scope.write.length && (readonly.includes(worker.role) ||
+  return readonly.includes(role);
+}
+
+/** Enforce registered role ceilings again on stored workers, including explicit legacy migrations. */
+export function requireWorkerScope(task, worker) {
+  if (task.scope.write.length && (readOnlyRole(worker.role) ||
     !worker.capabilities.includes('write') || worker.mode === 'lead-proxy')) {
     throw new BoardError('UNAUTHORIZED', 'Registered role and capability do not permit write scope.');
   }

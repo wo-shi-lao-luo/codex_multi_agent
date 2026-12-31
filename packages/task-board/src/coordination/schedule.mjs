@@ -5,6 +5,7 @@ import { BoardError } from '../domain/errors.mjs';
 import { currentExecutionEligibility } from '../domain/execution.mjs';
 import { readOnlyRole, requireWorkerScope } from '../domain/executor.mjs';
 import { compositeId } from '../domain/identity.mjs';
+import { executionRoots, verifyDispatchInputs } from './dispatch-inputs.mjs';
 import { chooseBatch } from './dispatch-plan.mjs';
 import { inFlight, occupiesSeat } from '../domain/dispatch-state.mjs';
 import { recordDispatch, subjectIdentity, usableSeat } from './dispatch.mjs';
@@ -153,7 +154,8 @@ export function schedule(tx, input) {
     const { role, worker } = slots[slot];
     return { id, slot, role, action: actions[slot], ...(worker && { workerId: worker.id }),
       taskRevision: task.taskRevision, approvalRevision: task.approvalRevision,
-      inputRevision: task.inputRevision, workspaceId: task.workspaceId };
+      inputRevision: task.inputRevision, workspaceId: task.workspaceId,
+      requiredWorkspaces: executionRoots(task) };
   });
   const deferred = plan.deferred.slice(0, limit).map(({ id, reason }) => {
     const item = candidates.get(id);
@@ -179,10 +181,11 @@ export function dispatchNext(tx, input) {
   const selection = selected.find(item => item.id === input.taskId && item.role === input.role &&
     item.slot === input.slot);
   if (!selection) throw new BoardError('CONFLICT', 'Refresh the next available dispatch.');
+  verifyDispatchInputs(tx, selection, input.workspaceChecks);
   const { attempt } = recordDispatch(tx, {
     actorId: input.actorId, attemptId: input.attemptId, role: selection.role, taskId: selection.id,
     status: 'planned', capacityObservation: { available: true, evidenceRefs: input.evidenceRefs },
     evidenceRefs: input.evidenceRefs,
-  }, selection);
+  }, { ...selection, workspaceChecks: input.workspaceChecks ?? [] });
   return { selection, attempt: { attemptId: attempt.attemptId, status: attempt.status } };
 }

@@ -26,6 +26,13 @@ function write(operation, required = [], optional = [], conditions = lead) {
   entry(operation, [...mutation, ...required], optional, conditions);
 }
 
+entry('schedule', ['actorId'], ['slots', 'taskIds', 'expectedRevision', 'limit'], lead,
+  'Read-only Lead preview. Supply at most six observed free seats {role, workerId?}. '
+  + 'Omitted slots mean unknown capacity. A missing workerId proposes a new native role. '
+  + 'Selection never registers, grants, claims or starts work. Reconcile after changes.');
+entry('workspace-preflight', ['actorId', 'workspaceId', 'expectedHead', 'expectedBranch', 'required'],
+  [], lead, 'Read-only check of a registered clean checkout. Full commit, branch (null if detached), '
+  + 'and up to 64 required relative {path, kind: file or directory} runtime assets.');
 entry('session-path', ['hostId', 'mainSessionId', 'projectId'], [], [],
   'Pure context routing before runtime/SQLite. Names never determine keys or paths.');
 entry('runtime-doctor', [], [], [],
@@ -96,6 +103,10 @@ write('add', ['task', 'task.id', 'task.title', 'task.outcome', 'task.sourceRefs'
   'task.verification']);
 write('grant', ['taskId', 'workerId', 'approvalRevision'],
   ['executionMode', 'approvedResponsibilities']);
+write('workspace-retire', ['workspaceId', 'expectedRevision', 'expectedHead', 'expectedBranch',
+  'writesStopped', 'processStopped', 'evidenceRefs']);
+commands.at(-1).notes = 'Remove only a verified, idle secondary registration. Never deletes a '
+  + 'directory or branch. Old task evidence stays historical and cannot authorize further work.';
 write('workspace-register', ['workspace', 'workspace.id', 'workspace.root']);
 write('lead-inline-assign', [...task, 'approvalRevision', 'claimToken']);
 write('lead-inline-report', [...task, 'assignmentId', 'claimToken', 'action'],
@@ -153,9 +164,15 @@ commands.at(-1).notes = 'Typed references use actual bounded file observations a
   + 'changed or inaccessible sources commit blocked invalidation. Legacy sourceObservation remains '
   + 'an explicit Lead declaration, not filesystem proof.';
 write('recover', ['expectedBoardRevision', 'externalEffectsReviewed', 'decisions']);
+write('dispatch-next', ['attemptId', 'expectedRevision', 'taskId', 'role', 'slot', 'slots',
+  'evidenceRefs'], ['taskIds', 'workspaceChecks']);
+commands.at(-1).notes = 'Lead-only, single-use intent from schedule. A lost reply requires inspecting '
+  + 'pending attempts. Supply workspaceChecks (workspace-preflight fields) for every secondary '
+  + 'execution or write root listed in requiredWorkspaces. Rechecked at claim. Resolve via '
+  + 'record-dispatch, then use normal authorization and assignment.';
 write('record-dispatch', ['attemptId', 'role', 'status', 'capacityObservation',
   'capacityObservation.available', 'capacityObservation.evidenceRefs', 'evidenceRefs'],
-['taskId', 'hostId', 'workerId']);
+['taskId', 'hostId', 'workerId', 'writesStopped', 'processStopped']);
 commands.at(-1).conditions.push({ when: 'status=known', requiredFields: ['hostId', 'workerId'] });
 write('ask', [...task, 'assignmentId', 'claimToken', 'step', 'question', 'checkedRefs', 'impact'],
   ['options', 'recommendation', 'blocking', 'reportEvidenceRefs'], questionActor);
@@ -239,6 +256,23 @@ for (const command of commands) {
   command.fieldTypes = {};
   for (const name of fields.filter(name => ['taskRevision', 'approvalRevision', 'expectedInputRevision',
     'expectedBoardRevision'].includes(name))) command.fieldTypes[name] = integer;
+  if (fields.includes('slots')) command.fieldTypes.slots = {
+    type: 'array', maxItems: 6, items: { type: 'object', required: ['role'],
+      properties: { role: string, workerId: string }, additionalProperties: false },
+  };
+  if (fields.includes('slot')) command.fieldTypes.slot = { type: 'integer', minimum: 0, maximum: 5 };
+  if (fields.includes('expectedRevision')) command.fieldTypes.expectedRevision = { type: 'integer', minimum: 0 };
+  const assets = { type: 'array', maxItems: 64, items: { type: 'object',
+    properties: { path: string, kind: { enum: ['file', 'directory'] } },
+    required: ['path', 'kind'], additionalProperties: false } };
+  const checkout = { expectedHead: string, expectedBranch: { type: ['string', 'null'] } };
+  if (command.operation === 'workspace-preflight') Object.assign(command.fieldTypes, checkout, { required: assets });
+  if (command.operation === 'workspace-retire') Object.assign(command.fieldTypes, checkout);
+  if (fields.includes('workspaceChecks')) command.fieldTypes.workspaceChecks = {
+    type: 'array', maxItems: 6, items: { type: 'object',
+      properties: { workspaceId: string, ...checkout, required: assets },
+      required: ['workspaceId', 'expectedHead', 'expectedBranch', 'required'], additionalProperties: false },
+  };
   if (fields.includes('inputRevision')) command.fieldTypes.inputRevision = {
     ...string, description: 'Immutable caller evidence fingerprint (for example a source digest). '
       + 'Different from the numeric task.inputRevision; never coerce that counter into a fingerprint.' };

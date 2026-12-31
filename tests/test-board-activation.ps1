@@ -87,4 +87,23 @@ foreach ($term in @('related task IDs', 'manual acceptance', 'owner and next tri
 Require ($routing.Contains('task-coordination.md#delegated-work-visibility')) 'BA13: dispatch visibility route missing.'
 $execution = Get-Content (Join-Path $root 'skills/team-core/references/execution-contract.md') -Raw
 Require ($execution.Contains('task-coordination.md#related-task-closeout')) 'BA13: handoff closeout route missing.'
+# BA16: a single large request can require concurrent delivery. The rule must be reachable
+# before scope acquisition, leave serial work direct, and connect to the real dispatch commands.
+foreach ($entry in @('skills/team/SKILL.md','skills/team-dev/SKILL.md')) {
+  $contents = Get-Content (Join-Path $root $entry) -Raw
+  Require ($contents.Contains('orchestration.md#split-decision')) "BA16: split decision missing at $entry"
+}
+Require (-not $routing.Contains('Keep one production writer by default')) 'BA16: routing still serializes a whole project'
+Require (-not $contract.Contains('usual one-production-writer default')) 'BA16: conflicting project-wide default'
+$flow = Get-Content (Join-Path $root 'skills/team-core/references/orchestration.md') -Raw
+foreach ($term in @('## Split decision', 'one request', 'delegate ready packages to named subagents',
+    'frozen-submission', 'accepted-result', 'original implementer', 'retester', 'unknown outcomes',
+    'orchestration-cli.md#schedule-and-dispatch')) {
+  Require ($flow.Contains($term)) "BA16: orchestration boundary missing: $term"
+}
+$commands = Get-Content (Join-Path $root 'skills/team-core/references/orchestration-cli.md') -Raw
+foreach ($term in @('schedule','dispatch-next','expectedRevision','record-dispatch',
+    'workspace-preflight','workspace-retire','Only the Lead calls the host')) {
+  Require ($commands.Contains($term)) "BA16: Lead command contract missing: $term"
+}
 Write-Output 'Board activation instruction-contract checks passed; native automatic routing remains a separate acceptance.'

@@ -4,6 +4,13 @@ import { collectTaskWorkspaceIds, validateTaskScopes } from '../domain/workspace
 import { requireCurrentSources } from '../sources/adapter.mjs';
 import { BoardError } from '../domain/errors.mjs';
 import { currentExecutionEligibility } from '../domain/execution.mjs';
+/** Keep proposed independent roles aligned with final evidence validation. */
+export function checkerRole(kind, role) {
+  const roles = { 'independent-review': ['team-reviewer'], 'independent-evaluation': ['team-ai-tester'],
+    'independent-test': ['team-tester', 'team-ai-tester'] };
+  return Object.hasOwn(roles, kind) && roles[kind].includes(role);
+}
+
 /** Reject missing, stale, wrong-role, unknown-principal and same-principal checks. */
 export function requireIndependentChecks(tx, task, subject, results = []) {
   if (!Array.isArray(results) || results.some(item => !item ||
@@ -19,8 +26,6 @@ export function requireIndependentChecks(tx, task, subject, results = []) {
     const evidence = tx.submissions.get(result?.submissionId);
     const actual = evidence?.actualExecutor;
     const worker = tx.workers.get(actual?.workerId);
-    const roles = { 'independent-review': ['team-reviewer'], 'independent-evaluation': ['team-ai-tester'],
-      'independent-test': ['team-tester', 'team-ai-tester'] };
     const binding = evidence?.inputBindings?.find(item => item.taskId === task.id &&
       item.gate === 'frozen-submission');
     if (!verification || verification.state !== 'closed' || !verification.resultValid ||
@@ -29,7 +34,7 @@ export function requireIndependentChecks(tx, task, subject, results = []) {
       !binding || binding.inputRevision !== task.inputRevision || binding.gateRevision !== task.freezeRevision ||
       !actual?.executorKey || !subject.actualExecutor?.executorKey ||
       actual.executorKey === subject.actualExecutor.executorKey || actual.executionMode === 'lead-inline' ||
-      !worker || worker.role !== actual.role || !(roles[check.kind] ?? []).includes(worker.role)) {
+      !worker || worker.role !== actual.role || !checkerRole(check.kind, worker.role)) {
       throw new BoardError('DEPENDENCY_BLOCKED', 'Current independent verification is required.');
     }
     currentExecutionEligibility(tx, verification, { record: evidence });

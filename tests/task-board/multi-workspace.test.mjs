@@ -619,7 +619,56 @@ test('schedule holds disjoint writers on aliases of the same physical checkout',
   await f.ok('dispatch-next', {
     taskId: 'first', expectedRevision: view.revision, role: 'backend', slot: view.selected[0].slot,
     slots, attemptId: 'alias-dispatch', evidenceRefs: ['fixture/host#ready'],
+    workspaceChecks: [{ workspaceId: 'primary', expectedBranch: null, required: [],
+      expectedHead: execFileSync('git', ['-C', f.checkout, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim() }],
   });
   const afterDispatch = (await f.ok('schedule', { slots, taskIds: ['second'] })).result;
   assert.deepEqual(afterDispatch.selected, []);
+});
+
+// A valid preview does not prove the caller still has the approved branch and needed runtime assets.
+// Missing checks must stop the host invitation. Removed assets must stop the later claim.
+test('secondary dispatch and claim recheck the exact checkout and declared runtime assets', async t => {
+  const f = await worktrees(t);
+  const workspaceId = 'production';
+  await f.ok('workspace-register', { workspace: { id: workspaceId, root: f.checkout } });
+  const claim = await workspaceTask(f, 'production-job', workspaceId);
+  const submittedSlots = [{ role: 'backend' }];
+  const view = (await f.ok('schedule', { slots: submittedSlots })).result;
+  const evidenceRefs = ['fixture/host'];
+  const attempt = { role: 'backend', slot: 0, taskId: claim.taskId, attemptId: 'checkout',
+    expectedRevision: view.revision, slots: submittedSlots, evidenceRefs };
+  const expectedHead = execFileSync('git', ['-C', f.checkout, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const check = { workspaceId, expectedHead, expectedBranch: null,
+    required: [{ path: 'demo/skill.txt', kind: 'file' }] };
+  const before = (await f.ok('inspect')).result;
+  for (const checks of [undefined, [], [{ ...check, workspaceId: 'main' }], [check]]) {
+    assert.notEqual((await f.raw('dispatch-next', { ...attempt, workspaceChecks: checks })).code, 0);
+  }
+  assert.deepEqual((await f.ok('inspect')).result, before);
+  assert.deepEqual(view.selected[0].requiredWorkspaces, [workspaceId]);
+  await mkdir(join(f.checkout, 'demo'));
+  const asset = join(f.checkout, 'demo/skill.txt');
+  const common = execFileSync('git', ['-C', f.checkout, 'rev-parse', '--path-format=absolute',
+    '--git-common-dir'], { encoding: 'utf8' }).trim();
+  await writeFile(join(common, 'info/exclude'), '/demo/\n');
+  await writeFile(asset, 'test-only asset');
+  await f.ok('dispatch-next', { ...attempt, workspaceChecks: [check] });
+  const workerId = 'new-host';
+  const token = secret();
+  await f.ok('register', { worker: { id: workerId, hostId: 'fixture', role: 'backend', mode: 'direct',
+    capabilities: ['write'], workerToken: token, principal: { hostId: 'fixture', agentId: workerId, evidenceRefs } } });
+  await f.ok('record-dispatch', { taskId: claim.taskId, role: 'backend', status: 'known',
+    attemptId: 'checkout', hostId: 'fixture', workerId, capacityObservation: { available: true, evidenceRefs },
+    evidenceRefs });
+  await f.ok('grant', { taskId: claim.taskId, workerId, approvalRevision: 2 });
+  await rm(asset);
+  const run = { ...claim, actorId: workerId, workerToken: token };
+  const denied = await f.at(f.checkout, 'claim', run);
+  assert.equal(denied.reply.error.code, 'CONFLICT');
+  assert.deepEqual(denied.reply.error.details.problems, [{ code: 'ASSET_MISSING', index: 0 }]);
+  assert.equal((await f.ok('schedule')).result.pending[0].status, 'known');
+  await writeFile(asset, 'test-only asset');
+  assert.equal((await f.at(f.checkout, 'claim', run)).code, 0);
+  assert.deepEqual((await f.ok('schedule')).result.pending, []);
 });
