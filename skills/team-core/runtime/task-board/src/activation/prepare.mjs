@@ -5,13 +5,15 @@ import { randomBytes } from 'node:crypto';
 import { normalizeSessionProfile, sessionLocation } from '../domain/session.mjs';
 import { inspectPath } from '../storage/paths.mjs';
 import { protectArtifacts } from '../coordination/artifact-protection.mjs';
-import { requestIssues, invalidRequest } from './request.mjs';
+import { requestIssues, invalidRequest, invalidLeadActivationTask } from './request.mjs';
 
 export function prepareRequest(projectRoot, request) {
   let lock;
   let lockPath;
   const issues = requestIssues(request, { prepare: true });
   if (issues.missingFields.length || issues.invalidFields.length) return invalidRequest(issues);
+  const invalidTask = invalidLeadActivationTask(request.task);
+  if (invalidTask) return invalidTask;
   try {
     const profile = normalizeSessionProfile(request.sessionProfile);
     const selected = sessionLocation(profile);

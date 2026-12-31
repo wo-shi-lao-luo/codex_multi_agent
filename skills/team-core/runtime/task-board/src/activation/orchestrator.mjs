@@ -16,7 +16,7 @@ import { sharedHome } from './shared-registry.mjs';
 import { callCli } from './transport.mjs';
 import { executeBoardCommand } from '../cli/board-command.mjs';
 import { normalizeScope } from '../domain/workspace-scope.mjs';
-import { requestIssues, invalidRequest } from './request.mjs';
+import { requestIssues, invalidRequest, invalidLeadActivationTask } from './request.mjs';
 import { probeServiceTransport, verifyRecoveryCredential } from './service-recovery.mjs';
 
 const fail = code => { throw Object.assign(new Error('Activation requires reconciliation.'), { code }); };
@@ -114,6 +114,10 @@ async function runActivation(projectRoot, request, { serviceMode = 'legacy', sha
   try {
     const issues = requestIssues(request);
     if (issues.missingFields.length || issues.invalidFields.length) return invalidRequest(issues);
+    if (['activate', 'resume'].includes(request.action)) {
+      const invalidTask = invalidLeadActivationTask(request.task);
+      if (invalidTask) return invalidTask;
+    }
     if (!request || !['activate', 'resume', 'recover-service', 'reopen-service', 'migrate-service', 'record-open-result'].includes(request.action)
         || typeof request.actorId !== 'string' || !request.actorId) fail('INVALID_INPUT');
     const profile = normalizeSessionProfile(request.sessionProfile);
@@ -369,7 +373,11 @@ async function runActivation(projectRoot, request, { serviceMode = 'legacy', sha
       save();
       return { state: 'enabled', ...selected, presentation: journal.presentation };
     }
-    const task = { ...request.task, eligibleRoles: ['lead'], allowLeadInline: true };
+    // Default omitted fields to the historical Lead-inline contract for journal reconciliation.
+    const task = { ...request.task,
+      eligibleRoles: request.task.eligibleRoles ?? ['lead'],
+      allowLeadInline: request.task.allowLeadInline ?? true,
+    };
     const workspaces = (await call('workspaces', {})).result.workspaces;
     const contract = effectiveContract(task, workspaces);
     const contractDigest = digest(contract);

@@ -1,4 +1,5 @@
 /** P3 static-resource contract against the real server; fixed reads are not database/browser E2E. */
+import { legacyProjectionSource } from './web-projection.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { serve } from '../../packages/task-board/src/server/server.mjs';
@@ -115,13 +116,6 @@ test('RECOVERY.lateOldStream401CannotStopNewConnection', async () => {
   assert.equal(page.elements.get('connection').textContent, '实时连接正常');
   assert.equal(page.history.state.taskBoardView.capability, page.capability);
 });
-
-// Legacy text/projection unit probes hoist the app closure only inside their isolated VM.
-// They do not test browser authorization; shared capability tests use the unmodified source.
-function legacyProjectionSource(source) {
-  return "window.location = { pathname: '/', hash: '' };\n" + source
-    .replace('(() => {\n', '').replace(/\}\)\(\);\s*$/, '');
-}
 
 // Execute the untouched app: private capability is cleared from URL, carried in headers,
 // and split SSE frames invalidate the view without placing credentials in URLs/globals.

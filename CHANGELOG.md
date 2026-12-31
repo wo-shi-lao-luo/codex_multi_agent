@@ -4,6 +4,21 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 The two historical `0.10.1` preview records came from separate development branches. Both retain their original release text and dates, `2026-10-04` and `2026-10-10`.
 
+## [2.4.0] - 2026-12-31
+
+### Added
+
+- Preview ready work with `schedule` and reserve one assignment with `dispatch-next`. The Lead verifies host capacity and worker identity before handing over work, including to multiple agents with the same role.
+- Check pinned worktrees and required runtime assets before dispatch. Independent checks can use frozen inputs while dependent production work waits for accepted results.
+
+### Changed
+
+- Separate routine coordination guidance from detailed Board operations and presentation. Require migration checks to trace affected consumers, unchanged paths and conflicting older rules.
+
+### Fixed
+
+- Keep pending handoffs and retained workspaces protected across retries, cancellations and transfers. Keep unrelated session activity and early Observer progress from misrepresenting task completion.
+
 ## [2.3.1] - 2026-12-31
 
 ### Changed

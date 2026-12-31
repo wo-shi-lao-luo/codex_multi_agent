@@ -121,6 +121,13 @@ test('lifecycle.hardProtectionCannotBeClassifiedAway', async t => {
     { id: 'unknown-dispatch', reason: 'UNKNOWN_DISPATCH', setup(tx) {
       tx.board.dispatchAttempts = [{ taskId: 'target', status: 'unknown' }];
     } },
+    // Unconsumed invitations protect history until the Lead has reconciled the host.
+    { id: 'planned-dispatch', reason: 'PENDING_DISPATCH', setup(tx) {
+      tx.board.dispatchAttempts = [{ taskId: 'target', status: 'planned' }];
+    } },
+    { id: 'known-unclaimed', reason: 'PENDING_DISPATCH', setup(tx) {
+      tx.board.dispatchAttempts = [{ taskId: 'target', status: 'known', selection: { id: 'target' } }];
+    } },
     { id: 'pending-question', reason: 'PENDING_QUESTION', setup(tx) {
       tx.workers.put({ id: 'worker' });
       tx.assignments.put({ id: 'old-assignment', taskId: 'target', workerId: 'worker', active: false });

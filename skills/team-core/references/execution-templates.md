@@ -31,8 +31,8 @@ Constraint continuity (when applicable: authority/revision, conditions/exception
 Outcome continuity (same outcome/reopen/independent child/successor, existing record/history, pending acceptance and next owner; see [outcome-based handoffs](agent-handoffs.md) when due):
 Design outcome/readiness and affected blocked versus independent work (when full exploration applies):
 Planned roles and active tool catalog availability evidence:
-Lead serial responsibility or named parallel owner; independent Tester only when a distinct gate requires it; Reviewer when material:
-Checkout plan when parallel writers need isolation (optional): exact worktree path/branch per writer, pinned common base, shared-contract owners, separated resources, integration target/owner. See [isolated worktree guidance](isolated-worktrees.md); omit for shared-checkout or read-only work.
+Lead-owned serial work or [independent packages](orchestration.md#split-decision) with input gate, actual owner, risk checks, integration owner and next trigger. Identify required independent Testers and Reviewer for material work.
+[Checkout plan](isolated-worktrees.md) for parallel production writers: exact worktree and branch per writer, pinned common base, shared-contract owners, runtime inputs, separated resources and integration target. Omit for a single writer and read-only checks that can reuse a stable snapshot.
 Lead-inline execution (when used) and self-check evidence; preserve separately required independent gates:
 Source versus active tool profile expectations and unavailable-role user decisions:
 Blueprint applicability and evidence:

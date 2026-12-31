@@ -12,7 +12,11 @@ const dom = Object.fromEntries([
 
 const statusNames = new Map([
   ['running', '进行中'],
+  ['dispatched', '已派工，待领取'],
+  ['queued', '待派工'],
+  ['planned', '待批准'],
   ['blocked', '受阻'],
+  ['releasing', '等待释放'],
   ['verify', '待核验'],
   ['manual', '待人工确认'],
   ['unknown', '状态未知'],
@@ -228,7 +232,8 @@ function sortTasks(tasks) {
   return tasks
     .filter(task => task && ['string', 'number'].includes(typeof task.id))
     .sort((left, right) => {
-      const order = (statusOrder.get(left.status) ?? 4) - (statusOrder.get(right.status) ?? 4);
+      const order = (statusOrder.get(left.status) ?? statusOrder.get('unknown')) -
+        (statusOrder.get(right.status) ?? statusOrder.get('unknown'));
       return order || (Date.parse(right.updatedAt) || 0) - (Date.parse(left.updatedAt) || 0);
     });
 }

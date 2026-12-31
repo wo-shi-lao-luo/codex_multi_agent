@@ -121,13 +121,16 @@ test('EXECUTION.workspace.invalidRootsAndReadOnlyInspection', async t => {
 
 
 // Prepare a real direct worker and current task grant for a selected execution checkout.
-async function workspaceTask(f, id, workspaceId, { path = 'shared.mjs', resources = [] } = {}) {
+async function workspaceTask(f, id, workspaceId, {
+  path = 'shared.mjs', resources = [], dependencies = [], role = 'backend', principal,
+  scope = { read: [], write: [path] }, acceptancePolicy, verification,
+} = {}) {
   const workerToken = secret();
-  await f.ok('register', { worker: { id, hostId: `fixture-${id}`, role: 'backend', mode: 'direct',
-    capabilities: ['write'], workerToken } });
+  await f.ok('register', { worker: { id, hostId: `fixture-${id}`, role, mode: 'direct',
+    capabilities: ['write'], workerToken, principal } });
   await f.ok('add', { task: { id, title: id, outcome: 'Workspace output', workspaceId,
     sourceRefs: [`fixture/work#${id}`], acceptanceRefs: [`fixture/accept#${id}`],
-    eligibleRoles: ['backend'], scope: { read: [], write: [path] }, resources, dependencies: [] } });
+    eligibleRoles: [role], scope, resources, dependencies, acceptancePolicy, verification } });
   await f.ok('approve', { taskId: id, taskRevision: 1 });
   await f.ok('grant', { workerId: id, taskId: id, approvalRevision: 2 });
   return { taskId: id, taskRevision: 2, actorId: id, workerToken, claimToken: secret() };
@@ -372,3 +375,496 @@ test('EXECUTION.workspace.emptyScopeAmendRejectsMissingCheckout', async t => {
   assert.notEqual(denied.code, 0);
   assert.deepEqual((await f.ok('inspect')).result, before);
 });
+
+// Registered roots own the Git check. A supplied path never selects a different checkout.
+test('workspace preflight reads only the bound checkout and detects missing runtime inputs', async t => {
+  const f = await worktrees(t);
+  const workspaceId = 'implementation';
+  await f.ok('workspace-register', { workspace: { id: workspaceId, root: f.checkout } });
+  const expectedHead = execFileSync('git', ['-C', f.checkout, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const query = { workspaceId, expectedHead, expectedBranch: null,
+    required: [{ path: 'tracked.txt', kind: 'file' }] };
+  const before = (await f.ok('inspect')).result;
+  assert.equal((await f.ok('workspace-preflight', query)).result.ready, true);
+  await writeFile(join(f.project, 'demo.fixture'), 'only in main');
+  const missing = await f.ok('workspace-preflight', { ...query, root: f.project,
+    required: [...query.required, { path: 'demo.fixture', kind: 'file' }] });
+  assert.deepEqual(missing.result, { ready: false, problems: [{ code: 'ASSET_MISSING', index: 1 }] });
+  assert.deepEqual((await f.ok('inspect')).result, before);
+});
+
+// A planner must distinguish isolated bytes from destinations that would collide at integration.
+test('schedule permits independent linked writers but holds overlapping targets and pending conflicts', async t => {
+  const f = await worktrees(t);
+  await f.ok('workspace-register', { workspace: { id: 'implementation', root: f.checkout } });
+  await workspaceTask(f, 'first', 'main', { path: 'src/first' });
+  await workspaceTask(f, 'linked', 'implementation', { path: 'src/second' });
+  await workspaceTask(f, 'overlap', 'implementation', { path: 'src/first/nested' });
+  const slots = [{ role: 'backend' }, { role: 'backend' }];
+  const view = (await f.ok('schedule', { slots })).result;
+  assert.deepEqual(view.selected.map(item => item.id), ['first', 'linked']);
+  assert.equal(view.deferred[0].reason, 'batch-conflict');
+  await f.ok('dispatch-next', { taskId: 'first', expectedRevision: view.revision, role: 'backend',
+    slot: 0, slots, attemptId: 'first-run', evidenceRefs: ['fixture/host'] });
+  const later = (await f.ok('schedule', { slots, taskIds: ['overlap'] })).result;
+  assert.deepEqual(later.selected, []);
+});
+
+// Retirement is metadata-only. Require a clean exact checkout, no work to lose and no future ID reuse.
+test('retire refuses active and dirty workspaces then preserves historical task and main liveness', async t => {
+  const f = await worktrees(t);
+  const workspaceId = 'implementation';
+  const workspace = { id: workspaceId, root: f.checkout };
+  await f.ok('workspace-register', { workspace });
+  const expectedHead = execFileSync('git', ['-C', f.checkout, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const retirement = { workspaceId, expectedHead, expectedBranch: null,
+    writesStopped: true, processStopped: true, evidenceRefs: ['fixture/retained'] };
+  const retire = async patch => f.raw('workspace-retire', { ...retirement,
+    expectedRevision: (await f.ok('status')).boardRevision, ...patch });
+  await workspaceTask(f, 'pending', workspaceId);
+  assert.equal((await retire({})).reply.error.code, 'CONFLICT');
+  await f.ok('cancel', { taskId: 'pending', taskRevision: 2, reason: 'Test canceled' });
+  for (const patch of [{ workspaceId: 'main' }, { processStopped: false }, { evidenceRefs: [] },
+    { expectedRevision: -1 }, { expectedHead: 'a'.repeat(40) }]) {
+    assert.notEqual((await retire(patch)).code, 0);
+  }
+  await writeFile(join(f.checkout, 'tracked.txt'), 'unsaved edit');
+  assert.notEqual((await retire({})).code, 0);
+  await writeFile(join(f.checkout, 'tracked.txt'), 'disposable fixture\n');
+  const retired = await retire({});
+  assert.equal(retired.code, 0, JSON.stringify(retired.reply));
+  assert.equal(retired.reply.result.retired, workspaceId);
+  assert.equal(execFileSync('git', ['-C', f.checkout, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+    expectedHead, 'The Board cannot delete a checkout');
+  execFileSync('git', ['-C', f.project, 'worktree', 'remove', f.checkout]);
+  assert.deepEqual((await f.ok('workspaces')).result.workspaces.map(row => row.id), ['main']);
+  assert.equal((await f.ok('show', { taskId: 'pending' })).result.task.state, 'canceled');
+  assert.notEqual((await f.raw('workspace-register', { workspace: { id: workspaceId, root: f.project } })).code, 0);
+  await workspaceTask(f, 'later', 'main');
+  assert.equal((await f.ok('ready')).result.tasks.some(item => item.id === 'later'), true);
+});
+
+// Freeze task output through real claim and submit, leaving acceptance and release explicit.
+async function submitWorkspaceTask(f, cwd, owner) {
+  const claimed = await f.at(cwd, 'claim', owner);
+  assert.equal(claimed.code, 0, JSON.stringify(claimed.reply));
+  const submitted = await f.at(cwd, 'submit', {
+    ...owner, assignmentId: claimed.reply.result.assignment.id,
+    taskRevision: claimed.reply.result.task.taskRevision,
+    writesStopped: true, processStopped: true, inputRevision: 'fixture/source#submitted',
+    evidenceRefs: ['fixture/test#submitted'],
+  });
+  assert.equal(submitted.code, 0, JSON.stringify(submitted.reply));
+  return submitted.reply.result.task;
+}
+
+async function acceptWorkspaceTask(f, cwd, owner) {
+  const submitted = await submitWorkspaceTask(f, cwd, owner);
+  const accepted = await f.ok('accept', {
+    taskId: owner.taskId, taskRevision: submitted.taskRevision,
+    gatesSatisfied: true, evidenceRefs: ['fixture/test#accepted'],
+  });
+  return accepted.result.task;
+}
+
+async function releaseWorkspaceTask(f, task) {
+  await f.ok('release', {
+    taskId: task.id, taskRevision: task.taskRevision, writesStopped: true, processStopped: true,
+  });
+}
+
+function retirementFor(f) {
+  const expectedHead = execFileSync('git', ['-C', f.checkout, 'rev-parse', 'HEAD'],
+    { encoding: 'utf8' }).trim();
+  return async workspaceId => f.raw('workspace-retire', {
+    workspaceId, expectedHead, expectedBranch: null,
+    writesStopped: true, processStopped: true, evidenceRefs: ['fixture/test#integrated'],
+    expectedRevision: (await f.ok('status')).boardRevision,
+  });
+}
+
+// A physical checkout shared by two IDs stays protected while either ID has consumers.
+// After cleanup, retire the IDs in order and report the bindings that still hold the checkout.
+test('retire aliases only after work, resource holds and downstream use finish', async t => {
+  const f = await worktrees(t);
+  await f.ok('workspace-register', { workspace: { id: 'first', root: f.checkout } });
+  await f.ok('workspace-register', { workspace: { id: 'second', root: f.checkout } });
+  const retire = retirementFor(f);
+  const owner = await workspaceTask(f, 'linked-output', 'second');
+  assert.equal((await retire('first')).reply.error.code, 'CONFLICT');
+
+  const closed = await acceptWorkspaceTask(f, f.checkout, owner);
+  assert.equal(closed.cleanupPending, true);
+  assert.equal((await retire('first')).reply.error.code, 'CONFLICT');
+  await releaseWorkspaceTask(f, closed);
+
+  const consumer = await workspaceTask(f, 'main-consumer', 'main', {
+    dependencies: [{ taskId: owner.taskId, gate: 'accepted-result' }],
+  });
+  assert.equal((await retire('first')).reply.error.code, 'CONFLICT');
+  await f.ok('cancel', { taskId: consumer.taskId, taskRevision: 2, reason: 'Fixture consumer finished' });
+
+  const first = await retire('first');
+  assert.equal(first.code, 0, JSON.stringify(first.reply));
+  assert.deepEqual(first.reply.result, {
+    retired: 'first', checkoutRemoved: false,
+    retainedBindings: [{ workspaceId: 'second', workspaceRevision: 1 }],
+  });
+  assert.deepEqual((await f.ok('workspaces')).result.workspaces.map(row => row.id), ['main', 'second']);
+  const second = await retire('second');
+  assert.equal(second.code, 0, JSON.stringify(second.reply));
+  assert.deepEqual(second.reply.result, {
+    retired: 'second', checkoutRemoved: false, retainedBindings: [],
+  });
+  assert.deepEqual((await f.ok('workspaces')).result.workspaces.map(row => row.id), ['main']);
+  assert.equal((await f.ok('show', { taskId: owner.taskId })).result.task.state, 'closed');
+  assert.notEqual((await f.raw('workspace-register', {
+    workspace: { id: 'first', root: f.checkout },
+  })).code, 0, 'A retired ID cannot identify a fresh binding even if the checkout remains');
+});
+
+// Closed results remain readable after the checkout is removed; neither the producer nor an
+// indirect consumer can reopen or provide a new consumer with executable input.
+test('retired workspace blocks reopen and new dependencies while preserving historical results', async t => {
+  const f = await worktrees(t);
+  await f.ok('workspace-register', { workspace: { id: 'implementation', root: f.checkout } });
+  const retire = retirementFor(f);
+  const cases = [
+    { id: 'producer', workspace: 'implementation', cwd: f.checkout },
+    { id: 'bridge', workspace: 'main', cwd: f.project, upstream: 'producer' },
+    { id: 'consumer', workspace: 'main', cwd: f.project, upstream: 'bridge' },
+  ];
+  for (const { id, workspace, cwd, upstream } of cases) {
+    const owner = await workspaceTask(f, id, workspace, {
+      path: id + '.mjs', dependencies: upstream ? [{ taskId: upstream, gate: 'accepted-result' }] : [],
+    });
+    await releaseWorkspaceTask(f, await acceptWorkspaceTask(f, cwd, owner));
+  }
+  const retired = await retire('implementation');
+  assert.equal(retired.code, 0, JSON.stringify(retired.reply));
+  execFileSync('git', ['-C', f.project, 'worktree', 'remove', f.checkout]);
+
+  const before = (await f.ok('inspect')).result;
+  for (const { id } of cases) {
+    const history = (await f.ok('show', { taskId: id })).result;
+    assert.equal(history.task.state, 'closed');
+    assert.ok(history.task.acceptedResult);
+    const reopened = await f.raw('reopen', {
+      taskId: id, taskRevision: history.task.taskRevision, reason: 'Fixture requested rework',
+    });
+    assert.notEqual(reopened.code, 0);
+    assert.equal(reopened.reply.error.code, 'WORKSPACE_MISMATCH');
+    assert.match(reopened.reply.error.message, /new task.*integration baseline/i);
+    assert.deepEqual((await f.ok('show', { taskId: id })).result, history);
+  }
+  const newDependent = await f.raw('add', { task: {
+    id: 'new-dependent', title: 'New dependent', outcome: 'Fixture result', workspaceId: 'main',
+    sourceRefs: ['fixture/source#new-dependent'], acceptanceRefs: ['fixture/test#new-dependent'],
+    eligibleRoles: ['backend'], scope: { read: [], write: ['later.mjs'] },
+    dependencies: [{ taskId: 'consumer', gate: 'accepted-result' }],
+  } });
+  assert.equal(newDependent.reply.error.code, 'WORKSPACE_MISMATCH');
+  assert.deepEqual((await f.ok('inspect')).result, before);
+
+  // Changing a closed contract to main cannot erase the retired binding in its accepted result.
+  const producer = (await f.ok('show', { taskId: 'producer' })).result.task;
+  const amended = await f.ok('amend', {
+    taskId: producer.id, taskRevision: producer.taskRevision,
+    expectedInputRevision: producer.inputRevision, patch: { workspaceId: 'main' },
+    reason: 'Fixture attempts to re-use the historical task on main',
+  });
+  assert.equal(amended.result.task.workspaceId, 'main');
+  const afterAmend = await f.raw('reopen', {
+    taskId: producer.id, taskRevision: amended.result.task.taskRevision, reason: 'Fixture requested rework',
+  });
+  assert.equal(afterAmend.reply.error.code, 'WORKSPACE_MISMATCH');
+});
+
+// An amended contract can lose its old workspace reference while a stopped assignment still
+// holds reservations there; retirement succeeds only after that allocation is released.
+test('retirement checks frozen workspace allocations after task scope changes', async t => {
+  const f = await worktrees(t);
+  await f.ok('workspace-register', { workspace: { id: 'implementation', root: f.checkout } });
+  const retire = retirementFor(f);
+  const owner = await workspaceTask(f, 'reassigned', 'implementation');
+  const claimed = await f.at(f.checkout, 'claim', owner);
+  assert.equal(claimed.code, 0, JSON.stringify(claimed.reply));
+  const running = claimed.reply.result.task;
+  const amended = await f.ok('amend', {
+    taskId: owner.taskId, taskRevision: running.taskRevision,
+    expectedInputRevision: running.inputRevision, patch: { workspaceId: 'main' },
+    reason: 'Move the planned result to the integration baseline',
+  });
+  assert.equal(amended.result.task.workspaceId, 'main');
+  const canceled = await f.ok('cancel', {
+    taskId: owner.taskId, taskRevision: amended.result.task.taskRevision, reason: 'Stop the old run',
+  });
+  assert.equal(canceled.result.task.cleanupPending, true);
+  const retained = await retire('implementation');
+  assert.notEqual(retained.code, 0, 'Old checkout still has reservations');
+  assert.equal(retained.reply.error.code, 'CONFLICT');
+  await releaseWorkspaceTask(f, canceled.result.task);
+  const retired = await retire('implementation');
+  assert.equal(retired.code, 0, JSON.stringify(retired.reply));
+});
+
+// Two disjoint paths still share one checkout when its IDs are aliases. Check both a single batch
+// and a fresh schedule after a pending host dispatch has claimed the first checkout.
+test('schedule holds disjoint writers on aliases of the same physical checkout', async t => {
+  const f = await worktrees(t);
+  await f.ok('workspace-register', { workspace: { id: 'primary', root: f.checkout } });
+  await f.ok('workspace-register', { workspace: { id: 'alias', root: f.checkout } });
+  await workspaceTask(f, 'first', 'primary', { path: 'src/first.mjs' });
+  await workspaceTask(f, 'second', 'alias', { path: 'src/second.mjs' });
+  const slots = [{ role: 'backend' }, { role: 'backend' }];
+  const view = (await f.ok('schedule', { slots })).result;
+  assert.deepEqual(view.selected.map(item => item.id), ['first']);
+  assert.deepEqual(view.deferred.map(({ id, reason }) => ({ id, reason })),
+    [{ id: 'second', reason: 'batch-conflict' }]);
+
+  await f.ok('dispatch-next', {
+    taskId: 'first', expectedRevision: view.revision, role: 'backend', slot: view.selected[0].slot,
+    slots, attemptId: 'alias-dispatch', evidenceRefs: ['fixture/host#ready'],
+    workspaceChecks: [{ workspaceId: 'primary', expectedBranch: null, required: [],
+      expectedHead: execFileSync('git', ['-C', f.checkout, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim() }],
+  });
+  const afterDispatch = (await f.ok('schedule', { slots, taskIds: ['second'] })).result;
+  assert.deepEqual(afterDispatch.selected, []);
+});
+
+// A valid preview does not prove the caller still has the approved branch and needed runtime assets.
+// Missing checks must stop the host invitation. Removed assets must stop the later claim.
+test('secondary dispatch and claim recheck the exact checkout and declared runtime assets', async t => {
+  const f = await worktrees(t);
+  const workspaceId = 'production';
+  await f.ok('workspace-register', { workspace: { id: workspaceId, root: f.checkout } });
+  const claim = await workspaceTask(f, 'production-job', workspaceId);
+  const submittedSlots = [{ role: 'backend' }];
+  const view = (await f.ok('schedule', { slots: submittedSlots })).result;
+  const evidenceRefs = ['fixture/host'];
+  const attempt = { role: 'backend', slot: 0, taskId: claim.taskId, attemptId: 'checkout',
+    expectedRevision: view.revision, slots: submittedSlots, evidenceRefs };
+  const expectedHead = execFileSync('git', ['-C', f.checkout, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const check = { workspaceId, expectedHead, expectedBranch: null,
+    required: [{ path: 'demo/skill.txt', kind: 'file' }] };
+  const before = (await f.ok('inspect')).result;
+  for (const checks of [undefined, [], [{ ...check, workspaceId: 'main' }], [check]]) {
+    assert.notEqual((await f.raw('dispatch-next', { ...attempt, workspaceChecks: checks })).code, 0);
+  }
+  assert.deepEqual((await f.ok('inspect')).result, before);
+  assert.deepEqual(view.selected[0].requiredWorkspaces, [workspaceId]);
+  await mkdir(join(f.checkout, 'demo'));
+  const asset = join(f.checkout, 'demo/skill.txt');
+  const common = execFileSync('git', ['-C', f.checkout, 'rev-parse', '--path-format=absolute',
+    '--git-common-dir'], { encoding: 'utf8' }).trim();
+  await writeFile(join(common, 'info/exclude'), '/demo/\n');
+  await writeFile(asset, 'test-only asset');
+  await f.ok('dispatch-next', { ...attempt, workspaceChecks: [check] });
+  const workerId = 'new-host';
+  const token = secret();
+  await f.ok('register', { worker: { id: workerId, hostId: 'fixture', role: 'backend', mode: 'direct',
+    capabilities: ['write'], workerToken: token, principal: { hostId: 'fixture', agentId: workerId, evidenceRefs } } });
+  await f.ok('record-dispatch', { taskId: claim.taskId, role: 'backend', status: 'known',
+    attemptId: 'checkout', hostId: 'fixture', workerId, capacityObservation: { available: true, evidenceRefs },
+    evidenceRefs });
+  await f.ok('grant', { taskId: claim.taskId, workerId, approvalRevision: 2 });
+  await rm(asset);
+  const run = { ...claim, actorId: workerId, workerToken: token };
+  const denied = await f.at(f.checkout, 'claim', run);
+  assert.equal(denied.reply.error.code, 'CONFLICT');
+  assert.deepEqual(denied.reply.error.details.problems, [{ code: 'ASSET_MISSING', index: 0 }]);
+  assert.equal((await f.ok('schedule')).result.pending[0].status, 'known');
+  await writeFile(asset, 'test-only asset');
+  assert.equal((await f.at(f.checkout, 'claim', run)).code, 0);
+  assert.deepEqual((await f.ok('schedule')).result.pending, []);
+});
+
+// The main-workspace producer was accepted with a review performed in a linked checkout.
+// The review checkout remains required until its active downstream consumer releases the work.
+test('retirement preserves active consumers of independent acceptance evidence', async t => {
+  const f = await worktrees(t);
+  await f.ok('workspace-register', { workspace: { id: 'review', root: f.checkout } });
+  const retire = retirementFor(f);
+  const principal = id => ({
+    hostId: 'fixture-host', agentId: id, evidenceRefs: ['fixture/host#observed'],
+  });
+  const producer = await workspaceTask(f, 'producer', 'main', {
+    path: 'src/producer.txt', principal: principal('producer'),
+    acceptancePolicy: { requiredChecks: [{ id: 'review', kind: 'independent-test' }] },
+  });
+  await releaseWorkspaceTask(f, await submitWorkspaceTask(f, f.project, producer));
+  const reviewer = await workspaceTask(f, 'reviewer', 'review', {
+    role: 'team-tester', principal: principal('reviewer'),
+    scope: { read: ['src/producer.txt'], write: [] },
+    dependencies: [{ taskId: producer.taskId, gate: 'frozen-submission' }],
+    verification: { kind: 'independent-test', subjectTaskId: producer.taskId },
+  });
+  const reviewed = await acceptWorkspaceTask(f, f.checkout, reviewer);
+  await releaseWorkspaceTask(f, reviewed);
+  const producerShow = (await f.ok('show', { taskId: producer.taskId })).result;
+  const accepted = await f.ok('accept', {
+    taskId: producer.taskId, taskRevision: producerShow.task.taskRevision, gatesSatisfied: true,
+    evidenceRefs: ['fixture/test#accepted-with-review'],
+    checkResults: [{
+      checkId: 'review', taskId: reviewer.taskId, submissionId: reviewed.acceptedResult.submissionId,
+    }],
+  });
+  const proof = accepted.result.task.acceptedResult;
+  assert.deepEqual(proof.workspaceBindings.map(binding => binding.workspaceId), ['main']);
+  assert.ok(proof.checkBindings[0].workspaceBindings.some(binding => binding.workspaceId === 'review'));
+
+  const consumer = await workspaceTask(f, 'consumer', 'main', {
+    path: 'src/consumer.txt', dependencies: [{ taskId: producer.taskId, gate: 'accepted-result' }],
+  });
+  const consumed = await f.at(f.project, 'claim', consumer);
+  assert.equal(consumed.code, 0, JSON.stringify(consumed.reply));
+  assert.equal(consumed.reply.result.assignment.inputBindings[0].taskId, producer.taskId);
+  const before = (await f.ok('inspect')).result;
+  const denied = await retire('review');
+  assert.equal(denied.reply.error?.code, 'CONFLICT',
+    'The active consumer still relies on the review checkout');
+  assert.deepEqual((await f.ok('inspect')).result, before);
+
+  // A new dependency declaration cannot release an already-bound allocation's consumed evidence.
+  const running = consumed.reply.result.task;
+  const amended = await f.ok('amend', {
+    taskId: consumer.taskId, taskRevision: running.taskRevision,
+    expectedInputRevision: running.inputRevision, patch: { dependencies: [] },
+    reason: 'Fixture removes the dependency from the next planned attempt',
+  });
+  const canceled = await f.ok('cancel', {
+    taskId: consumer.taskId, taskRevision: amended.result.task.taskRevision,
+    reason: 'Fixture finished using this independent evidence',
+  });
+  assert.equal(canceled.result.task.cleanupPending, true);
+  assert.equal((await retire('review')).reply.error?.code, 'CONFLICT',
+    'The consumer has an unreleased allocation bound to the previous evidence');
+  await releaseWorkspaceTask(f, canceled.result.task);
+  const retired = await retire('review');
+  assert.equal(retired.code, 0, JSON.stringify(retired.reply));
+  assert.deepEqual((await f.ok('show', { taskId: producer.taskId })).result.task.acceptedResult, proof);
+});
+
+// An amendment changes intended writes but leaves old physical reservations on the assignment.
+// Disjoint writers using either old workspace ID wait through cancellation and can run after release.
+test('schedule protects old physical writer holds across amend and cancel until release', async t => {
+  const f = await worktrees(t);
+  await f.ok('workspace-register', { workspace: { id: 'old', root: f.checkout } });
+  await f.ok('workspace-register', { workspace: { id: 'alias', root: f.checkout } });
+  const writer = await workspaceTask(f, 'old-writer', 'old', { path: 'src/old.txt' });
+  await workspaceTask(f, 'replacement', 'old', { path: 'src/replacement.txt' });
+  await workspaceTask(f, 'alias-replacement', 'alias', { path: 'src/alias-replacement.txt' });
+  const active = await f.at(f.checkout, 'claim', writer);
+  assert.equal(active.code, 0, JSON.stringify(active.reply));
+  const task = active.reply.result.task;
+  const amended = await f.ok('amend', {
+    taskId: task.id, taskRevision: task.taskRevision, expectedInputRevision: task.inputRevision,
+    patch: { workspaceId: 'main' }, reason: 'Fixture moves intended work to main',
+  });
+  assert.equal(amended.result.task.workspaceId, 'main');
+
+  const ids = ['replacement', 'alias-replacement'];
+  const selections = async () => {
+    const selected = [];
+    for (const id of ids) {
+      const view = (await f.ok('schedule', { slots: [{ role: 'backend' }], taskIds: [id] })).result;
+      selected.push(view.selected.map(item => item.id));
+    }
+    return selected;
+  };
+  const afterAmend = await selections();
+  const canceled = await f.ok('cancel', {
+    taskId: task.id, taskRevision: amended.result.task.taskRevision, reason: 'Fixture stops the old writer',
+  });
+  assert.equal(canceled.result.task.cleanupPending, true);
+  const afterCancel = await selections();
+  await releaseWorkspaceTask(f, canceled.result.task);
+  const afterRelease = await selections();
+
+  for (const id of ids) {
+    await f.ok('cancel', { taskId: id, taskRevision: 2, reason: 'Fixture did not dispatch candidates' });
+  }
+  const retire = retirementFor(f);
+  assert.equal((await retire('old')).code, 0);
+  assert.equal((await retire('alias')).code, 0);
+  assert.deepEqual({ afterAmend, afterCancel, afterRelease }, {
+    afterAmend: [[], []],
+    afterCancel: [[], []],
+    afterRelease: [['replacement'], ['alias-replacement']],
+  });
+});
+
+// A reviewer can run in main while inspecting a different checkout. A clean HEAD switch
+// after invitation must stop the claim even if the original path and branch still exist.
+test('read-only checkout is pinned at dispatch and checked again at claim', t =>
+  checkReadPin(t, false));
+
+// A report may dirty its own output directory, but must not mask a changed input or revision.
+test('mixed checkout keeps the read pin while allowing declared reports', t =>
+  checkReadPin(t, true));
+
+async function checkReadPin(t, withReport) {
+  const f = await worktrees(t);
+  const workspaceId = 'slice';
+  await f.ok('workspace-register', { workspace: { id: workspaceId, root: f.checkout } });
+  const role = 'team-tester';
+  const claim = await workspaceTask(f, 'case', 'main', {
+    role, scope: { read: [{ workspaceId, path: 'tracked.txt' }],
+      write: withReport ? [{ workspaceId, path: 'reports' }] : [] },
+  });
+  const slots = [{ role }];
+  // A valid manual grant alone cannot establish the revision of the other checkout.
+  const manual = await f.at(f.project, 'claim', claim);
+  assert.equal(manual.reply.error?.code, 'RECOVERY_REQUIRED');
+  const ready = (await f.ok('ready')).result.tasks;
+  assert.ok(!ready.some(row => row.id === claim.taskId));
+  const view = (await f.ok('schedule', { slots })).result;
+  assert.deepEqual(view.selected[0].requiredWorkspaces, [workspaceId]);
+  const evidenceRefs = ['fixture/observed'];
+  const attempt = { taskId: claim.taskId, attemptId: 'read', role, slots, slot: 0,
+    expectedRevision: view.revision, evidenceRefs };
+  assert.equal((await f.raw('dispatch-next', attempt)).reply.error.code, 'INVALID_INPUT');
+  const git = (...args) => execFileSync('git', ['-C', f.checkout, ...args],
+    { encoding: 'utf8', stdio: 'pipe' }).trim();
+  const expectedHead = git('rev-parse', 'HEAD');
+  await f.ok('dispatch-next', { ...attempt, workspaceChecks: [
+    { workspaceId, expectedHead, expectedBranch: null, required: [] },
+  ] });
+  const workerId = 'read-worker';
+  const workerToken = secret();
+  await f.ok('register', { worker: { id: workerId, hostId: 'fixture', role, mode: 'direct',
+    capabilities: ['write'], workerToken, principal: { hostId: 'fixture', agentId: workerId, evidenceRefs } } });
+  await f.ok('record-dispatch', { taskId: claim.taskId, role, status: 'known', attemptId: 'read',
+    hostId: 'fixture', workerId, capacityObservation: { available: true, evidenceRefs }, evidenceRefs });
+  await f.ok('grant', { taskId: claim.taskId, workerId, approvalRevision: 2 });
+  const payload = { ...claim, actorId: workerId, workerToken, operationId: 'read-pin-claim' };
+  git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+    '-c', 'core.hooksPath=NUL', 'commit', '--allow-empty', '-m', 'New revision');
+  const denied = await f.at(f.project, 'claim', payload);
+  assert.equal(denied.reply.error.code, 'CONFLICT');
+  assert.equal((await f.ok('schedule')).result.pending[0].status, 'known');
+  git('switch', '--detach', expectedHead);
+  const assigned = await f.at(f.project, 'claim', payload);
+  assert.equal(assigned.code, 0, JSON.stringify(assigned.reply.error));
+  const submission = {
+    ...payload, operationId: 'read-pin-submit', assignmentId: assigned.reply.result.assignment.id,
+    taskRevision: 3, inputRevision: 'fixture-frozen', writesStopped: true, processStopped: true,
+    evidenceRefs: ['fixture/review'],
+  };
+  // A receipt for the correct revision must not attest the same path at a later revision.
+  git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+    '-c', 'core.hooksPath=NUL', 'commit', '--allow-empty', '-m', 'Post-claim drift');
+  assert.equal((await f.at(f.project, 'claim', payload)).reply.error?.code, 'CONFLICT');
+  assert.equal((await f.at(f.project, 'submit', submission)).reply.error?.code, 'CONFLICT');
+  git('switch', '--detach', expectedHead);
+  if (withReport) {
+    await mkdir(join(f.checkout, 'reports'), { recursive: true });
+    await writeFile(join(f.checkout, 'reports', 'result.txt'), 'legitimate report');
+    assert.equal((await f.at(f.project, 'claim', payload)).code, 0);
+    const neighbor = join(f.checkout, 'reports-other.txt');
+    await writeFile(neighbor, 'outside approved output');
+    assert.equal((await f.at(f.project, 'submit', submission)).reply.error?.code, 'CONFLICT');
+    await rm(neighbor);
+  }
+  assert.equal((await f.at(f.project, 'submit', submission)).code, 0);
+}

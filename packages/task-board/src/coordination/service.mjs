@@ -1,20 +1,25 @@
 /** Role-neutral coordination rules. Storage owns SQL; every mutation runs in one short unit of work. */
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
-import path from 'node:path';
+import { busyExecutor } from '../domain/dispatch-state.mjs';
+import { resourcesAvailable } from './resources.mjs';
+import { schedule, dispatchNext, dispatchView } from './schedule.mjs';
+import { retireWorkspace } from './workspace-retirement.mjs';
+import { preflightWorkspace } from './workspace-preflight.mjs';
 import { BoardError } from '../domain/errors.mjs';
 import { compositeId } from '../domain/identity.mjs';
-import { dependenciesReady, consumeDependencies, consumableResult } from '../domain/graph.mjs';
+import { dependenciesReady, consumeDependencies, consumableResult, validateDependencyInputs }
+  from '../domain/graph.mjs';
 import { lifecycle, lifecycleOperations } from './lifecycle.mjs';
 import { currentExecutionEligibility, currentAuthorization, executionBinding } from '../domain/execution.mjs';
 import { questionOperations, questionMutation, effectivePending, projectQuestion, questionPolicy,
   assertNoBackpressure } from '../questions/service.mjs';
 import { blocksExecution } from '../questions/service.mjs';
-import { recordDispatch, dispatchUnknown } from './dispatch.mjs';
+import { recordDispatch, dispatchUnknown, consumeDispatch, verifyAssignedReads } from './dispatch.mjs';
 import { compactQuery, readiness, snapshotContext } from './projection.mjs';
 import { validateSourceRefs, requireCurrentSources, observeSources, resetSourceObservation }
   from '../sources/adapter.mjs';
 import { executorIdentity, executorBinding, roleEligible, validateExecutionContract,
-  requireWorkerScope } from '../domain/executor.mjs';
+  readOnlyRole, requireWorkerScope } from '../domain/executor.mjs';
 import { requireIndependentChecks } from './execution-evidence.mjs';
 import { acceptanceEvidence, manualConfirmationView, preparedManualAcceptance,
   recordAcceptance, requestManualAcceptance } from './acceptance.mjs';
@@ -24,7 +29,7 @@ import { assertWorkspaceBinding, verifyWorkspaceRoot, workspaceBindings, MAX_WOR
   beginWorkspaceObservation, finishWorkspaceObservation, discardWorkspaceObservation }
   from '../storage/workspaces.mjs';
 import { collectTaskWorkspaceIds, normalizeWorkspaceScope, scopeResourceKey, requireExecutionCwd,
-  normalizeScope, canonicalPhysicalPathKey } from '../domain/workspace-scope.mjs';
+  normalizeScope } from '../domain/workspace-scope.mjs';
 import { validateSessionProfile } from '../domain/session.mjs';
 import { syncTask, replaySync } from './team-sync.mjs';
 
@@ -67,6 +72,8 @@ export function authorizeReplay(tx, operation, input, result, context = {}) {
   resetSourceObservation(tx);
   let worker = authority(tx, input,
     !['claim', 'submit', 'report', 'block', 'ask', 'ack-answer'].includes(operation));
+  // A lost response requires reconciliation. Replaying a durable intent must never invite a second worker.
+  if (operation === 'dispatch-next') throw new BoardError('CONFLICT', 'Read pending dispatches before retrying.');
   if (operation === 'sync-task') return replaySync(tx, input, result, context, authorizeReplay);
   if (operation === 'bind-lead-principal') {
     requireValue(tx.workers.get(tx.board.leadId)?.executorKey === result.worker.executorKey,
@@ -104,6 +111,7 @@ export function authorizeReplay(tx, operation, input, result, context = {}) {
       'STALE_ASSIGNMENT', 'Transferred allocation is no longer current.');
     authenticate(input.newClaimToken, assignment.tokenHash);
     const task = tx.tasks.get(assignment.taskId);
+    verifyAssignedReads(tx, task, assignment);
     currentExecutionEligibility(tx, task, { worker: tx.workers.get(assignment.workerId),
       grant: tx.grants.get(compositeId(task.id, assignment.workerId)),
       record: assignment, requireGrant: true, requireActive: true });
@@ -163,6 +171,7 @@ export function authorizeReplay(tx, operation, input, result, context = {}) {
   authenticate(input.claimToken, assignment.tokenHash);
   const task = tx.tasks.get(assignment.taskId);
   if (worker?.mode === 'direct') requireExecutionCwd(tx, task, context.cwd);
+  if (operation === 'claim') verifyAssignedReads(tx, task, assignment);
   // A receipt describes historical success. Later phases do not revoke a still-current allocation;
   // current credentials and immutable input bindings below remain the replay authority boundary.
   currentExecutionEligibility(tx, task, { worker,
@@ -186,47 +195,9 @@ function authority(tx, input, leadOnly = false) {
 }
 
 
-function overlaps(a, b) {
-  if (process.platform === 'win32') {
-    a = a.toLowerCase();
-    b = b.toLowerCase();
-  }
-  return a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
-}
-
 /** Dependency readiness distinguishes frozen input from accepted results. */
 function dependencyReady(tx, task) {
   return dependenciesReady(tx, task);
-}
-
-/** Check current reservations under the same write lock as assignment creation. */
-function resourcesAvailable(tx, task) {
-  // Filesystem aliases can appear after approval. Reuse the exact scope validator before any
-  // reservation acquisition or stopped-owner transfer; prospective nonexistent leaves remain valid.
-  for (const value of [...task.scope.read, ...task.scope.write]) {
-    requireValue(JSON.stringify(normalizeWorkspaceScope(tx, task, value, normalizeScope)) === JSON.stringify(value),
-      'UNSAFE_PATH', 'Stored scope no longer resolves to its approved canonical path.');
-  }
-  const requested = tx.taskResources.list({ taskId: task.id });
-  const held = tx.reservations.list({ active: true });
-  const expectedPaths = [
-    ...task.scope.read.map(value => ({ key: scopeResourceKey(tx, task, value), mode: 'shared' })),
-    ...task.scope.write.map(value => ({ key: scopeResourceKey(tx, task, value), mode: 'exclusive' })),
-  ];
-  const pathRows = requested.filter(resource => resource.kind === 'path')
-    .map(resource => ({ key: resource.key, mode: resource.mode }));
-  const ordered = values => values.map(value => JSON.stringify(value)).sort();
-  // Legacy relative rows cannot bypass canonical reservations. Retained active holds are never
-  // rebuilt from a potentially amended task scope; recovery must account for them explicitly.
-  requireValue(JSON.stringify(ordered(pathRows)) === JSON.stringify(ordered(expectedPaths)) &&
-    held.every(resource => resource.kind !== 'path' || typeof resource.key === 'string' &&
-      path.isAbsolute(resource.key) && resource.key === canonicalPhysicalPathKey(resource.key)),
-    'RECOVERY_REQUIRED', 'Resource keys require explicit canonical reconciliation.');
-  return !requested.some(resource => held.some(reservation =>
-    reservation.taskId !== task.id && resource.kind === reservation.kind &&
-    (resource.kind === 'path' ? overlaps(resource.key, reservation.key) :
-      resource.key === reservation.key) &&
-    (resource.mode === 'exclusive' || reservation.mode === 'exclusive')));
 }
 
 /** Enforce per-task compare-and-swap inside the write transaction, independent of board traffic. */
@@ -318,6 +289,7 @@ function mutateAuthorized(tx, operation, input, worker, provenance) {
   if (questionOperations.has(operation)) {
     return questionMutation(tx, operation, input, worker, { authenticate, provenance });
   }
+  if (operation === 'dispatch-next') return dispatchNext(tx, input);
   if (operation === 'record-dispatch') return recordDispatch(tx, input);
   if (operation === 'bind-lead-principal') {
     requireValue(input.expectedBoardRevision === tx.board.boardRevision,
@@ -343,11 +315,13 @@ function mutateAuthorized(tx, operation, input, worker, provenance) {
     return lifecycle(tx, operation, input, { requireValue, taskAtRevision, tokenHash,
       normalizeScope, resourcesAvailable, redact });
   }
+  if (operation === 'workspace-retire') return retireWorkspace(tx, input);
   if (operation === 'workspace-register') {
     const item = input.workspace;
     requireValue(item && typeof item.id === 'string' && /^[a-z][a-z0-9-]{0,63}$/.test(item.id) &&
       typeof item.root === 'string', 'INVALID_INPUT', 'Workspace ID and root required.');
     requireValue(!tx.board.workspaces.some(record => record.id === item.id) &&
+      !tx.board.retiredWorkspaceIds?.includes(item.id) &&
       tx.board.workspaces.length < MAX_WORKSPACES, 'CONFLICT', 'Workspace exists or registry is full.');
     const workspace = { id: item.id, revision: 1, status: 'active',
       ...verifyWorkspaceRoot(tx.board.projectRoot, item.root) };
@@ -363,10 +337,7 @@ function mutateAuthorized(tx, operation, input, worker, provenance) {
     requireValue(!tx.workers.get(item.id), 'CONFLICT', 'Worker already exists.');
     requireValue(item.mode !== 'lead-inline' || item.id === tx.board.leadId && item.role === 'lead',
       'UNAUTHORIZED', 'Inline identity must be the real Lead.');
-    const readonly = ['team-reviewer', 'team-architect', 'team-ai-architect',
-      'team-ai-simulation-actor-basic', 'team-ai-simulation-actor-advanced',
-    'team-explorer', 'team-delivery-checker'];
-    requireValue(!readonly.includes(item.role) || !item.capabilities.includes('write'),
+    requireValue(!readOnlyRole(item.role) || !item.capabilities.includes('write'),
       'UNAUTHORIZED', 'Registered role cannot acquire production write permission.');
     const record = { ...executorIdentity(item), id: item.id, hostId: item.hostId, role: item.role,
       mode: item.mode, capabilities: item.capabilities };
@@ -391,6 +362,8 @@ function mutateAuthorized(tx, operation, input, worker, provenance) {
     const read = (item.scope?.read ?? []).map(value =>
       normalizeWorkspaceScope(tx, item, value, normalizeScope));
     const task = { id: item.id, title: item.title, outcome: item.outcome,
+      // The legacy add command cannot bypass managed dispatch after adoption.
+      ...(tx.board.managedDispatch && { dispatchRequired: true }),
       sourceRefs: item.sourceRefs, acceptanceRefs: item.acceptanceRefs,
       requiredSkills: item.requiredSkills ?? [], responsibilities: item.responsibilities ?? [],
       allowLeadInline: item.allowLeadInline === true, workspaceId: item.workspaceId ?? 'main',
@@ -402,11 +375,7 @@ function mutateAuthorized(tx, operation, input, worker, provenance) {
       needsReconcile: false, cleanupPending: false, resources: item.resources ?? [],
       executionRevision: 1 };
     workspaceBindings(tx, collectTaskWorkspaceIds(task, tx));
-    for (const edge of item.dependencies ?? []) {
-      requireValue(['accepted-result', 'frozen-submission'].includes(edge.gate) &&
-        edge.taskId !== item.id && tx.tasks.get(edge.taskId),
-        'INVALID_INPUT', 'Dependency must reference an existing task and a supported gate.');
-    }
+    validateDependencyInputs(tx, task.id, item.dependencies ?? []);
     tx.tasks.put(task);
     for (const edge of item.dependencies ?? []) {
       tx.dependencies.put({ id: compositeId(item.id, edge.taskId), taskId: item.id,
@@ -472,6 +441,7 @@ function mutateAuthorized(tx, operation, input, worker, provenance) {
     currentExecutionEligibility(tx, task, { worker, grant, requireGrant: true });
     assertNoBackpressure(tx);
     requireValue(!task.questionHold, 'QUESTION_PENDING', 'Resolve the persistent approval hold first.');
+    requireValue(!busyExecutor(tx, worker, task.id), 'CONFLICT', 'The observed executor is already working.');
     requireValue(!dispatchUnknown(tx, worker, task), 'RECOVERY_REQUIRED',
       'Resolve the related unknown dispatch before assigning a new owner.');
     requireValue(dependencyReady(tx, task), 'DEPENDENCY_BLOCKED', 'Required input is not ready.');
@@ -480,6 +450,7 @@ function mutateAuthorized(tx, operation, input, worker, provenance) {
       tokenHash: tokenHash(input.claimToken), approvalRevision: task.approvalRevision,
       generation: tx.board.generation, ...executorBinding(worker, provenance),
       actualExecutor: executorBinding(worker, provenance), ...executionBinding(tx, task) };
+    consumeDispatch(tx, task, assignment, worker);
     tx.assignments.put(assignment);
     consumeDependencies(tx, task);
     for (const resource of tx.taskResources.list({ taskId: task.id })) {
@@ -498,6 +469,7 @@ function mutateAuthorized(tx, operation, input, worker, provenance) {
     authenticate(input.claimToken, assignment.tokenHash);
     requireValue(['running', 'blocked'].includes(task.state), 'CONFLICT', 'Task is not executing.');
     if (operation === 'submit') {
+      verifyAssignedReads(tx, task, assignment);
       requireValue(!task.verification || task.scope.write.length === 0 ||
         worker.capabilities.includes('write'), 'UNAUTHORIZED', 'Verification cannot elevate write permission.');
       requireValue(!effectivePending(tx, task.id).some(question => blocksExecution(tx, question)),
@@ -536,6 +508,8 @@ function mutateAuthorized(tx, operation, input, worker, provenance) {
       }
       let applicable = true;
       try {
+        // A progress update must not resume work against a different read-only revision.
+        if (operation === 'report') verifyAssignedReads(tx, task, assignment);
         currentExecutionEligibility(tx, task, { worker,
           grant: tx.grants.get(compositeId(task.id, worker.id)), record: assignment,
           requireGrant: true, requireActive: true });
@@ -598,7 +572,7 @@ export function publicSnapshot(snapshot, {
   beginWorkspaceObservation(tx);
   try { return redact({ ...lists,
     tasks: lists.tasks.filter(task => includeArchived || task.archived !== true)
-      .map(task => ({ ...task, ...readiness(tx, task, resourcesAvailable),
+      .map(task => ({ ...task, ...readiness(tx, task, resourcesAvailable), ...dispatchView(tx, task),
         ...(includeManualConfirmation ? { manualConfirmation: manualConfirmationView(tx, task) } : {}) })),
     questions: lists.questions.map(question => projectQuestion(tx, question)),
     questionPolicy: questionPolicy(board), schemaVersion: 1, databaseSchemaVersion: board.schemaVersion,
@@ -624,6 +598,15 @@ export function query(tx, operation, input) {
     authenticate(input.workerToken, worker.tokenHash);
   } else authority(tx, input, true);
   if (operation === 'workspaces') return { workspaces: tx.board.workspaces.map(item => assertWorkspaceBinding(tx, item.id)) };
+  if (operation === 'schedule' || operation === 'workspace-preflight') {
+    requireValue(!worker, 'UNAUTHORIZED', 'The Lead owns orchestration queries.');
+    if (operation === 'schedule') return redact(schedule(tx, input));
+    requireValue(typeof input.workspaceId === 'string' && input.workspaceId,
+      'INVALID_INPUT', 'An explicit registered workspace is required.');
+    const workspace = assertWorkspaceBinding(tx, input.workspaceId);
+    const { expectedHead, expectedBranch, required } = input;
+    return preflightWorkspace(workspace.root, { expectedHead, expectedBranch, required });
+  }
   if (operation === 'inbox') {
     requireValue(!worker, 'UNAUTHORIZED', 'The Lead owns the question inbox.');
     return redact(compactQuery(tx, operation, input, null, resourcesAvailable));
@@ -640,9 +623,10 @@ export function query(tx, operation, input) {
       return { taskId: task.id, taskRevision: task.taskRevision, inputRevision: task.inputRevision,
         observation: observeSources(tx, task) };
     }
-    return { task: { ...task, ...readiness(tx, task, resourcesAvailable, worker) },
+    return { task: { ...task, ...readiness(tx, task, resourcesAvailable, worker),
+      ...(!worker && dispatchView(tx, task)) },
       assignment: redact(tx.assignments.list({ taskId: task.id, active: true })[0] ?? null),
       submissions: tx.submissions.list({ taskId: task.id }).slice(-20) };
   }
-  return redact(compactQuery(tx, operation, input, worker, resourcesAvailable));
+  return redact(compactQuery(tx, operation, input, worker, resourcesAvailable, dispatchView));
 }

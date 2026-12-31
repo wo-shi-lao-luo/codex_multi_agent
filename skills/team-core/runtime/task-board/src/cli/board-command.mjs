@@ -13,6 +13,12 @@ import { protectArtifacts } from '../coordination/artifact-protection.mjs';
 
 import { validateSessionInitialization } from '../domain/session.mjs';
 
+// Reuse this list for artifact protection, storage open mode and dispatch. A new read must
+// never fall through to operation logging or .gitignore maintenance.
+const queries = new Set(['show', 'source-check', 'ready', 'status', 'inbox', 'workspaces',
+  'schedule', 'workspace-preflight']);
+const reads = new Set([...queries, 'inspect', 'maintenance-status', 'diagnose']);
+
 export async function executeBoardCommand(location, operation, input, { cwd }) {
   let board;
   let reply;
@@ -23,8 +29,7 @@ export async function executeBoardCommand(location, operation, input, { cwd }) {
     }
     const storage = await import('../storage/index.mjs');
     if (dataLifecycleOperations.has(operation)) validateDataLifecycleInput(operation, input);
-    if (!['show', 'source-check', 'ready', 'status', 'inbox', 'workspaces', 'inspect', 'maintenance-status', 'diagnose']
-      .includes(operation)) {
+    if (!reads.has(operation)) {
       // Guard every disk-writing entrypoint before storage can create directories or SQLite sidecars.
       const destinations = dataLifecycleOperations.has(operation) ?
         dataLifecycleDestinations(operation, input) : [];
@@ -72,10 +77,10 @@ export async function executeBoardCommand(location, operation, input, { cwd }) {
       reply = success(board, operation, { restored: true, reconciliationRequired: true });
     } else {
       board = storage.openBoard({ ...location,
-        readOnly: ['show', 'source-check', 'ready', 'status', 'inbox', 'workspaces', 'inspect'].includes(operation) });
+        readOnly: queries.has(operation) || operation === 'inspect' });
       if (operation === 'session-sync') {
         reply = board.syncSession({ request: input, requestHash: hash(canonical({ operation, input })) });
-      } else if (['show', 'source-check', 'ready', 'status', 'inbox', 'workspaces'].includes(operation)) {
+      } else if (queries.has(operation)) {
         const view = board.read(tx => ({ result: query(tx, operation, input), metadata: tx.board }));
         if (operation === 'show' && input.history === true) {
           view.result.history = board.history({ taskId: input.taskId,

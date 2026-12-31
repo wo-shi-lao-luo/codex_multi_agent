@@ -4,19 +4,25 @@ import { workspaceBindings } from '../storage/workspaces.mjs';
 import { acceptedChecksCurrent } from '../coordination/execution-evidence.mjs';
 import { compositeId } from './identity.mjs';
 import { BoardError } from './errors.mjs';
+import { validFrozenInputs } from './executor.mjs';
 import { requireCurrentSources } from '../sources/adapter.mjs';
 
-/** Validate a complete replacement edge set before changing any relationship rows. */
-export function replaceDependencies(tx, taskId, edges) {
+/** Validate edge input shared by new tasks and amendments before storing relationship rows. */
+export function validateDependencyInputs(tx, taskId, edges) {
   if (!Array.isArray(edges)) throw new BoardError('INVALID_INPUT', 'Dependencies must be an array.');
   const seen = new Set();
   for (const edge of edges) {
     if (!edge || !tx.tasks.get(edge.taskId) || seen.has(edge.taskId) ||
       !['accepted-result', 'frozen-submission'].includes(edge.gate)) {
-      throw new BoardError('INVALID_INPUT', 'Dependencies must name distinct existing tasks and gates.');
+      throw new BoardError('INVALID_INPUT', 'Dependencies must name distinct upstream tasks and gates.');
     }
     seen.add(edge.taskId);
   }
+}
+
+/** Validate a complete replacement edge set before changing any relationship rows. */
+export function replaceDependencies(tx, taskId, edges) {
+  validateDependencyInputs(tx, taskId, edges);
   const existing = tx.dependencies.list().filter(edge => edge.taskId !== taskId);
   const all = [...existing, ...edges.map(edge => ({ taskId, dependsOnTaskId: edge.taskId }))];
   const visiting = new Set();
@@ -39,7 +45,11 @@ export function replaceDependencies(tx, taskId, edges) {
 
 /** Gate validity depends on immutable evidence counters, never routine progress/task CAS updates. */
 export function dependenciesReady(tx, task) {
-  return tx.dependencies.list({ taskId: task.id }).every(edge => {
+  const edges = tx.dependencies.list({ taskId: task.id });
+  const frozenTaskIds = edges.filter(edge => edge.gate === 'frozen-submission')
+    .map(edge => edge.dependsOnTaskId);
+  if (!validFrozenInputs(task, frozenTaskIds)) return false;
+  return edges.every(edge => {
     const upstream = tx.tasks.get(edge.dependsOnTaskId);
     if (!upstream || !Number.isSafeInteger(upstream.executionRevision) ||
       upstream.executionRevision < 1 || upstream.inputValid !== true ||
@@ -86,6 +96,14 @@ export function consumableResult(tx, task, visited = new Set()) {
     JSON.stringify(record.workspaceBindings) !== JSON.stringify(currentWorkspaces)) return false;
   const bindings = record.inputBindings;
   if (!Array.isArray(bindings)) return false;
+  // A current counter cannot authenticate historical execution against an unauthorized freeze.
+  const frozenTaskIds = bindings.filter(binding => binding.gate === 'frozen-submission')
+    .map(binding => binding.taskId);
+  if (!validFrozenInputs(task, frozenTaskIds)) return false;
+  const currentFrozenTaskIds = tx.dependencies.list({ taskId: task.id })
+    .filter(edge => edge.gate === 'frozen-submission').map(edge => edge.dependsOnTaskId);
+  if (currentFrozenTaskIds.length !== frozenTaskIds.length ||
+    !currentFrozenTaskIds.every(id => frozenTaskIds.includes(id))) return false;
   const currentBindings = bindings.every(binding => {
     const upstream = tx.tasks.get(binding.taskId);
     if (!upstream || upstream.questionHold || upstream.inputRevision !== binding.inputRevision) return false;

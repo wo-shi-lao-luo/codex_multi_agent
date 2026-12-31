@@ -55,12 +55,14 @@ test('P0.authorityResources', async t => {
 test('P0.acceptanceGate', async t => {
   const f = await fixture(t);
   await f.worker('w1');
+  await f.worker('tester', 'team-tester');
   await f.task('t1');
   await f.task('accepted', 'src/accepted.mjs', [{ taskId: 't1', gate: 'accepted-result' }]);
-  await f.task('frozen', 'src/frozen.mjs', [{ taskId: 't1', gate: 'frozen-submission' }]);
+  await f.task('frozen', 'tests/frozen.mjs', [{ taskId: 't1', gate: 'frozen-submission' }],
+    'team-tester');
   // P2 global readiness additionally requires a current eligible grant for each candidate.
   await f.grant('w1', 'accepted');
-  await f.grant('w1', 'frozen');
+  await f.grant('tester', 'frozen');
   await f.grant('w1', 't1');
   const before = await f.ok('ready');
   assert.ok(!before.result.tasks.some(task => task.id === 'accepted'));
@@ -77,6 +79,8 @@ test('P0.acceptanceGate', async t => {
   const frozen = await f.ok('ready');
   assert.ok(frozen.result.tasks.some(task => task.id === 'frozen'));
   assert.ok(!frozen.result.tasks.some(task => task.id === 'accepted'));
+  assert.equal((await f.claim('tester', 'frozen')).code, 0);
+  assert.equal((await f.claim('w1', 'accepted')).reply.error?.code, 'DEPENDENCY_BLOCKED');
   await f.ok('accept', { taskId: 't1', taskRevision: 4,
     evidenceRefs: ['fixture/review#pass'], gatesSatisfied: true });
   const accepted = await f.ok('ready');

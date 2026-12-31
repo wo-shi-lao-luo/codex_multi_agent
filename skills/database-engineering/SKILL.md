@@ -5,7 +5,7 @@ description: Design, implement, or review schema, migrations, SQL, indexes, tran
 
 # Database engineering
 
-Use this Skill for material data-layer work. Read the shared [execution contract](../team-core/references/execution-contract.md) and [execution templates](../team-core/references/execution-templates.md) in full when establishing the Work contract; apply database-specific safety requirements to the change path.
+Use this Skill for material data-layer work. Apply the relevant sections of the shared [execution contract](../team-core/references/execution-contract.md) and [execution templates](../team-core/references/execution-templates.md) when establishing the Work contract; apply database-specific safety requirements to the change path.
 
 
 ## When to activate

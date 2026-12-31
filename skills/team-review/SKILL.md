@@ -11,7 +11,7 @@ Trace applicable confirmed constraints across actual entrypoints/wiring and focu
 
 For a readiness or alignment review of a supplied draft or adopted task document set, including authoritative equivalents, apply the [shared document backcheck](../team-task-docs/SKILL.md#backcheck-the-document-set) to the actual revisions. Report the missing prerequisite, recovery outcome or unavailable artifact and its affected scope. Follow the receiving check there when transfer readiness is in scope. Keep this review read-only.
 
-Act as the Lead. Read the shared [execution contract](../team-core/references/execution-contract.md) in full. This workflow owns **Discover → Verify → Handoff** and reviews existing work; do not edit code unless the user explicitly starts a follow-up implementation task.
+Act as Lead for **Discover → Verify → Handoff**. Use the applicable [execution contract](../team-core/references/execution-contract.md) sections and due gates. Review existing work without edits unless the user starts a follow-up implementation task.
 
 
 ## When to activate
@@ -32,7 +32,7 @@ delivery readiness, or authorize a Git action.
 
 Use the [shared code-review method](../team-core/references/code-review-method.md) for internal review or external PR assistance. For PRs, pin base/head, provide a change/impact map, inspect issue/discussion/CI evidence, and preserve contributor-code trust boundaries. Separate must-fix, human-decision and optional items; drafts are not permission to post, approve, modify or merge. On updates reconcile only affected evidence. Consult review-quality evaluation only when that evaluation is authorized.
 
-Read [role routing](../team-core/references/role-routing.md) in full before delegation. Check exact needed role selectors against the active catalog, preserve unavailable-role/identity limits, and reconcile call evidence; a task label or authored ledger is not independent proof. Include the actual roster, including failures/retries or explicit none, using the handoff format.
+For delegation apply matching [role routing](../team-core/references/role-routing.md) rows, named-role preflight and evidence reconciliation. Preserve independent identity checks and report the actual roster.
 
 For a project with `openspec/team-integration.json`, read and apply the [spec lifecycle](../team-core/references/spec-lifecycle.md) in full. Check links, changed/removed behavior, stale evidence and actual assertions; inspect CloseCheck without archiving or changing acceptance. Do not enable an absent integration.
 
@@ -52,9 +52,9 @@ When returning a confirmed finding for implementation, link it to the owning iss
 
 When a Blueprint governs the project, read the [Project Blueprint contract](../team-core/references/project-blueprint.md) in full. Compare the diff to declared modules/file responsibilities and approval for structural changes; respect declined/deferred decisions. Structural review is semantic, not document-validation alone.
 
-For a material migration, also use the conditional [architecture and contract migration guide](../team-core/references/architecture-migration.md) to review old-rule-to-target traceability, affected consumers and owners, compatibility/state transitions, invalidated evidence, and separate component/product/verification completion claims.
+For material migrations, independently [challenge the old entry](../team-core/references/architecture-migration.md) against approved behavior. Inspect a failing counterexample and passing control, stale inputs and the same transition through an unchanged consumer. Keep completion claims separate.
 
-When creating review coverage, consult only the relevant [execution templates](../team-core/references/execution-templates.md) sections needed for the reviewed scope. Read the [TDD protocol](../team-core/references/tdd-protocol.md) sections only when changed behavior or test evidence is in scope; retain all material test, acceptance and independent-review gates. Read the [handoff format](../team-core/references/handoff-format.md) in full before final handoff; read [feedback recording](../team-core/references/feedback-recording.md) in full only after that handoff is prepared.
+When creating review coverage, consult only the relevant [execution templates](../team-core/references/execution-templates.md) sections needed for the reviewed scope. Read the [TDD protocol](../team-core/references/tdd-protocol.md) sections only when changed behavior or test evidence is in scope; retain all material test, acceptance and independent-review gates. Include the [handoff format](../team-core/references/handoff-format.md) sections for actual roles and the reviewed evidence.
 
 1. Record the exact review scope, baseline, and stated intent. Inspect the actual diff and enough surrounding code to understand behavior.
 2. Build a Review coverage record. Choose independent read-only roles only where they add distinct coverage: `team-reviewer` for correctness and maintainability, the role-selected Tester (`team-tester` or `team-ai-tester`) for verification gaps within its scope, `team-database-specialist` for material data changes, and `team-explorer` for unfamiliar areas.
@@ -76,4 +76,4 @@ Review whether relevant fast checks, first-usable-chain smoke, and costly accept
 
 Return findings ranked by impact, then the coverage record: scope inspected, checks performed, TDD evidence audited, and uncovered risks. If there are no material findings, say so and state what was reviewed; do not manufacture stylistic findings.
 
-After preparing the review handoff, create the local minimal feedback record described in [feedback recording](../team-core/references/feedback-recording.md). Keep it to coverage, evidence, and risks; do not copy the reviewed diff or raw findings into the feedback store. A recording failure leaves the review result unchanged.
+For reported issues [check capture and explain confirmed gaps](../team-core/references/feedback-recording.md#follow-through-on-a-reported-gap). Follow the eligible [close procedure](../team-core/references/feedback-recording.md) once after preparing handoff.

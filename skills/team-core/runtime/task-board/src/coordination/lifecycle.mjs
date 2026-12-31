@@ -1,6 +1,11 @@
 /** Lead-controlled contract changes and ownership transitions; all calls run inside storage UOW. */
+import { busyExecutor, inFlight } from '../domain/dispatch-state.mjs';
+import { dispatchUnknown, verifyAssignedReads } from './dispatch.mjs';
+import { foreignReadRoots } from '../domain/workspace-scope.mjs';
+import { managedHold } from './resources.mjs';
 import { executorBinding, roleEligible, validateExecutionContract } from '../domain/executor.mjs';
-import { normalizeWorkspaceScope, scopeResourceKey } from '../domain/workspace-scope.mjs';
+import { collectTaskWorkspaceIds, normalizeWorkspaceScope, scopeResourceKey }
+  from '../domain/workspace-scope.mjs';
 import { randomUUID } from 'node:crypto';
 import { compositeId } from '../domain/identity.mjs';
 import { replaceDependencies, invalidateOutputs, dependenciesReady, consumeDependencies }
@@ -24,6 +29,9 @@ function revokeAssignments(tx, task) {
 /** Apply a reviewed patch; resource changes withdraw old approval and retain existing allocations. */
 function amend(tx, task, input, helpers) {
   const { requireValue, normalizeScope } = helpers;
+  requireValue(!(tx.board.dispatchAttempts ?? []).some(a =>
+    a.selection && a.taskId === task.id && inFlight(a)), 'RECOVERY_REQUIRED',
+    'Reconcile the pending host invitation before changing its approved contract.');
   requireValue(task.inputRevision === input.expectedInputRevision, 'CONFLICT', 'Input revision changed.');
   const patch = input.patch;
   const allowed = ['title', 'priority', 'outcome', 'sourceRefs', 'acceptanceRefs',
@@ -164,15 +172,27 @@ export function lifecycle(tx, operation, input, helpers) {
     requireValue(task.inputValid === true && !task.needsReconcile && dependenciesReady(tx, task),
       'DEPENDENCY_BLOCKED', 'Applicable inputs must be reconciled before returning to execution.');
     const worker = tx.workers.get(owner.workerId);
+    verifyAssignedReads(tx, task, owner);
     currentExecutionEligibility(tx, task, { worker,
       grant: tx.grants.get(compositeId(task.id, owner.workerId)), record: owner,
       requireGrant: true, requireActive: true });
+    requireValue(!busyExecutor(tx, worker, task.id) && !dispatchUnknown(tx, worker, task),
+      'CONFLICT', 'Reconcile the original executor before resuming this task.');
     invalidateOutputs(tx, task);
     task.state = 'running';
   }
   if (operation === 'reopen' || operation === 'cancel') {
     requireValue(operation === 'reopen' ? task.state === 'closed' :
       !['closed', 'canceled'].includes(task.state), 'CONFLICT', 'Invalid lifecycle transition.');
+    if (operation === 'reopen' && tx.board.retiredWorkspaceIds?.length) {
+      // A closed result remains historical even if its contract is later amended.
+      const retired = new Set(tx.board.retiredWorkspaceIds);
+      const priorBindings = task.acceptedResult?.workspaceBindings ?? [];
+      requireValue(!collectTaskWorkspaceIds(task, tx).some(id => retired.has(id)) &&
+        !priorBindings.some(binding => retired.has(binding.workspaceId)),
+        'WORKSPACE_MISMATCH',
+        'A retired workspace is part of this task or its inputs. Create a new task on the integration baseline.');
+    }
     invalidateOutputs(tx, task);
     revokeAssignments(tx, task);
     task.state = operation === 'reopen' ?
@@ -186,6 +206,8 @@ export function lifecycle(tx, operation, input, helpers) {
     }
   }
   if (operation === 'transfer') {
+    requireValue(!foreignReadRoots(task).length, 'RECOVERY_REQUIRED',
+      'Release stopped cross-checkout work and dispatch again with current read pins.');
     requireValue(!task.questionHold, 'QUESTION_PENDING', 'Resolve the approval hold before transfer.');
     requireValue(input.writesStopped === true && input.processStopped === true,
       'RECOVERY_REQUIRED', 'Transfer requires stopped writers and processes.');
@@ -199,6 +221,12 @@ export function lifecycle(tx, operation, input, helpers) {
       grant.approvalRevision === task.approvalRevision &&
       input.expectedApprovalRevision === task.approvalRevision,
       'UNAUTHORIZED', 'The new owner requires current explicit authorization.');
+    requireValue(!busyExecutor(tx, worker, task.id), 'CONFLICT', 'The observed executor is already working.');
+    requireValue(!task.dispatchRequired || worker.mode === 'lead-inline',
+      'RECOVERY_REQUIRED', 'Release stopped work and dispatch a new delegated owner.');
+    requireValue(!dispatchUnknown(tx, worker, task) &&
+      !(tx.board.dispatchAttempts ?? []).some(a => a.taskId === task.id && a.selection && inFlight(a)),
+      'RECOVERY_REQUIRED', 'Reconcile any pending host invitation before transferring ownership.');
     requireValue(!['closed', 'canceled', 'planned'].includes(task.state) && task.inputValid &&
       !task.needsReconcile && dependenciesReady(tx, task) && resourcesAvailable(tx, task) &&
       input.handoffRefs?.length, 'DEPENDENCY_BLOCKED', 'Handoff inputs and resources must be applicable.');
@@ -208,11 +236,12 @@ export function lifecycle(tx, operation, input, helpers) {
       ...executorBinding(worker, { actorId: input.actorId }),
       actualExecutor: executorBinding(worker, { actorId: input.actorId }), ...executionBinding(tx, task) };
     tx.assignments.put(assignment);
-    for (const old of tx.reservations.list({ taskId: task.id, active: true })) {
-      tx.reservations.put({ ...old, active: false });
-    }
+    const previous = tx.reservations.list({ taskId: task.id, active: true });
+    const coordinated = previous.some(row => managedHold(tx, row));
+    for (const old of previous) tx.reservations.put({ ...old, active: false });
     for (const resource of tx.taskResources.list({ taskId: task.id })) {
-      tx.reservations.put({ ...resource, id: randomUUID(), assignmentId: assignment.id, active: true });
+      tx.reservations.put({ ...resource, id: randomUUID(), assignmentId: assignment.id, active: true,
+        ...(coordinated && { coordinated: true }) });
     }
     consumeDependencies(tx, task);
     if (task.state === 'submitted') invalidateOutputs(tx, task);

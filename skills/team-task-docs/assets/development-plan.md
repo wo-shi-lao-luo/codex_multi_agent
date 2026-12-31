@@ -14,7 +14,7 @@ Use the project language. Keep existing task IDs and links. Replace prompts with
 | --- | --- | --- | --- | --- |
 | <ID> | <Who owns the result> | <Decision, contract or earlier item> | <One observable increment and relevant module paths> | <How to observe it and where the acceptance case lives> |
 
-Name the capability and evidence available from the baseline or preceding work at each milestone. If a check spans milestones, state the distinct assertion that can run at each and link the full case. Sequence shared contracts before dependent implementation. Use independent batches only where inputs and write ownership are clear. If a tracker or native task file already owns the list, link its work items and explain sequence or decisions here.
+Name the capability and evidence available from the baseline or preceding work at each milestone. If a check spans milestones, state the distinct assertion that can run at each and link the full case. Sequence shared contracts before dependent implementation. For substantial work identify the first independently deliverable slices, their input versions, write and runtime owners, tests that can start early, the integration owner and what can overlap verification. Explain any serial constraint and the checkpoint to revisit it. If a tracker or native task file already owns the list, link its work items and explain sequence or decisions here.
 
 ## Checkpoints and handoff
 

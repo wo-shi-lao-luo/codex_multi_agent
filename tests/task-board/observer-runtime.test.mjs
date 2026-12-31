@@ -104,6 +104,20 @@ test('cold start, duplicate ensure, evidence readback, explicit stop', { timeout
   assert.notEqual((await get().catch(() => null))?.status, 200);
 });
 
+// Real progress and a retained valid submission must show the work phase, then verification,
+// without ever treating a stopped writer or a screen refresh as final acceptance.
+test('coordinated observation preserves the reported phase and distinguishes a freeze from a blocker', async t => {
+  const { connect, update, report, taskId } = await runningBoard(t);
+  const view = await connect()('ensure_view', { ...input, hostId: 'fixture', projectId: 'project', existing: true });
+  const card = async () => (await (await fetch(view.url + 'snapshot')).json()).tasks[0];
+  const active = await card();
+  assert.equal(active.progress, '复测 · 已核对运费');
+  assert.equal(active.next, '确认边界');
+  await update('lead-inline-report', { ...report, action: 'submit', taskRevision: 4,
+    writesStopped: true, processStopped: true, evidenceRefs: ['fixture/accepted-input'], inputRevision: 'test-v1' });
+  assert.equal((await card()).status, 'verify');
+});
+
 // The legacy database remains authoritative, even if a task report incorrectly claims success.
 async function verifyLegacyLifecycle(t, startEarly) {
   const { connect, projectRoot } = fixture(t);
@@ -208,4 +222,164 @@ test('manual presentation, project restrictions and revocation', { timeout: 1500
   assert.equal(result.shouldOpen, true);
   fs.unlinkSync(config);
   assert.notEqual((await fetch(result.url).catch(() => null))?.status, 200);
+});
+
+/** Keep the CLI, observer and panel on one disposable session with an actual reservation. */
+async function runningBoard(t) {
+  const { projectRoot, connect } = fixture(t);
+  const profile = { hostId: 'fixture', projectId: 'project', mainSessionId: input.sessionId,
+    sessionName: '开发', projectName: '演示' };
+  const binding = { projectRoot, ...sessionLocation(profile) };
+  const leadToken = secret();
+  const board = initializeBoard({ ...binding, sessionProfile: profile, leadId: 'lead',
+    leadTokenHash: hash(leadToken) });
+  const { generation } = board.metadata();
+  board.close();
+  let seq = 0;
+  const update = async (operation, fields) => {
+    const response = await invoke(projectRoot, binding.boardPath, operation, {
+      generation, actorId: 'lead', operationId: 'phase-' + ++seq, leadToken, ...fields,
+    }, { sessionKey: binding.sessionKey });
+    assert.equal(response.code, 0, JSON.stringify(response.reply.error));
+    return response.reply.result;
+  };
+  await update('register', { worker: { id: 'lead', role: 'lead', mode: 'lead-inline', capabilities: ['write'] } });
+  const taskId = input.taskId;
+  await update('sync-task', { action: 'prepare', contractApproved: true, task: {
+    id: taskId, title: '核对运费', outcome: '检查运费', allowLeadInline: true,
+    eligibleRoles: ['backend'], sourceRefs: ['docs/spec.md'], acceptanceRefs: ['docs/check.md'],
+    scope: { read: [], write: ['src/shared'] },
+  } });
+  const owner = { taskId, workerId: 'lead', claimToken: secret() };
+  const run = await update('sync-task', { ...owner, action: 'assign', taskRevision: 2, approvalRevision: 2 });
+  const report = { ...owner, assignmentId: run.assignment.id };
+  await update('sync-task', { ...report, action: 'report', taskRevision: 3, phase: 'retest',
+    progress: '已核对运费', nextCheckpoint: '确认边界' });
+  return { connect, update, report, taskId };
+}
+
+// Another task cannot take over a solo route. A canceled writer still blocks its path until release.
+test('unrelated work stays direct and canceled reservations stay visible until release', async t => {
+  const { connect, update, taskId } = await runningBoard(t);
+  const call = connect();
+  const ensure = (taskId, flags = {}) => call('ensure_view',
+    { ...input, hostId: 'fixture', projectId: 'project', taskId, ...flags });
+  const view = await ensure(taskId, { existing: true });
+  const cards = async () => (await (await fetch(view.url + 'snapshot')).json()).tasks;
+  const state = async id => (await cards()).find(row => row.id === id)?.status;
+  const solo = await ensure('unrelated');
+  assert.equal(solo.execution, 'direct');
+  assert.equal(solo.checkReservations, true);
+  assert.equal(await state(taskId), 'running');
+  await update('cancel', { taskId, taskRevision: 4, reason: 'Isolated cancellation' });
+  assert.equal((await ensure('after-cancel')).checkReservations, true);
+  assert.equal(await state(taskId), 'releasing');
+
+  const next = 'follow-up';
+  const slots = [{ role: 'backend' }];
+  await update('sync-task', { action: 'prepare', contractApproved: true, task: {
+    id: next, title: 'Use shared file', outcome: 'Verify approvals', eligibleRoles: ['backend'],
+    scope: { read: [], write: ['src/shared'] }, sourceRefs: ['docs/spec.md'], acceptanceRefs: ['docs/check.md'],
+  } });
+  const plan = () => update('schedule', { taskIds: [next], slots });
+  // Each public reader must agree on the same task at the same point in the lifecycle.
+  async function expectStage(expected) {
+    assert.equal(await state(next), expected);
+    assert.equal((await update('show', { taskId: next })).task.dispatchState, expected);
+    const status = await update('status', {});
+    assert.equal(status.tasks.find(row => row.id === next).dispatchState, expected);
+  }
+  assert.equal((await plan()).blocked[0]?.reason, 'SCOPE_CONFLICT');
+  await expectStage('blocked');
+
+  const after = await update('show', { taskId });
+  await update('release', { taskId, taskRevision: after.task.taskRevision,
+    writesStopped: true, processStopped: true });
+  assert.equal(await state(taskId), undefined);
+  assert.equal((await ensure(taskId)).execution, 'legacy', 'No resurrection by ID reuse');
+  const preview = await plan();
+  assert.equal(preview.selected[0].id, next);
+  await expectStage('queued');
+
+  const evidenceRefs = ['fixture/host'];
+  const invite = { taskId: next, attemptId: 'dispatch', role: 'backend', evidenceRefs };
+  await update('dispatch-next', { ...invite, slots, slot: 0, expectedRevision: preview.revision });
+  await expectStage('dispatched');
+  assert.equal((await ensure('independent')).checkReservations, true);
+  await update('record-dispatch', { ...invite, status: 'unknown',
+    capacityObservation: { available: null, evidenceRefs } });
+  await expectStage('blocked');
+  await update('record-dispatch', { ...invite, status: 'failed',
+    capacityObservation: { available: false, evidenceRefs } });
+  await expectStage('queued');
+});
+
+// A coordinated request alone is not an allocation. Only the Board can complete this task.
+test('observation before dispatch cannot claim progress or success', async t => {
+  const { connect } = fixture(t);
+  const call = connect();
+  const request = { ...input, hostId: 'fixture', projectId: 'project', coordinated: true };
+  const view = await call('ensure_view', request);
+  const card = async () => (await (await fetch(view.url + 'snapshot')).json()).tasks[0];
+  assert.equal((await card()).status, 'queued');
+  const early = { taskId: input.taskId, role: 'lead', title: 'Unverified', status: 'done' };
+  assert.equal((await call('report_task', early)).changed, false);
+  assert.equal((await card()).status, 'queued');
+  // After a restart, a verified switch back to direct work clears only the unused placeholder.
+  const restarted = connect();
+  const direct = await restarted('ensure_view', { ...request, coordinated: false });
+  assert.equal(direct.execution, 'direct');
+  assert.equal((await restarted('report_task', early)).changed, true);
+  assert.equal((await card()).status, 'done');
+});
+
+// An unclaimed invitation still holds a destination after cancel. Reopen from a fresh MCP
+// process and check that the hold disappears only after the original attempt is reconciled.
+test('cancel before claim keeps pending dispatch visible across observer restart', async t => {
+  const { connect, update } = await runningBoard(t);
+  const role = 'team-tester';
+  const evidenceRefs = ['fixture/receipt'];
+  const taskId = 'pending';
+  for (const id of [taskId, 'later']) {
+    await update('sync-task', { action: 'prepare', contractApproved: true, task: {
+      id, title: id, outcome: 'Shared database', eligibleRoles: [role],
+      scope: { read: [], write: [] }, sourceRefs: evidenceRefs, acceptanceRefs: evidenceRefs,
+      resources: [{ kind: 'resource', key: 'sandbox', mode: 'exclusive' }],
+    } });
+  }
+  const slots = [{ role }];
+  const attempt = { role, taskId, attemptId: 'pending-dispatch', evidenceRefs };
+  const plan = async id => update('schedule', { taskIds: [id], slots });
+  const request = { ...input, hostId: 'fixture', projectId: 'project', taskId, existing: true };
+  const view = await connect()('ensure_view', request);
+  await update('dispatch-next', { ...attempt, slots, taskIds: [taskId], slot: 0,
+    expectedRevision: (await plan(taskId)).revision });
+  await update('cancel', { taskId, taskRevision: 2, reason: 'Canceled before claim' });
+  assert.equal((await plan('later')).blocked[0].reason, 'SCOPE_CONFLICT');
+  const show = async () => (await update('show', { taskId })).task;
+  const held = async () => (await (await fetch(view.url + 'snapshot')).json()).tasks.find(x => x.id === taskId);
+  assert.equal((await held())?.status, 'releasing');
+  const second = await connect()('ensure_view', { ...request, reopen: true });
+  const fresh = async () => (await (await fetch(second.url + 'snapshot')).json()).tasks.find(x => x.id === taskId);
+  assert.equal((await fresh())?.status, 'releasing');
+  assert.equal((await show()).dispatchReason, 'PENDING_DISPATCH');
+  await update('record-dispatch', { ...attempt, status: 'failed',
+    capacityObservation: { available: false, evidenceRefs } });
+  assert.equal(await fresh(), undefined);
+  assert.equal((await plan('later')).selected[0].id, 'later');
+});
+
+// An intent from the old API cannot authorize a managed claim or appear as a confirmed invitation.
+test('a legacy intent without a selection is never a managed dispatch', async t => {
+  const { update } = await runningBoard(t);
+  const taskId = 'historical';
+  const role = 'team-tester';
+  const evidenceRefs = ['fixture/log'];
+  await update('sync-task', { action: 'prepare', contractApproved: true, task: {
+    id: taskId, title: taskId, outcome: 'Check', eligibleRoles: [role],
+    scope: { read: [], write: [] }, sourceRefs: evidenceRefs, acceptanceRefs: evidenceRefs,
+  } });
+  await update('record-dispatch', { taskId, role, attemptId: 'manual', status: 'planned',
+    capacityObservation: { available: true, evidenceRefs }, evidenceRefs });
+  assert.equal((await update('show', { taskId })).task.dispatchState, 'blocked');
 });

@@ -54,8 +54,11 @@ test('REQUEST.recovery.cliRejectsWrongScopeWithoutMutation', t => {
   input.task.writeScope = ['src/'];
   const child = spawnSync(process.execPath, [resolve('packages/task-board/src/cli/activation.mjs'),
     '--project-root', root, '--stdin'], { input: JSON.stringify(input), encoding: 'utf8', timeout: 10000 });
-  assert.equal(child.status, 0, child.stderr);
-  const result = JSON.parse(child.stdout).result;
+  // A valid envelope describes a refusal. A pending activation must still exit nonzero.
+  assert.equal(child.status, 2, child.stderr);
+  const { ok, result } = JSON.parse(child.stdout);
+  assert.equal(ok, true);
+  assert.equal(result.taskExecution, 'not-resumed');
   assert.equal(result.state, 'activation-pending');
   assert.equal(result.reasonCode, 'REQUEST_INVALID');
   assert.ok(result.invalidFields.includes('task.writeScope'));

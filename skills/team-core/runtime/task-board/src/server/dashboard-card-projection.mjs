@@ -244,6 +244,8 @@ export function dashboardTasks(snapshot, { taskId, onReference } = {}) {
       eligibleRoles: displayList(task.eligibleRoles, value => displayText(value, 160)),
       allowLeadInline: task.allowLeadInline === true,
       readiness: task.readiness,
+      dispatchState: task.dispatchState,
+      dispatchReason: task.dispatchReason,
       readinessReason: displayText(task.readinessReason, 280),
       nextCheckpoint: displayText(task.nextCheckpoint, 280),
       blocker: blockerFor(task, questions),

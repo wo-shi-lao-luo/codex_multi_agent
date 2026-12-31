@@ -1,5 +1,6 @@
 /** Privileged VACUUM preflight: stable approval plan is separate from changing filesystem observations. */
 import fs from 'node:fs';
+import { inFlight } from '../domain/dispatch-state.mjs';
 import { planDigest } from '../maintenance/protection.mjs';
 import { authorize, checkRevision, requireQuiescence, maintenanceTransaction, availableBytes }
   from './maintenance-protocol.mjs';
@@ -33,7 +34,7 @@ export function requireVacuumQuiescence(db, board, options) {
   if (repos.assignments.list().some((item) => item.active !== false)
       || repos.reservations.list().some((item) => item.active !== false)
       || repos.tasks.list().some((item) => item.cleanupPending)
-      || (board.dispatchAttempts ?? []).some((item) => item.status === 'unknown')) {
+      || (board.dispatchAttempts ?? []).some(inFlight)) {
     throw new StorageError('MAINTENANCE_REQUIRED', 'Business holder or cleanup state is not confirmed idle.');
   }
 }

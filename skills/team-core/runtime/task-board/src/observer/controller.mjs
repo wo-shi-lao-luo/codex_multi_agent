@@ -92,7 +92,11 @@ export function createObserver(configPath, workspace = process.cwd()) {
       if (legacy) {
         const retained = legacy();
         seed = !retained.ids.has(input.taskId);
-        if (retained.tasks.length) policy.execution = 'legacy';
+        // A sibling's activity does not establish ownership of this task. Report
+        // outstanding holds separately so the Lead can check overlap before writing.
+        if (!seed) policy.execution = 'legacy';
+        if (seed && input.existing) throw new Error('Missing retained task');
+        if (retained.hasHolds) policy.checkReservations = true;
       } else if (input.existing) throw new Error('Unresolved legacy identity');
     } catch {
       policy.execution = 'legacy';
@@ -100,8 +104,9 @@ export function createObserver(configPath, workspace = process.cwd()) {
       seed = false;
       legacy ??= () => { throw new Error('Reconcile legacy binding'); };
     }
-    if (!store.register(input, { seed })) return { ...policy, mode: 'off', presentation: 'off',
-      reason: 'STOPPED' };
+    if (!store.register(input, { seed, pending: policy.execution === 'coordinate' })) {
+      return { ...policy, mode: 'off', presentation: 'off', reason: 'STOPPED' };
+    }
     sources.set(id, legacy);
     if (policy.presentation === 'off') {
       store.invalidateView(key);

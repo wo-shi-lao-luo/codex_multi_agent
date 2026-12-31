@@ -4,12 +4,21 @@ import { collectTaskWorkspaceIds, validateTaskScopes } from '../domain/workspace
 import { requireCurrentSources } from '../sources/adapter.mjs';
 import { BoardError } from '../domain/errors.mjs';
 import { currentExecutionEligibility } from '../domain/execution.mjs';
+import { checkerRole } from '../domain/executor.mjs';
+export { checkerRole };
+
+// A single accepted submission may cover one declared check, even when two require the same role.
+function distinctChecks(items) {
+  return ['checkId', 'taskId', 'submissionId'].every(key =>
+    new Set(items.map(item => item?.[key])).size === items.length);
+}
+
 /** Reject missing, stale, wrong-role, unknown-principal and same-principal checks. */
 export function requireIndependentChecks(tx, task, subject, results = []) {
   if (!Array.isArray(results) || results.some(item => !item ||
     typeof item.checkId !== 'string' || typeof item.taskId !== 'string' ||
     typeof item.submissionId !== 'string') ||
-    new Set(results.map(item => item.checkId)).size !== results.length) {
+    !distinctChecks(results)) {
     throw new BoardError('INVALID_INPUT', 'Check results require distinct IDs and evidence references.');
   }
   const bindings = [];
@@ -19,8 +28,6 @@ export function requireIndependentChecks(tx, task, subject, results = []) {
     const evidence = tx.submissions.get(result?.submissionId);
     const actual = evidence?.actualExecutor;
     const worker = tx.workers.get(actual?.workerId);
-    const roles = { 'independent-review': ['team-reviewer'], 'independent-evaluation': ['team-ai-tester'],
-      'independent-test': ['team-tester', 'team-ai-tester'] };
     const binding = evidence?.inputBindings?.find(item => item.taskId === task.id &&
       item.gate === 'frozen-submission');
     if (!verification || verification.state !== 'closed' || !verification.resultValid ||
@@ -29,7 +36,7 @@ export function requireIndependentChecks(tx, task, subject, results = []) {
       !binding || binding.inputRevision !== task.inputRevision || binding.gateRevision !== task.freezeRevision ||
       !actual?.executorKey || !subject.actualExecutor?.executorKey ||
       actual.executorKey === subject.actualExecutor.executorKey || actual.executionMode === 'lead-inline' ||
-      !worker || worker.role !== actual.role || !(roles[check.kind] ?? []).includes(worker.role)) {
+      !worker || worker.role !== actual.role || !checkerRole(check.kind, worker.role)) {
       throw new BoardError('DEPENDENCY_BLOCKED', 'Current independent verification is required.');
     }
     currentExecutionEligibility(tx, verification, { record: evidence });
@@ -49,7 +56,7 @@ export function acceptedChecksCurrent(tx, task, visited = new Set(), lineage) {
   if (visited.has(task.id)) return false;
   visited.add(task.id);
   const bindings = task.acceptedResult?.checkBindings;
-  if (!Array.isArray(bindings) || bindings.length !== required.length) return false;
+  if (!Array.isArray(bindings) || bindings.length !== required.length || !distinctChecks(bindings)) return false;
   return required.every(check => {
     const binding = bindings.find(item => item.checkId === check.id);
     const checker = tx.tasks.get(binding?.taskId);

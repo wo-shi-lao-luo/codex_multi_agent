@@ -4,6 +4,8 @@
 
 The default development view is read-only and session-bound when the user has enabled the observer integration. The [development observer contract](../skills/team-core/references/task-coordination.md#development-observer) owns presentation and collection policy. It can display progress before any legacy task claim succeeds. The existing coordination protocol remains authoritative for claims, scope conflicts, evidence and human acceptance. Existing sessions retain their original protocol until a safe handoff. The historical design below describes the coordination engine and its optional legacy dashboard.
 
+The Lead selects direct observation or coordinated execution. Only a matching task ID establishes retained authority. Other reservations and pending invitations require an overlap check. The observer projects waiting, dispatched, active, blocked, verification, manual and release states from the same Board as the scheduler. A terminal task with retained resources stays visible until release. See the [current dispatch contract](../skills/team-core/references/orchestration-cli.md#schedule-and-dispatch) for the adoption and compatibility boundary.
+
 Native events and task reports provide different evidence. A stopped agent or a queued panel request does not establish successful work or visible rendering. The observer must show missing signals as unknown and never write task authority through the view.
 
 Status: the historical verification boundaries below describe the original P0–P4 implementation and checks. The Board execution identity/workspace schema-4 extension is implemented and integrated; automated verification and subsequent repair evidence are tracked in the local stage packet (`docs/verification/active/board-execution.md`). Its canonical contract is in [the task-coordination Skill reference](../skills/team-core/references/task-coordination.md#executor-identity-lead-inline-work-and-registered-workspaces). P5 real-project trial, user acceptance, and macOS/Linux verification remain incomplete. Source, generated artifact, real installation, and current-session loading are assessed separately. No local Kit installation, commit, push, or release is authorized.
@@ -128,7 +130,7 @@ A fresh clone must not infer that there is no pending work or that tasks are com
 
 This requires a bounded amendment to the existing prohibition on a new registry or second task list, approved with the design and written explicitly during implementation: allow a local store of execution-coordination facts, but prohibit duplicating requirements, native implementation progress and acceptance results. Assignments, claim credentials and resource reservations are new coordination facts that cannot be reconstructed losslessly from OpenSpec or Work; only the Board view is a rebuildable projection. After queue loss, stop new claims and reconcile all in-flight writes before deciding how to recover; do not simply rebuild from an upstream list and resume claims.
 
-The existing default of one production writer remains the default for small work. The proposed explicit exception allows the same Lead to assign genuinely independent packages to multiple instances of the same or different roles, provided inputs are ready, files and resources do not overlap, integration ownership is clear and host capacity permits. Each shared interface and concrete write path still has one owner. This exception neither forces parallelism on every task nor authorizes refactoring existing code.
+For small serial work, keep one executor. For substantial work, apply the [split decision](../skills/team-core/references/orchestration.md#split-decision) before broad ownership. The Lead uses the [orchestration commands](../skills/team-core/references/orchestration-cli.md) to select work and reconcile native dispatches. The Board cannot start or resume agents. Each shared interface and concrete merge destination has one owner. Parallelism does not authorize unrelated refactoring.
 
 ## 5. Data model
 
@@ -372,7 +374,7 @@ Read-only browser sessions and service control use different credentials. When c
 
 After Board activation is authorized, the Lead follows the [shared usage contract](../skills/team-core/references/task-coordination.md) to open the current chat's right-side browser panel once on supported hosts, recording the result in the existing private handoff. Later progress, subtasks or resumption do not reopen it; closing the panel does not stop work, and only an explicit request to view it again obtains a new entrypoint. A host result of `queued` establishes only queuing, not that the panel is displayed, and does not authorize switching the user's active chat. Verify the result when the user returns. Without panel support, provide a temporary link rather than adding a permanent native sidebar extension. This is Skill guidance for the Lead to use current host capabilities, not a native automatic-execution guarantee for every client.
 
-The [target-session panel verification procedure](../skills/team-core/references/task-coordination.md#target-session-panel-verification)
+The [target-session panel verification procedure](../skills/team-core/references/board-presentation.md#target-session-panel-verification)
 requires an explicit bound main-chat recipient and separate evidence for the actual
 right-side view, expected Board with a live task snapshot, and exactly one matching
 Board tab. Prefer reusing a healthy tab or recovering its entry in place; a ticket's
@@ -454,8 +456,8 @@ The Board's existing CLI remains the agent write interface; the browser remains 
 
 | Action | Composition | Boundary |
 | --- | --- | --- |
-| `prepare` | Explicitly approved task -> add -> approve | Role candidates only; no invented agent or implicit execution |
-| `assign` | Existing observed executor + current revisions -> grant -> assign | All current role, scope, source, dependency and reservation gates apply |
+| `prepare` | Explicitly approved task -> add -> approve | Managed delegation for new tasks, role candidates only; no invented agent or implicit execution |
+| `assign` | Confirmed delegated invitation or approved inline Lead + current revisions -> grant -> assign | All current role, scope, source, dependency and reservation gates apply |
 | `report` | Actual allocation -> registered inline/proxy/recorded report | No impersonation of direct workers; recorded evidence required |
 
 One operation ID, request hash, SQLite transaction and receipt cover each action. This avoids a
@@ -464,7 +466,7 @@ semantic action's current authority and allocation; it does not create new autho
 timeout requires exact-request reconciliation. The CLI does not spawn agents, schedule work,
 auto-submit, auto-accept checks or replay a backlog blindly. Existing low-level commands retain
 explicit submission, independent check/acceptance, release, transfer and maintenance behavior.
-The shared [coordination procedure](../skills/team-core/references/task-coordination.md#task-synchronization-cli)
+The shared [coordination procedure](../skills/team-core/references/board-operations.md#task-synchronization-cli)
 defines truthful milestone and dynamic-card use; authored procedure alone does not establish native adherence.
 
 CLI help adds field shapes without removing existing fields: `task.inputRevision` is a numeric

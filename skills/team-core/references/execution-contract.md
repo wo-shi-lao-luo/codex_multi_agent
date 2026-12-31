@@ -38,9 +38,9 @@ Delivery checks are also risk-proportional. For an authorized routine commit, pu
 
 On each new user instruction, priority change and work handoff, apply the [development observer checkpoint](task-coordination.md#development-observer). For active legacy coordination, apply [Board synchronization and executor focus](task-coordination.md#new-instruction-synchronization-checkpoint) before dependent execution. Before any child creation or resumed assignment, apply the [delegation necessity checkpoint](role-routing.md#delegation-necessity-checkpoint). Several serial responsibilities do not require several executors; several cards do not establish concurrent work.
 
-On a new message that explicitly evaluates or corrects a Team task, including a directly related follow-up after handoff, the Lead applies [local user feedback capture](feedback-recording.md#capture-explicit-user-feedback) before the requested response or rework. This checkpoint is shared by direct workflows and `$team`; apply it once per message, on either risk path and regardless of Board availability.
+On a message that evaluates, corrects or questions a concrete omission in a Team result, including a directly related follow-up after handoff, the Lead applies [local user feedback capture](feedback-recording.md#capture-explicit-user-feedback) before the requested response or rework. This checkpoint is shared by direct workflows and `$team`; apply it once per message and distinguish separate issues, on either risk path and regardless of Board availability.
 
-The Lead owns serial implementation, test planning and verification as self-check. For material implementations obtain independent `team-reviewer` review after the complete pass. Use `team-tester` for independent software evaluation and `team-ai-tester` for [application AI evaluation](ai-evaluation.md) as applicable. Keep delegated production and test ownership disjoint. A missing required gate stays pending.
+For a serial outcome the Lead may implement, plan tests and self-check. Identify [parallel packages](orchestration.md#split-decision) before broad ownership. For material implementations obtain independent `team-reviewer` review of the integrated change. Use `team-tester` for independent software evaluation and `team-ai-tester` for [application AI evaluation](ai-evaluation.md) as applicable. Keep delegated production and test ownership disjoint. A missing required gate stays pending.
 
 Standard development retains PRD and document sufficiency, applicable Blueprint, stage packet, coverage, TDD, domain and rendered evidence requirements. Changes to Skill behavior or routing count as implementation. Read-only workflows keep their own limits. Authorized repairs use development. Formatting-only requests use `team-code-maintain` and the [freeze and transfer rules](code-readability.md).
 
@@ -84,7 +84,7 @@ When a task includes persistent diagnosis or repair, declare its mode, issue ide
 
 For new applications, multi-stage work or material boundary changes, apply the [Project Blueprint contract](project-blueprint.md) before the stage contract. Discover existing code before adopting a baseline. Apply its local cleanup and structural approval boundaries. Map each stage to modules and file responsibilities, and review that mapping against the final diff.
 
-For a material architecture, contract, workflow/state, configuration/eligibility, persisted-data/job, or compatibility migration, also use the conditional [architecture and contract migration guide](architecture-migration.md). Record its applicability and trace-map location in the Work/Verification record; an unchanged internal/model-only swap does not require an exhaustive migration pass.
+For a material architecture, contract, workflow/state, configuration/eligibility, persisted-data/job, or compatibility migration, also use the conditional [architecture and contract migration guide](architecture-migration.md). Record its applicability and trace-map location in the Work/Verification record; an unchanged internal/model-only swap does not require an exhaustive migration pass. For shared behavior, [trace connected readers and writers](architecture-migration.md#follow-connected-behavior) even if their files do not change.
 
 **Input:** task record and discovery evidence.
 
@@ -96,9 +96,9 @@ For a material architecture, contract, workflow/state, configuration/eligibility
 - verification to run after the work;
 - rollout, recovery, or compatibility considerations when material.
 
-**Exit:** each writer has bounded ownership and no two writers are assigned the same shared contract.
+**Exit:** each ready outcome has a bounded owner. No two writers own the same shared contract or destination. Record any material serial dependency and the event that allows another split.
 
-Apply the [development observer checkpoint](task-coordination.md#development-observer) at authorized execution start or resume, for one or multiple Agents. Use [legacy coordination](task-coordination.md#unified-activation-entry) when actual coordination or retained work requires it. Independent ready packages may be assigned to multiple instances under the [task coordination contract](task-coordination.md); direct work without a Board follows its explicit exemptions or safe degradation path. This does not relax the single-owner rule for shared contracts or concrete paths, nor the exact-path freeze and transfer requirements.
+Apply the [development observer checkpoint](task-coordination.md#development-observer) at authorized execution start or resume, for one or multiple Agents. Use [legacy coordination](task-coordination.md#unified-activation-entry) when actual coordination or retained work requires it. For concurrent work follow the [dispatch loop](orchestration.md#dispatch-loop). Direct work without a Board follows the explicit exemptions or safe degradation path. This does not relax the single-owner rule for shared contracts or concrete paths, nor the exact-path freeze and transfer requirements.
 
 Apply [role routing](role-routing.md) before delegation: verify needed named roles in the active tool catalog, select them explicitly, and record expected versus available profiles. Missing roles require a user decision before an alternative; task labels are not role selection.
 
@@ -116,7 +116,7 @@ For documentation changes, apply the assigned document purpose while editing. In
 
 ## 5. Verify
 
-Have the writer check [placement in the actual diff](file-ownership.md#file-responsibilities-and-placement) before handoff. Use the existing review when independent review is due.
+Have the writer check [placement in the actual diff](file-ownership.md#file-responsibilities-and-placement) before handoff. Use the existing review when independent review is due. Reconcile the actual diff against the affected readers, including unchanged ones. Verify a representative transition across the boundary before claiming integrated success.
 
 Include the code comment and readability contracts' writer self-checks and, when review is assigned, semantic review of comments and readability. Record inspected scope and outcome; automated checks alone do not establish documentation correctness or semantic equivalence.
 
@@ -129,6 +129,8 @@ Include the code comment and readability contracts' writer self-checks and, when
 Reconcile the invocation ledger against actual role-selector arguments, returned agent handles and available identity evidence. Disclose deviations and unknown models rather than inferring runtime identity from source configuration.
 
 ## 6. Handoff
+
+For user-reported gaps, [check capture and explain confirmed escapes](feedback-recording.md#follow-through-on-a-reported-gap) before reporting closure.
 
 **Input:** completed and verified bounded work.
 

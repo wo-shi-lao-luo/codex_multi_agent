@@ -14,7 +14,7 @@ Before recommending a repair, including after a first or standalone small failur
 
 ## Derive cases from the changed behavior
 
-Before implementation, walk the affected requirements, design and existing behavior through their entry points, decision branches, states, integration boundaries and user-visible outcomes. Build a behavior-to-case mapping in the existing record, including affected consumers and regressions where the change can alter their results. For each material behavior, select the conditions that can change the result and define the observable outcome, including consequential effects that must not occur. Add the test ID, adequate test boundary, due checkpoint and result evidence. Record concrete reasons for relevant candidates that do not apply. Reuse existing cases when their conditions and assertions match.
+Before implementation, walk the affected requirements, design and existing behavior through their entry points, decision branches, states, integration boundaries and user-visible outcomes. Build a behavior-to-case mapping in the existing record, including affected consumers and regressions where the change can alter their results. For each material behavior, select the conditions that can change the result and define the observable outcome, including consequential effects that must not occur. Add the test ID, adequate test boundary, due checkpoint and result evidence. Record concrete reasons for relevant candidates that do not apply. Reuse existing cases when their conditions and assertions match. For shared state, use [connected behavior](architecture-migration.md#follow-connected-behavior) to pair the producing action with the downstream outcome in the same case. Separate component passes alone cannot establish agreement.
 
 Match depth to the affected mechanism:
 
@@ -36,6 +36,8 @@ When the user or project requires multiple paths per case, record the applicable
 Share fixtures, runners or parameterized scripts where useful. A captured run can support more than one assertion if it contains each path's actual conditions and outcome. Credit passing evidence only to the exercised paths and keep mock/replay and live boundaries explicit. When a required path is unavailable or genuinely inapplicable, report the exact gap and follow the existing [acceptance readiness and exception rules](#readiness-for-human-acceptance).
 
 ## Efficient test execution
+
+For [overlapping work](orchestration.md#pipeline-and-defect-return), involve test owners as the first contract takes shape. Divide the risk checks by distinct observable failures, not by the number of modules. Run checks against the same frozen integrated version with isolated mutable resources. Keep one packet owner. Record each tested version, result, runner and environment gap. Evidence from separate runs cannot establish a combined pass until the integrated result is verified.
 
 Codex development workflows assume an AI Agent may run the tests. By default, plan each check around the lowest Agent-interaction and observation-cost entrypoint that still gives reliable evidence for its risk. The optimization concerns the testing Agent's repeated actions and evidence-reading; it does not imply fewer application/model calls. Choose the execution boundary, runner, and observation method before implementation; run fast deterministic checks before costly browser interaction when practical and when dependencies allow. This is a prioritization, not a mandatory serial gate for every test.
 
@@ -150,6 +152,8 @@ When the Agent encounters a new or changed user-authored manual sample/requireme
 This is task-time synchronization when new input is encountered, not a background file watcher or permission to modify tests during a read-only review. Review-only tasks report required updates without implementing them.
 
 ## Verification and closure
+
+For concurrent work [return defects](orchestration.md#pipeline-and-defect-return) with the failing version, reproducer, affected consumers, owner and retester. Keep unrelated verified work moving. Recheck the repaired slice and changed downstream inputs on the actual integrated revision before closure.
 
 For visible UI work, apply the [UI delivery contract](ui-quality.md). Reconcile each due [rendered combination](ui-quality.md#rendered-coverage) with its actual observations, even when one run covers several cases. Include inspection in the existing packet and record functional and visual results separately. Keep deterministic UI behavior in practical automated tests and aesthetic inspection on the manual-or-environmental track. Agent visual evidence never changes the user-only final manual status. Existing packet schema and archival rules remain unchanged.
 

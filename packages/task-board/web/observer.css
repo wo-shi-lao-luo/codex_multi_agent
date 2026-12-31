@@ -189,7 +189,9 @@ h3 { font-size: .99rem; font-weight: 660; }
 
 .task-status[data-status="running"] { color: var(--running); background: var(--running-bg); }
 .task-status[data-status="blocked"] { color: var(--blocked); background: var(--blocked-bg); }
+.task-status[data-status="dispatched"],
 .task-status[data-status="verify"] { color: var(--verify); background: var(--verify-bg); }
+.task-status[data-status="releasing"],
 .task-status[data-status="manual"] { color: var(--manual); background: var(--manual-bg); }
 .task-status[data-status="done"] { color: var(--done); background: var(--done-bg); }
 

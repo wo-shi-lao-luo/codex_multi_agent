@@ -13,7 +13,7 @@ const eventLifetime = 7 * day;
 const sessionLifetime = 30 * day;
 const eventLimit = 5_000;
 const taskLimit = 500;
-const statuses = new Set(['running', 'blocked', 'verify', 'manual', 'done', 'unknown']);
+const statuses = new Set(['queued', 'running', 'blocked', 'verify', 'manual', 'done', 'unknown']);
 const openOutcomes = new Set(['queued', 'opened', 'unknown', 'failed', 'connected']);
 const events = new Set([
   'SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'SubagentStart',
@@ -262,12 +262,13 @@ function methods(db) {
   `);
 
   /** Register observation, optionally seeding a task when the old Board does not already own it. */
-  function register(input, { seed = true } = {}) {
+  function register(input, { seed = true, pending = false } = {}) {
     const key = sessionKey(input);
     const projectName = summary(input.projectName, 200, true);
     const sessionName = summary(input.sessionName, 200, true);
     const task = seed ? taskSummary({
-      taskId: input.taskId, title: input.title, role: '主 Agent', status: 'running',
+      taskId: input.taskId, title: input.title, role: pending ? '' : '主 Agent',
+      status: pending ? 'queued' : 'running',
     }) : null;
     const now = Date.now();
     return transaction(db, () => {
@@ -286,8 +287,13 @@ function methods(db) {
             ELSE sessions.presentation END,
           updated_at = excluded.updated_at, revision = sessions.revision + 1
       `).run(key, projectName, sessionName, now);
-      if (task && !findTask.get(key, task.id)) {
-        writeTask(key, task, now, false);
+      if (task) {
+        const prior = findTask.get(key, task.id);
+        // Only a checked registration without a matching Board task can change
+        // the placeholder. Ordinary reconnects preserve real direct milestones.
+        if (!prior || pending !== (JSON.parse(prior.display_json).status === 'queued')) {
+          writeTask(key, task, now, Boolean(prior));
+        }
       }
       expireEvents.run(key, now - eventLifetime);
       // Sweep a small batch from idle sessions when normal work starts, without waking a listener.
@@ -392,7 +398,9 @@ function methods(db) {
       if (!findSession.get(key)?.observing) return false;
       if (!validId(input.taskId)) throw new TypeError('Invalid observer task id.');
       const row = findTask.get(key, input.taskId);
-      const task = taskSummary(input, row ? JSON.parse(row.display_json) : undefined);
+      const previous = row && JSON.parse(row.display_json);
+      if (previous?.status === 'queued') return false;
+      const task = taskSummary(input, previous);
       if (JSON.stringify(task) === row?.display_json) return false;
       const now = Date.now();
       writeTask(key, task, now, Boolean(row));
