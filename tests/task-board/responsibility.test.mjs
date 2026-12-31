@@ -1,4 +1,5 @@
 /** Responsibility rendering uses the shipped client and immutable execution evidence. */
+import { legacyProjectionSource } from './web-projection.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -26,7 +27,8 @@ async function page(snapshot) {
     document, window: { addEventListener() {} }, AbortController,
     fetch: () => new Promise(() => {}), setTimeout: () => 0, clearTimeout() {},
   });
-  vm.runInContext(await readFile('packages/task-board/web/app.js', 'utf8'), context);
+  const source = await readFile('packages/task-board/web/app.js', 'utf8');
+  vm.runInContext(legacyProjectionSource(source), context);
   context.fixtureSnapshot = structuredClone(snapshot);
   vm.runInContext('state.snapshot = fixtureSnapshot; render();', context);
   const flatten = item => [item, ...(item.children ?? []).flatMap(flatten)];

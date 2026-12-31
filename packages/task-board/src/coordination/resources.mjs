@@ -32,16 +32,37 @@ export function writersConflict(tx, left, right) {
     overlaps(x.path ?? x, y.path ?? y)));
 }
 
-// Legacy manual claims retain physical-path semantics when neither party used a managed
-// dispatch. Never let a separate manual claim invalidate a scheduled invitation or live writer.
-function coordinatedConflict(tx, task, requested) {
-  const attempts = tx.board.dispatchAttempts ?? [];
-  const guarded = new Set();
-  let managed = false;
-  for (const attempt of attempts) {
-    if (!attempt.selection) continue;
-    if (attempt.assignmentId) guarded.add(attempt.assignmentId);
-    if (!inFlight(attempt)) continue;
+// Preserve the dispatch guard when a stopped writer hands ownership to a different assignment.
+export function managedHold(tx, row) {
+  return row.coordinated || tx.board.dispatchAttempts?.some(attempt =>
+    attempt.selection && attempt.assignmentId === row.assignmentId);
+}
+
+// Reservations can outlive an amendment or cancellation. Derive their targets only from
+// the original physical key and frozen bindings, even if the current task points elsewhere.
+function heldWriterConflict(tx, task, row) {
+  const owner = tx.assignments.get(row.assignmentId);
+  const roots = owner?.workspaceBindings?.filter(binding =>
+    row.key.startsWith(canonicalPhysicalPathKey(binding.root).replace(/\/$/, '') + '/'));
+  if (!roots?.length) {
+    throw new BoardError('RECOVERY_REQUIRED', 'Reconcile the retained writer workspace.');
+  }
+  return roots.some(binding => {
+    const base = canonicalPhysicalPathKey(binding.root).replace(/\/$/, '');
+    const target = row.key.slice(base.length + 1);
+    return task.scope.write.some(item => {
+      const workspace = assertWorkspaceBinding(tx, item.workspaceId ?? task.workspaceId ?? 'main');
+      return workspace.checkoutIdentity === binding.checkoutIdentity || overlaps(item.path ?? item, target);
+    });
+  });
+}
+
+// Two legacy manual claims keep physical path semantics. Scheduling must also respect every
+// live write destination, and manual claims must never undercut a coordinated handoff.
+function coordinatedConflict(tx, task, requested, held, scheduling) {
+  let managed = scheduling;
+  for (const attempt of tx.board.dispatchAttempts ?? []) {
+    if (!attempt.selection || !inFlight(attempt)) continue;
     if (task.id === attempt.taskId) {
       managed = true;
       continue;
@@ -50,14 +71,13 @@ function coordinatedConflict(tx, task, requested) {
     if (!other || writersConflict(tx, task, other) ||
       resourcesConflict(requested, tx.taskResources.list({ taskId: other.id }))) return true;
   }
-  if (!managed && !guarded.size) return false;
-  return tx.assignments.list({ active: true }).some(owner =>
-    owner.taskId !== task.id && (managed || guarded.has(owner.id)) &&
-    writersConflict(tx, task, tx.tasks.get(owner.taskId)));
+  return task.scope.write.length > 0 && held.some(row =>
+    row.taskId !== task.id && row.kind === 'path' && row.mode === 'exclusive' &&
+    (managed || managedHold(tx, row)) && heldWriterConflict(tx, task, row));
 }
 
 /** Check current reservations under the same write lock as assignment creation. */
-export function resourcesAvailable(tx, task) {
+export function resourcesAvailable(tx, task, { scheduling = false } = {}) {
   // Filesystem aliases can appear after approval. Reuse the exact scope validator before any
   // reservation acquisition or stopped-owner transfer; prospective nonexistent leaves remain valid.
   for (const value of [...task.scope.read, ...task.scope.write]) {
@@ -81,5 +101,5 @@ export function resourcesAvailable(tx, task) {
       path.isAbsolute(resource.key) && resource.key === canonicalPhysicalPathKey(resource.key))) {
     throw new BoardError('RECOVERY_REQUIRED', 'Resource keys require explicit canonical reconciliation.');
   }
-  return !resourcesConflict(requested, held) && !coordinatedConflict(tx, task, requested);
+  return !resourcesConflict(requested, held) && !coordinatedConflict(tx, task, requested, held, scheduling);
 }

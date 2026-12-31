@@ -7,7 +7,7 @@ import test from 'node:test';
 import { sourcePath } from './helpers.mjs';
 import { preflightWorkspace } from '../../packages/task-board/src/coordination/workspace-preflight.mjs';
 
-function fixture(t) {
+function fixture(t, checkoutMode = 'false') {
   const parent = sourcePath('_work/task-board/test-fixtures');
   fs.mkdirSync(parent, { recursive: true });
   const project = fs.mkdtempSync(path.join(parent, 'preflight-'));
@@ -34,7 +34,7 @@ function fixture(t) {
   write(main, 'skills/product/SKILL.md', 'Product Skill\n');
   git(['add', '--', 'Demo', 'skills']);
   git(['commit', '-m', 'Add runtime assets']);
-  git(['worktree', 'add', '-b', 'fixture/run', root]);
+  git(['-c', 'core.autocrlf=' + checkoutMode, 'worktree', 'add', '-b', 'fixture/run', root]);
   return {
     root, git, write,
     request: {
@@ -82,6 +82,27 @@ test('tracked edits, staged edits and untracked files block without echoing path
   f.git(['restore', '--staged', '--worktree', '--', 'Demo/readme.txt'], f.root);
   f.git(['config', 'status.showUntrackedFiles', 'no'], f.root);
   f.write(f.root, 'private-generated-output.txt', 'Do not echo me\n');
+  assert.deepEqual(preflightWorkspace(f.root, f.request), dirty);
+});
+
+// Honor the user's Git newline mode without letting their filters run or hiding a real edit.
+test('global CRLF normalization accepts a clean checkout and still rejects changed content', t => {
+  const f = fixture(t, 'true');
+  const home = path.dirname(f.root);
+  const saved = process.env.HOME;
+  process.env.HOME = home;
+  t.after(() => {
+    if (saved === undefined) delete process.env.HOME;
+    else process.env.HOME = saved;
+  });
+  f.write(home, '.gitconfig', '[core]\n\tautocrlf = true\n[filter "skip"]\n\tclean = exit 1\n');
+  fs.utimesSync(path.join(f.root, 'Demo/readme.txt'), 1000, 1000);
+  assert.deepEqual(preflightWorkspace(f.root, f.request), { ready: true, problems: [] });
+  const dirty = { ready: false, problems: [{ code: 'DIRTY_WORKTREE' }] };
+  f.write(home, '.gitconfig', '[core]\n\tautocrlf = false\n');
+  assert.deepEqual(preflightWorkspace(f.root, f.request), dirty);
+  f.write(home, '.gitconfig', '[core]\n\tautocrlf = true\n');
+  f.write(f.root, 'Demo/readme.txt', 'Edited\r\n');
   assert.deepEqual(preflightWorkspace(f.root, f.request), dirty);
 });
 

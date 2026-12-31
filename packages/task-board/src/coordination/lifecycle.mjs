@@ -1,6 +1,7 @@
 /** Lead-controlled contract changes and ownership transitions; all calls run inside storage UOW. */
 import { busyExecutor, inFlight } from '../domain/dispatch-state.mjs';
 import { dispatchUnknown } from './dispatch.mjs';
+import { managedHold } from './resources.mjs';
 import { executorBinding, roleEligible, validateExecutionContract } from '../domain/executor.mjs';
 import { collectTaskWorkspaceIds, normalizeWorkspaceScope, scopeResourceKey }
   from '../domain/workspace-scope.mjs';
@@ -27,6 +28,9 @@ function revokeAssignments(tx, task) {
 /** Apply a reviewed patch; resource changes withdraw old approval and retain existing allocations. */
 function amend(tx, task, input, helpers) {
   const { requireValue, normalizeScope } = helpers;
+  requireValue(!(tx.board.dispatchAttempts ?? []).some(a =>
+    a.selection && a.taskId === task.id && inFlight(a)), 'RECOVERY_REQUIRED',
+    'Reconcile the pending host invitation before changing its approved contract.');
   requireValue(task.inputRevision === input.expectedInputRevision, 'CONFLICT', 'Input revision changed.');
   const patch = input.patch;
   const allowed = ['title', 'priority', 'outcome', 'sourceRefs', 'acceptanceRefs',
@@ -226,11 +230,12 @@ export function lifecycle(tx, operation, input, helpers) {
       ...executorBinding(worker, { actorId: input.actorId }),
       actualExecutor: executorBinding(worker, { actorId: input.actorId }), ...executionBinding(tx, task) };
     tx.assignments.put(assignment);
-    for (const old of tx.reservations.list({ taskId: task.id, active: true })) {
-      tx.reservations.put({ ...old, active: false });
-    }
+    const previous = tx.reservations.list({ taskId: task.id, active: true });
+    const coordinated = previous.some(row => managedHold(tx, row));
+    for (const old of previous) tx.reservations.put({ ...old, active: false });
     for (const resource of tx.taskResources.list({ taskId: task.id })) {
-      tx.reservations.put({ ...resource, id: randomUUID(), assignmentId: assignment.id, active: true });
+      tx.reservations.put({ ...resource, id: randomUUID(), assignmentId: assignment.id, active: true,
+        ...(coordinated && { coordinated: true }) });
     }
     consumeDependencies(tx, task);
     if (task.state === 'submitted') invalidateOutputs(tx, task);

@@ -106,12 +106,27 @@ test('Lead-only queries reject false capacity and preserve uncertain dispatch ou
   assert.equal((await f.ok('schedule', { slots })).result.selected.length, 1);
 });
 
+// Use real grants and closed submissions so the stage transition depends on both results.
+async function finishCheck(f, id) {
+  await register(f, id);
+  await f.grant(id, id);
+  const owner = { actorId: id, workerToken: f.workers[id], taskId: id, claimToken: secret() };
+  const { assignment } = (await f.ok('claim', { ...owner, taskRevision: 2 })).result;
+  const evidenceRefs = ['fixture/' + id];
+  await f.ok('submit', { ...owner, taskRevision: 3, assignmentId: assignment.id,
+    writesStopped: true, processStopped: true, inputRevision: 'case-v1', evidenceRefs });
+  await f.ok('accept', { taskId: id, taskRevision: 4, gatesSatisfied: true, evidenceRefs });
+  const { task } = (await f.ok('show', { taskId: id })).result;
+  return { checkId: id, taskId: id, submissionId: task.acceptedResult.submissionId };
+}
+
 // O4: verification consumes a specific freeze, production waits for acceptance, unrelated work proceeds.
 test('freeze permits independent testers with the next stage, never the author as a checker', async t => {
   const f = await fixture(t);
   await register(f, 'author');
   await register(f, 'alias', 'author');
-  await prepare(f, 'draft');
+  const checks = ['browser', 'data'].map(id => ({ id, kind: 'independent-test' }));
+  await prepare(f, 'draft', { acceptancePolicy: { requiredChecks: checks } });
   await f.grant('author', 'draft');
   for (const id of ['browser', 'data']) {
     await prepare(f, id, { dependencies: [{ taskId: 'draft', gate: 'frozen-submission' }],
@@ -133,7 +148,16 @@ test('freeze permits independent testers with the next stage, never the author a
   assert.equal(frozen.blocked[0].id, 'consumer');
   const reuse = await f.ok('schedule', { slots: [{ role, workerId: 'alias' }] });
   assert.deepEqual(reuse.result.selected, []);
-  await f.ok('accept', { taskId: 'draft', taskRevision: 4,
-    evidenceRefs: ['fixture/passed'], gatesSatisfied: true });
-  assert.equal((await f.ok('schedule', { slots, taskIds: ['consumer'] })).result.selected.length, 1);
+  const accept = { taskId: 'draft', taskRevision: 4, evidenceRefs: ['fixture/passed'], gatesSatisfied: true };
+  const browser = await finishCheck(f, 'browser');
+  const incomplete = await f.raw('accept', { ...accept, checkResults: [browser] });
+  assert.equal(incomplete.reply.error?.code, 'DEPENDENCY_BLOCKED');
+  const data = await finishCheck(f, 'data');
+  await f.ok('accept', { ...accept, checkResults: [browser, data] });
+  const selectable = async () => (await f.ok('schedule', { slots, taskIds: ['consumer'] })).result.selected;
+  assert.equal((await selectable()).length, 1);
+  const { task } = (await f.ok('show', { taskId: 'data' })).result;
+  await f.ok('reopen', { taskId: 'data', taskRevision: task.taskRevision, reason: 'Invalid test fixture' });
+  assert.deepEqual(await selectable(), []);
+  assert.equal((await f.ok('schedule', { slots: seats, taskIds: ['next'] })).result.selected.length, 1);
 });

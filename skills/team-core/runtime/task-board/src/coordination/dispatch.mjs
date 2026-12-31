@@ -70,6 +70,12 @@ function checkedExecutor(tx, existing, input) {
   return worker.executorKey;
 }
 
+// The recorder rejects a new invitation to a role while its previous host outcome is unknown.
+// Use the same condition for previews, including reuse of an apparently idle worker.
+export function roleUnresolved(attempts, role) {
+  return attempts.some(attempt => attempt.role === role && attempt.status === 'unknown');
+}
+
 /** Keep a bounded durable attempt history; resolution updates state and appends immutable audit. */
 export function recordDispatch(tx, input, selection) {
   const observation = input.capacityObservation;
@@ -93,8 +99,7 @@ export function recordDispatch(tx, input, selection) {
   if (!existing && attempts.length >= 100) {
     throw new BoardError('LIMIT_EXCEEDED', 'Dispatch attempt capacity requires explicit maintenance.');
   }
-  if (!existing && input.status === 'planned' && attempts.some(attempt =>
-    attempt.role === input.role && attempt.status === 'unknown')) {
+  if (!existing && input.status === 'planned' && roleUnresolved(attempts, input.role)) {
     throw new BoardError('RECOVERY_REQUIRED', 'Resolve the related unknown host outcome before retrying.');
   }
   if (input.status === 'known' && (!input.hostId || !input.workerId ||

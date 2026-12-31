@@ -7,8 +7,8 @@ import { readOnlyRole, requireWorkerScope } from '../domain/executor.mjs';
 import { compositeId } from '../domain/identity.mjs';
 import { executionRoots, verifyDispatchInputs } from './dispatch-inputs.mjs';
 import { chooseBatch } from './dispatch-plan.mjs';
-import { inFlight, occupiesSeat } from '../domain/dispatch-state.mjs';
-import { recordDispatch, subjectIdentity, usableSeat } from './dispatch.mjs';
+import { inFlight, occupiedAssignments } from '../domain/dispatch-state.mjs';
+import { recordDispatch, roleUnresolved, subjectIdentity, usableSeat } from './dispatch.mjs';
 import { checkerRole } from './execution-evidence.mjs';
 import { assignmentBarrier } from './projection.mjs';
 import { resourcesAvailable, resourcesConflict, writersConflict } from './resources.mjs';
@@ -45,9 +45,8 @@ function actionFor(tx, item, seat, busy) {
   const { role, worker } = seat;
   if (!item.roles.includes(role)) return null;
   const attempts = tx.board.dispatchAttempts ?? [];
-  if (attempts.some(a => inFlight(a) && a.taskId === task.id ||
-    a.status === 'unknown' && (a.taskId === task.id || a.role === role &&
-      (!worker || !a.taskId)))) return 'unresolved';
+  if (roleUnresolved(attempts, role) ||
+    attempts.some(a => inFlight(a) && a.taskId === task.id)) return 'unresolved';
   if (!worker) return 'spawn';
   if (worker.executorKey === author || busy.has(worker.executorKey) ||
     !usableSeat(worker) || worker.hostId !== worker.principal?.hostId) return null;
@@ -68,12 +67,12 @@ function conflicts(tx, a, b) {
 }
 
 /** Report only short codes. Workspace roots, credentials and evidence stay on their original paths. */
-function candidate(tx, task, occupied, unlocks) {
+function candidate(tx, task, unlocks) {
   const hold = assignmentBarrier(tx, task);
   if (hold) return { id: task.id, reason: hold.readinessReason };
   try {
     currentExecutionEligibility(tx, task);
-    if (!resourcesAvailable(tx, task) || occupied.some(other => writersConflict(tx, task, other))) {
+    if (!resourcesAvailable(tx, task, { scheduling: true })) {
       return { id: task.id, reason: 'SCOPE_CONFLICT' };
     }
     const author = subjectIdentity(tx, task);
@@ -109,16 +108,15 @@ export function schedule(tx, input) {
   const limit = input.limit ?? 20;
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) invalid('Limit must be 1–100.');
   const slots = seats(tx, input.slots);
-  const active = tx.assignments.list({ active: true });
-  const occupied = active.map(row => tx.tasks.get(row.taskId)).filter(Boolean);
-  const busy = new Set(active.filter(row => occupiesSeat(tx, row)).map(row => row.executorKey));
+  const busy = new Set(occupiedAssignments(tx).map(row => row.executorKey));
   const pending = (tx.board.dispatchAttempts ?? []).filter(inFlight);
   // Pre-claim invitations have no reservation rows. Include their work in every subsequent
   // selection, even if the caller requests a different subset of the queue.
   const invited = [];
   for (const attempt of pending) {
     if (attempt.executorKey) busy.add(attempt.executorKey);
-    const task = attempt.taskId && tx.tasks.get(attempt.taskId);
+    // Managed invitations are already checked against manual and scheduled work in resourcesAvailable.
+    const task = !attempt.selection && attempt.taskId && tx.tasks.get(attempt.taskId);
     if (task) invited.push({ task, resources: tx.taskResources.list({ taskId: task.id }) });
   }
   const tasks = requestedTasks(tx, input.taskIds);
@@ -133,7 +131,7 @@ export function schedule(tx, input) {
   const candidates = new Map();
   const blocked = [];
   for (const task of tasks) {
-    const item = candidate(tx, task, occupied, unlocks);
+    const item = candidate(tx, task, unlocks);
     if (item.reason) {
       blocked.push(item);
       continue;

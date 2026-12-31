@@ -22,9 +22,9 @@ async function scenario(t) {
   return { f, attempt };
 }
 
-async function observe(f, id, agentId = id) {
+async function observe(f, id, agentId = id, assignedRole = role) {
   const workerToken = secret();
-  await f.ok('register', { worker: { id, hostId: 'host', role, mode: 'direct',
+  await f.ok('register', { worker: { id, hostId: 'host', role: assignedRole, mode: 'direct',
     capabilities: ['write'], workerToken, principal: { hostId: 'host', agentId, evidenceRefs } } });
   f.workers[id] = workerToken;
 }
@@ -57,6 +57,11 @@ test('unresolved intent cannot move to another role or task, confirmed failure f
   const uncertain = { role, taskId: 'one', attemptId: 'first', status: 'unknown',
     capacityObservation: { available: null, evidenceRefs }, evidenceRefs };
   await f.ok('record-dispatch', uncertain);
+  await observe(f, 'existing');
+  const blocked = (await f.ok('schedule', { taskIds: ['two'],
+    slots: [{ role, workerId: 'existing' }] })).result;
+  assert.deepEqual(blocked.selected, []);
+  assert.equal(blocked.deferred[0].reason, 'dispatch-unresolved');
   assert.equal((await f.ok('schedule', { slots })).result.selected.length, 0);
   const failure = { ...uncertain, status: 'failed', capacityObservation: { available: false, evidenceRefs } };
   for (const patch of [{ role: 'team-architect' }, { taskId: 'two' }, { taskId: undefined }]) {
@@ -167,6 +172,59 @@ test('a coordinated checkout hold protects the real claim path and releases on c
   await f.ok('record-dispatch', { ...observation, status: 'failed',
     capacityObservation: { available: false, evidenceRefs } });
   assert.equal((await f.claim('second', 'b', 'after')).code, 0);
+});
+
+// The checkout reservation belongs to the actual assignment until explicitly released.
+test('a managed write stays protected across transfer, amendment and cancel until release', async t => {
+  const f = await fixture(t);
+  for (const id of ['a', 'b']) await f.task(id);
+  await observe(f, 'original', 'original', 'backend');
+  await observe(f, 'replacement', 'replacement', 'backend');
+  await f.worker('other');
+  await f.grant('original', 'a');
+  await f.grant('replacement', 'a');
+  await f.grant('other', 'b');
+  const slots = [{ role: 'backend' }];
+  const invite = { attemptId: 'start', role: 'backend', taskId: 'a', evidenceRefs };
+  const selected = (await f.ok('schedule', { slots })).result;
+  await f.ok('dispatch-next', { ...invite, slots, slot: 0, expectedRevision: selected.revision });
+  const read = async () => (await f.ok('show', { taskId: 'a' })).result.task;
+  const change = async () => {
+    const task = await read();
+    return { taskId: 'a', taskRevision: task.taskRevision, expectedInputRevision: task.inputRevision,
+      patch: { scope: { read: [], write: [] } }, reason: 'Delegate remaining checks' };
+  };
+  const pending = await f.raw('amend', await change());
+  assert.equal(pending.reply.error?.code, 'RECOVERY_REQUIRED');
+  await f.ok('record-dispatch', { ...invite, status: 'known', hostId: 'host',
+    workerId: 'original', capacityObservation: available });
+  assert.equal((await f.claim('original', 'a')).code, 0);
+  const denied = async step => {
+    assert.equal((await f.claim('other', 'b', step)).reply.error?.code, 'SCOPE_CONFLICT', step);
+    assert.deepEqual((await f.ok('schedule', { slots, taskIds: ['b'] })).result.selected, [], step);
+  };
+  await denied('initial');
+  await f.ok('transfer', { taskId: 'a', taskRevision: 3, newWorkerId: 'replacement',
+    newClaimToken: secret(), reason: 'Handoff', handoffRefs: evidenceRefs, expectedApprovalRevision: 2,
+    writesStopped: true, processStopped: true });
+  await denied('transferred');
+  await f.ok('amend', await change());
+  await denied('amended');
+  await f.ok('cancel', { taskId: 'a', taskRevision: (await read()).taskRevision,
+    reason: 'Work stopped', evidenceRefs });
+  await denied('canceled');
+  // A canceled writer with an outstanding hold is not available for an unrelated read either.
+  await f.ok('sync-task', { action: 'prepare', contractApproved: true, task: {
+    id: 'read', title: 'Read', outcome: 'Report', scope: { read: [], write: [] },
+    eligibleRoles: ['backend'], sourceRefs: evidenceRefs, acceptanceRefs: evidenceRefs,
+  } });
+  const reuse = async () => (await f.ok('schedule', { taskIds: ['read'],
+    slots: [{ role: 'backend', workerId: 'replacement' }] })).result.selected;
+  assert.deepEqual(await reuse(), []);
+  await f.ok('release', { taskId: 'a', taskRevision: (await read()).taskRevision,
+    writesStopped: true, processStopped: true });
+  assert.equal((await reuse()).length, 1);
+  assert.equal((await f.claim('other', 'b', 'released')).code, 0);
 });
 
 // A stopped author may move on. A defect cannot silently put that same executor back on two tasks.

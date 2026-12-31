@@ -6,12 +6,12 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 // Create a production task requiring a concrete independent review, not a boolean assertion.
-async function target(f, kind = 'independent-review') {
+async function target(f, kind = 'independent-review', additional = []) {
   await f.ok('add', { task: { id: 'writer', title: 'writer', outcome: 'Verified output',
     sourceRefs: ['fixture/work#writer'], acceptanceRefs: ['fixture/accept#writer'],
     eligibleRoles: ['backend'], scope: { read: [], write: ['src/writer.mjs'] },
     resources: [], dependencies: [],
-    acceptancePolicy: { requiredChecks: [{ id: 'review', kind }] } } });
+    acceptancePolicy: { requiredChecks: [{ id: 'review', kind }, ...additional] } } });
   await f.ok('approve', { taskId: 'writer', taskRevision: 1 });
 }
 
@@ -78,6 +78,27 @@ async function verify(f, id, agentId, kind = 'independent-review', extraDependen
   return { checkId: 'review', taskId: id,
     submissionId: shown.submissions.find(item => item.freezeValid).id };
 }
+
+// One report cannot masquerade as two separate required checks on the same freeze.
+test('two independent check IDs require two distinct accepted submissions', async t => {
+  const f = await fixture(t);
+  f.workers.writer = secret();
+  await f.ok('register', { worker: { id: 'writer', hostId: 'fixture-writer', role: 'backend',
+    mode: 'direct', capabilities: ['write'], workerToken: f.workers.writer,
+    principal: { hostId: 'fixture-host', agentId: 'producer', evidenceRefs: ['fixture/producer'] } } });
+  const kind = 'independent-test';
+  await target(f, kind, [{ id: 'recovery', kind }]);
+  await submit(f);
+  const first = await verify(f, 'paths', 'tester-1', kind);
+  const task = (await f.ok('show', { taskId: 'writer' })).result.task;
+  const accept = { taskId: 'writer', taskRevision: task.taskRevision, gatesSatisfied: true,
+    evidenceRefs: ['fixture/checks'], checkResults: [first, { ...first, checkId: 'recovery' }] };
+  const before = (await f.ok('inspect')).result;
+  assert.equal((await f.raw('accept', accept)).reply.error?.code, 'INVALID_INPUT');
+  assert.deepEqual((await f.ok('inspect')).result, before);
+  const second = await verify(f, 'recovery', 'tester-2', kind);
+  await f.ok('accept', { ...accept, checkResults: [first, { ...second, checkId: 'recovery' }] });
+});
 
 // EVIDENCE-PRINCIPAL: alternate IDs sharing a principal are not an independent reviewer.
 // Expected: same-principal evidence fails atomically; a genuinely distinct declared principal passes.

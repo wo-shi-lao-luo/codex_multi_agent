@@ -61,19 +61,20 @@ function gitProbe(root) {
   const env = Object.fromEntries(Object.entries(process.env)
     .filter(([key]) => !key.toUpperCase().startsWith('GIT_')));
   const nullDevice = process.platform === 'win32' ? 'NUL' : '/dev/null';
-  Object.assign(env, {
+  const isolated = {
+    ...env,
     GIT_CONFIG_GLOBAL: nullDevice,
     GIT_CONFIG_NOSYSTEM: '1',
     GIT_ATTR_NOSYSTEM: '1',
-  });
+  };
 
-  return (args, allowed = [0]) => {
+  function probe(args, allowed = [0], settings = isolated) {
     const result = spawnSync('git', ['--no-optional-locks', '--no-lazy-fetch',
       '-c', 'core.fsmonitor=false', '-c', 'core.untrackedCache=false',
       '-c', 'core.ignoreStat=false', '-c', 'core.hooksPath=' + nullDevice,
       '-c', 'core.attributesFile=' + nullDevice, '-c', 'protocol.allow=never',
       '-C', root, '--work-tree=' + root, ...args], {
-      env,
+      env: settings,
       encoding: 'utf8',
       timeout: 5000,
       maxBuffer: 8 * 1024 * 1024,
@@ -84,12 +85,23 @@ function gitProbe(root) {
       throw new Error('Git probe failed.');
     }
     return result.stdout;
+  }
+
+  return {
+    git: probe,
+    // Read one scalar without includes. Only its normalized value may enter the isolated status.
+    newlineMode() {
+      const mode = probe(['config', '--no-includes', '--type=bool-or-str', '--get',
+        'core.autocrlf'], [0, 1], env).replace(/\r?\n$/, '').toLowerCase();
+      if (!['', 'true', 'false', 'input'].includes(mode)) throw new Error('Unsupported newline mode.');
+      return mode || 'false';
+    },
   };
 }
 
 /** Block ambiguous or executable checkout configurations before asking Git for status. */
 function inspectGit(root, request) {
-  const git = gitProbe(root);
+  const { git, newlineMode } = gitProbe(root);
   try {
     // A status refresh may invoke a clean filter. Refuse these and config includes before refresh.
     const executableConfig = git(['config', '--no-includes', '--name-only', '--get-regexp',
@@ -109,8 +121,8 @@ function inspectGit(root, request) {
       return [...problems, { code: 'GIT_UNAVAILABLE' }];
     }
 
-    const status = git(['status', '--porcelain=v1', '-z', '--untracked-files=all',
-      '--ignore-submodules=all', '--no-renames']);
+    const status = git(['-c', 'core.autocrlf=' + newlineMode(), 'status', '--porcelain=v1', '-z',
+      '--untracked-files=all', '--ignore-submodules=all', '--no-renames']);
     if (status.length) problems.push({ code: 'DIRTY_WORKTREE' });
     return problems;
   } catch {
