@@ -15,7 +15,7 @@ When a tested application includes a replaceable Agent/Workflow capability, read
 
 When test scope includes application AI behavior, read the [AI evaluation contract](../team-core/references/ai-evaluation.md) and route AI-specific evaluation to `team-ai-tester`; retain deterministic business behavior and harness/package coverage according to shared role routing.
 
-Carry applicable confirmed constraints into scenario setup, the actual wiring boundary and expected result using [approved constraint continuity](../team-core/references/approved-constraints.md); a green test proves only its observed path and does not amend intent. When source-linked Agent guidance is in use, read relevant mapped sources rather than treating Inspect hashes as semantic approval. Keep test results and pending manual acceptance in the existing packet and reconcile them at outcome handoff.
+Use [approved constraint continuity](../team-core/references/approved-constraints.md) when designing assertions. Follow the [test evidence and packet rules](../team-core/references/test-acceptance-contract.md#efficient-test-execution) for source-linked guidance, results, and pending manual acceptance.
 
 
 ## When to activate

@@ -235,7 +235,19 @@ if ($owned) {
     $blockIndex = $oldToml.IndexOf($oldBlock, [StringComparison]::Ordinal)
   }
   if ($blockIndex -lt 0) { throw 'OBSERVER_CONFLICT: The managed MCP block was changed.' }
-  $otherToml = $oldToml.Remove($blockIndex, $oldBlock.Length)
+  # An end marker is a comment, not a TOML table boundary. A following key
+  # could disable the server or move into a different table during removal.
+  $tail = $oldToml.Substring($blockIndex + $oldBlock.Length)
+  $first = $tail -split "\r?\n" | Where-Object { $_ -notmatch '^\s*(?:#|$)' } | Select-Object -First 1
+  if ($first -and $first -notmatch '^\s*\[') {
+    throw 'OBSERVER_CONFLICT: Extra settings follow the managed MCP block.'
+  }
+  # Keep a following table on its own line even when the original file had no final newline.
+  $prefix = $oldToml.Substring(0, $blockIndex)
+  if ($prefix -and $tail -and -not $prefix.EndsWith("`n") -and $tail -notmatch '^\r?\n') {
+    $prefix += "`n"
+  }
+  $otherToml = $prefix + $tail
   foreach ($event in $events) {
     $expected = New-ObserverHookGroup $owned.node $event
     $groups = $hookDocument.hooks[$event]
@@ -248,9 +260,12 @@ if ($owned) {
     else { $hookDocument.hooks.Remove($event) }
   }
   if ($null -eq $oldConfig) { throw 'OBSERVER_CONFLICT: Managed observer settings are missing.' }
+  if ($utf8.GetByteCount($oldConfig) -gt 8192) { throw 'OBSERVER_CONFLICT: Oversized observer settings.' }
   $settings = Convert-ObserverJson $oldConfig
-  if ($settings.Count -ne 4 -or $settings.schema -ne 1 -or $settings.enabled -cne $true -or
-      $settings.home -cne $data -or $settings.presentation -cnotin 'auto','manual','off') {
+  if ($settings.Count -ne 4 -or $settings.schema -isnot [long] -or $settings.schema -ne 1 -or
+      $settings.enabled -isnot [bool] -or -not $settings.enabled -or
+      $settings.home -isnot [string] -or $settings.home -cne $data -or
+      $settings.presentation -isnot [string] -or $settings.presentation -cnotin 'auto','manual','off') {
     throw 'OBSERVER_CONFLICT: Managed observer settings were changed.'
   }
 } elseif ($null -ne $oldConfig) {
@@ -270,15 +285,36 @@ if ($normalizedToml -match 'team_observer|codex-multi-agent:team-observer:|mcp_s
     $remainingHookText -match 'task-board[/\\]+src[/\\]+observer[/\\]+hook\.mjs') {
   throw 'OBSERVER_CONFLICT: A competing MCP or Hook registration needs manual review.'
 }
-if ($Action -ceq 'Status') {
-  return @{ action='status'; enabled=($null -ne $owned); presentation=$settings.presentation }
-}
-if ($Action -ceq 'Disable' -and -not $owned) { return @{ action='already-disabled' } }
-if ($Action -ceq 'Enable' -and ($normalizedToml -match '(?m)^\s*\[+\s*["'']?hooks["'']?\s*[.\]]' -or
-    $normalizedToml -match '(?m)^\s*["'']?hooks["'']?\s*[.=]')) {
+# Codex writes [hooks.state.<key>] after review. Preserve those trust records
+# while rejecting actual inline definitions competing with the managed hooks.json.
+if (($Action -eq 'Enable' -or ($owned -and $Action -eq 'Status')) -and
+    ($normalizedToml -match '(?m)^\s*\[+\s*["'']?hooks["'']?\s*(?!\s*\.\s*["'']?state["'']?\s*[.\]])[.\]]' -or
+     $normalizedToml -match '(?m)^\s*["'']?hooks["'']?\s*[.=]')) {
   throw 'OBSERVER_CONFLICT: User hooks are declared in TOML. Use a single hook configuration format.'
 }
-if ($Action -ceq 'Enable') {
+if ($Action -eq 'Status') {
+  if (-not $owned) {
+    return @{ action='status'; state='disabled'; enabled=$false; presentation=$null
+      hookCount=0; hookTrust='not-applicable'; panel='disabled'
+      message='Team Observer is disabled. Automatic display is unavailable. Use -EnableObserver to opt in.' }
+  }
+  # Check the recorded runtime and entry points without launching a user command.
+  foreach ($path in @($owned.node,$mcpEntry,$hookEntry)) {
+    if (-not [IO.Path]::IsPathFullyQualified($path) -or -not [IO.File]::Exists($path)) {
+      throw 'OBSERVER_RUNTIME: A registered executable or Observer entry point is missing.'
+    }
+  }
+  $display = switch ($settings.presentation) {
+    'auto'   { 'Automatic display is requested for eligible tasks.' }
+    'manual' { 'Display requires a manual request.' }
+    'off'    { 'Display is off. Collection remains configured.' }
+  }
+  return @{ action='status'; state='registered'; enabled=$true; presentation=$settings.presentation
+    hookCount=$events.Count; hookTrust='not-verified'; panel='not-verified'
+    message="Team Observer registered ($($settings.presentation)). $display Check Hook trust in Codex and verify activity in a new session." }
+}
+if ($Action -eq 'Disable' -and -not $owned) { return @{ action='already-disabled' } }
+if ($Action -eq 'Enable') {
   Assert-ObserverPlainPath $pendingDeployment
   if (Test-Path -LiteralPath $pendingDeployment) {
     throw 'OBSERVER_RUNTIME: Finish recovering the pending Kit deployment before registering.'
@@ -290,11 +326,11 @@ if ($Action -ceq 'Enable') {
   }
 }
 
-$planned = if ($Action -ceq 'Enable') { 'enable' } else { 'disable' }
+$planned = if ($Action -eq 'Enable') { 'enable' } else { 'disable' }
 if (-not $PSCmdlet.ShouldProcess($CodexHome, "$planned the optional Team observer registration")) {
   return @{ action='preview'; operation=$planned; presentation=$Presentation.ToLowerInvariant() }
 }
-if ($Action -ceq 'Enable') {
+if ($Action -eq 'Enable') {
   foreach ($entry in @($mcpEntry,$hookEntry)) {
     Assert-ObserverPlainPath $entry
     if (-not [IO.File]::Exists($entry)) { throw 'OBSERVER_RUNTIME: Install the observer-capable Kit first.' }
@@ -342,11 +378,11 @@ $changes = @(
   @{path=$hooks; before=$oldHooks; after=$newHooks}
   @{path=$receipt; before=$oldReceipt; after=$newReceipt}
 )
-if ($Action -ceq 'Enable') { $changes += $configChange }
+if ($Action -eq 'Enable') { $changes += $configChange }
 else { $changes = @($configChange) + $changes }
 $committed = [Collections.Generic.List[hashtable]]::new()
 try {
-  if ($Action -ceq 'Enable' -and
+  if ($Action -eq 'Enable' -and
       ((Test-Path -LiteralPath $pendingDeployment) -or
        -not [IO.File]::Exists($mcpEntry) -or -not [IO.File]::Exists($hookEntry))) {
     throw 'OBSERVER_RUNTIME: The installed payload changed before registration.'
@@ -368,7 +404,7 @@ try {
   throw
 } finally { $lock.Dispose() }
 
-if ($Action -ceq 'Enable') {
+if ($Action -eq 'Enable') {
   return @{ action='enabled'; presentation=$Presentation.ToLowerInvariant(); hookTrust='review-required' }
 }
 return @{ action='disabled'; historyRetained=$true }

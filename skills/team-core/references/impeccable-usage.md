@@ -29,13 +29,9 @@ This guide adapts web-facing guidance from Impeccable Skill 4.6.0. If the active
 
 ## Keep the assignment and record clear
 
-The Lead assigns the design owner and phase and retains Team role-routing authority; do not create an automatic Impeccable subteam or assume an upstream helper role is loaded. The design owner uses the provider for its assigned applicable work. A later frontend implementer may reuse a confirmed provider-backed brief without claiming it personally invoked Impeccable; it uses the provider for additional relevant design work it owns. Do not make every role repeat the complete provider workflow.
+Follow the [integration adapter](impeccable-integration.md) for Team role assignments, preview and production scope, provider reuse, and fallback. Do not create an automatic Impeccable subteam or assume an upstream helper role is loaded.
 
-For a design-only preview or consultation, return only the assigned brief, critique, comparison, or prototype. Do not write business code or treat a prototype as the integrated product. For implementation, the frontend engineer remains the sole owner of production page and flow files.
-
-In the existing work or stage record, state what actually happened: the Skill version and relevant references/workflow used when known, whether the output was newly produced or an accepted brief was reused, and any access or engine limitation. Do not claim an unrun command or successful provider invocation. An accessible Skill can still inform the work when an engine operation fails and the Skill supports a fallback; record the failure and fallback accurately.
-
-Keep rendered inspection, functional checks, and user acceptance separate. A detector result, package validator, recommendation, or uninspected screenshot does not prove that a page is attractive, usable, or accepted. Report visual status and the inspected page, viewport, and state in the existing task record when that inspection is part of the assignment.
+In the existing work or stage record, follow the adapter's [evidence requirements](impeccable-integration.md#scope-and-evidence) and include the provider version when known. When rendered inspection is assigned, record the page, viewport, state and observations under the [UI delivery contract](ui-quality.md#separate-functional-and-visual-verification).
 
 Use [task-driven evaluation](ui-design-and-evaluation.md) for the Kit's scoped
 evidence method. Reusing provider principles is not completion of its named

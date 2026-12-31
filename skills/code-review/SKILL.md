@@ -40,7 +40,7 @@ When the reviewed diff already contains a repair, apply the [repair decision che
 
 For an enabled OpenSpec project, apply the [spec lifecycle](../team-core/references/spec-lifecycle.md). Inspect intent/design/task consistency and actual assertion coverage beyond the structural link validator. Report stale snapshots, unmapped scenarios, unsupported exceptions and premature closure; do not run write operations or certify user acceptance.
 
-For application AI behavior changes, also apply the [AI evaluation contract](../team-core/references/ai-evaluation.md) when reviewing cases, judges and evidence; do not treat model-generated quality scores as proof without the required calibration and hard-gate checks. Follow [ai-engineering](../ai-engineering/SKILL.md) for applicable design guidance. Trace approved design through the authoritative prompt/workflow source and actual runtime selection, context assembly, invocation and tool-result path to focused evidence. File presence or a linked Codex Skill does not prove target-runtime availability; distinguish design/instruction, assembly, tool/runtime, model and evaluator gaps.
+For application AI behavior changes, follow the [shared AI review procedure](../team-core/references/code-review-method.md#application-ai-review-evidence) and apply the [AI evaluation contract](../team-core/references/ai-evaluation.md) to cases, judges, and evidence. Consult [AI engineering](../ai-engineering/SKILL.md) for design constraints.
 
 Use the [code comment contract](../team-core/references/code-comments.md) to check documentation and actual assertions. Credit clear names and assertions. Report missing business context or misleading claims by impact.
 

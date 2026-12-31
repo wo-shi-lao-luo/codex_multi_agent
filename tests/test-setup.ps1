@@ -207,6 +207,8 @@ printf 'SETUP_UPDATECHECK=%s\n' "${POWERSHELL_UPDATECHECK-unset}"
       $agents=Join-Path $testRoot 'selected agents 空格'
 
       $doctor=Invoke-SetupCase -CodexHome $codex -AgentsHome $agents
+      # A healthy client without registration must explicitly distinguish a disabled Observer.
+      Assert-Setup ($doctor.installation.observerStatus.state -ceq 'disabled') 'Doctor omitted Observer state.'
       Assert-Setup ($doctor.success -and $doctor.status -eq 'ready' -and $doctor.prerequisites.powershell -and $doctor.prerequisites.codex -and $doctor.prerequisites.protocol) ('Doctor did not confirm healthy prerequisites: ' + ($doctor | ConvertTo-Json -Depth 8 -Compress))
       Assert-Setup (-not $doctor.installation.attempted -and -not (Test-Path $codex) -and -not (Test-Path $agents)) 'Doctor installed or changed supplied homes.'
       # OD05 negative action: readiness is not an installation event.
@@ -250,6 +252,8 @@ printf 'SETUP_UPDATECHECK=%s\n' "${POWERSHELL_UPDATECHECK-unset}"
       ) 'Setup preview emitted install-only optional guidance.'
 
       $installed=Invoke-SetupCase -Action Install -CodexHome $codex -AgentsHome $agents
+      # A completed installation does not imply global registration or Hook trust.
+      Assert-Setup ($installed.installation.observerStatus.state -ceq 'disabled') 'Setup implicitly claimed Observer registration.'
       Assert-Setup ($installed.success -and $installed.status -eq 'installed_verified' -and $installed.installation.attempted -and $installed.installation.verified -and $installed.discovery.passed -and $installed.discovery.expectedCount -eq $expectedSkillCount -and $installed.discovery.matchedCount -eq $expectedSkillCount) 'Install did not verify receipt and every source Skill.'
       $receiptPath=Join-Path $agents 'codex-multi-agent/install-receipt.json'
       Assert-Setup (Test-Path -LiteralPath $receiptPath) 'Setup installation omitted its managed receipt.'

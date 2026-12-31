@@ -1,4 +1,4 @@
-# Lightweight task coordination tool: system design draft
+# Lightweight task coordination tool: original design and implementation notes
 
 ## Development observer and existing coordination
 

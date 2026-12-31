@@ -160,6 +160,27 @@ test('existing legacy preview cannot accept or duplicate a task', t => verifyLeg
 // Watching before claiming must pick up the later claim and cancellation without another ensure.
 test('watch before claim follows newly created legacy authority', t => verifyLegacyLifecycle(t, true));
 
+// A sibling board requires an exact identity, but must not turn a new solo task into legacy work.
+test('other session in this project never captures a new direct task or opens twice', async t => {
+  const { connect, projectRoot } = fixture(t);
+  const identity = { hostId: 'fixture', projectId: 'project' };
+  const profile = { ...identity, mainSessionId: 'other', sessionName: '其他', projectName: '演示' };
+  const board = initializeBoard({ projectRoot, ...sessionLocation(profile), sessionProfile: profile,
+    leadId: 'lead', leadTokenHash: hash(secret()) });
+  board.close();
+
+  const call = connect();
+  const unbound = await call('ensure_view', { ...input, presentation: 'manual' });
+  assert.equal(unbound.reason, 'RECONCILE_EXISTING_BINDING');
+  const request = { ...input, ...identity };
+  const view = await call('ensure_view', request);
+  assert.equal(view.execution, 'direct');
+  assert.equal(view.shouldOpen, true);
+  const snapshot = await (await fetch(view.url + 'snapshot')).json();
+  assert.deepEqual(snapshot.tasks.map(item => item.id), [input.taskId]);
+  assert.equal((await call('ensure_view', request)).shouldOpen, false);
+});
+
 // Only the thread ID from the transport and the host launch directory can select a view.
 test('missing/mismatched host metadata and alternate project roots fail closed', async t => {
   const { connect, projectRoot } = fixture(t);

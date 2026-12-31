@@ -4,6 +4,17 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 The two historical `0.10.1` preview records came from separate development branches. Both retain their original release text and dates, `2026-10-04` and `2026-10-10`.
 
+## [2.3.1] - 2026-12-31
+
+### Changed
+
+- Full installs, updates and setup checks now report Team Observer registration and presentation mode separately from Hook trust and a live panel connection. Clarify how solo tasks start observation when a project already has other boards.
+- Check local Markdown fragments and named anchors during validation. Consolidate guidance on document retention, review evidence and scoped Skill handoffs.
+
+### Fixed
+
+- Keep status queries read-only regardless of capitalization. Preserve Codex Hook trust tables when updating or removing the Observer registration.
+
 ## [2.3.0] - 2026-12-27
 
 ### Added
