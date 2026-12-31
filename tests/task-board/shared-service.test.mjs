@@ -194,14 +194,13 @@ test('SHARED.managerIsolationAndUncertainStartup', async t => {
 test('SHARED.preservesLiveIncompatibleRuntime', async t => {
   const f = fixture(t);
   const first = await attachSharedService(f.boards[0], { home: f.home });
-  const previous = readRuntime(f.home, 'instance.json');
   const authority = readRuntime(f.home, 'authority.json');
   process.kill(first.processId, 'SIGTERM');
   await exited(first.processId);
 
   const fingerprint = '0'.repeat(64);
   const older = await startSharedServer({
-    home: f.home, managerToken: authority.token, fingerprint, port: previous.port,
+    home: f.home, managerToken: authority.token, fingerprint,
   });
   f.useServer(older);
   const file = path.join(f.home, 'instance.json');
@@ -238,12 +237,6 @@ test('SHARED.probesObsoleteOccupiedPortWithoutSendingData', async t => {
   const previous = readRuntime(f.home, 'instance.json');
   process.kill(first.processId, 'SIGTERM');
   await exited(first.processId);
-  writeRuntime(f.home, 'instance.json', { ...previous, fingerprint: '0'.repeat(64) });
-  const instancePath = path.join(f.home, 'instance.json');
-  const registryPath = path.join(f.home, 'boards.json');
-  const instance = fs.readFileSync(instancePath);
-  const descriptors = fs.readFileSync(registryPath);
-
   let connections = 0;
   let receivedBytes = 0;
   const owner = net.createServer(socket => {
@@ -256,23 +249,29 @@ test('SHARED.probesObsoleteOccupiedPortWithoutSendingData', async t => {
   });
   await new Promise((resolve, reject) => {
     owner.once('error', reject);
-    owner.listen(previous.port, '127.0.0.1', resolve);
+    // Bind first. The OS may still retain the stopped runner's socket or reassign it to a peer.
+    owner.listen(0, '127.0.0.1', resolve);
   });
-  let errorCode;
+  const instancePath = path.join(f.home, 'instance.json');
   try {
-    await assert.rejects(attachSharedService(f.boards[1], { home: f.home }), error => {
-      errorCode = error.code;
-      return true;
-    });
+    const port = owner.address().port;
+    writeRuntime(f.home, 'instance.json', { ...previous, port,
+      url: `http://127.0.0.1:${port}`, fingerprint: '0'.repeat(64) });
+    const registryPath = path.join(f.home, 'boards.json');
+    const instance = fs.readFileSync(instancePath);
+    const descriptors = fs.readFileSync(registryPath);
+    await assert.rejects(attachSharedService(f.boards[1], { home: f.home }),
+      { code: 'SHARED_RUNTIME_MISMATCH' });
     assert.equal(owner.listening, true);
+    assert.deepEqual(fs.readFileSync(instancePath), instance);
+    assert.deepEqual(fs.readFileSync(registryPath), descriptors);
   } finally {
+    // The original runner already stopped. Never send cleanup traffic to the substitute endpoint.
     await new Promise(resolve => owner.close(resolve));
+    fs.rmSync(instancePath, { force: true });
   }
   assert.equal(connections, 1);
   assert.equal(receivedBytes, 0, 'Occupancy probe must send no HTTP request or credentials');
-  assert.equal(errorCode, 'SHARED_RUNTIME_MISMATCH');
-  assert.deepEqual(fs.readFileSync(instancePath), instance);
-  assert.deepEqual(fs.readFileSync(registryPath), descriptors);
 });
 
 test('SHARED.concurrentStartupIsBoundedAndDoesNotDuplicateRunners', async t => {
