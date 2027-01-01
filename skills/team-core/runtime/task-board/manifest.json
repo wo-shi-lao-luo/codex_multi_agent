@@ -7,7 +7,7 @@
     },
     {
       "path": "VERSION",
-      "sha256": "732f64d874f90788c0199b0c19bfd9b3b6436e140114e53e462832532d74c61c"
+      "sha256": "6693435eadb673dda297a0652d241e293e361200bc40db949cf2501d18dd01ee"
     },
     {
       "path": "packages/task-board/package.json",
@@ -19,7 +19,7 @@
     },
     {
       "path": "packages/task-board/src/activation/orchestrator.mjs",
-      "sha256": "2c7672700d9c9c12a23765cae01d24e7d8acd50f6822f22f9ba6122d5b6ec3a4"
+      "sha256": "777e73876622581148e566e8bb552432814db2335f071f37dd6e603c02292d6c"
     },
     {
       "path": "packages/task-board/src/activation/prepare.mjs",
@@ -27,7 +27,7 @@
     },
     {
       "path": "packages/task-board/src/activation/request.mjs",
-      "sha256": "da71bace10a40884c5a10f2873590079629d1a812fa590aeb6d0a0e66645bb6d"
+      "sha256": "d6273a63d6b5f77375c4608a2852db853741db0540db8a216f3ba9a7d7735c4f"
     },
     {
       "path": "packages/task-board/src/activation/service-recovery.mjs",
@@ -75,7 +75,7 @@
     },
     {
       "path": "packages/task-board/src/cli/help.mjs",
-      "sha256": "021cd01f4e2abc3850c922054bff6a0a626f17f6cd1d276e1d334a1d866f40db"
+      "sha256": "da9d60cb603cd1f25ee8b2206abcdc4f6c6d9b7b107f2bf39416fd83b0b3b2ba"
     },
     {
       "path": "packages/task-board/src/cli/maintenance.mjs",
@@ -99,11 +99,11 @@
     },
     {
       "path": "packages/task-board/src/coordination/dispatch-metrics.mjs",
-      "sha256": "3cee07159bd00b39a029d9fc627431ed9649c801c87d7c59d4dfb0bbdbc8ec63"
+      "sha256": "8b00f302d1b1a404854c05b3927b0ec729aeaa9b754db4148275770498709b31"
     },
     {
       "path": "packages/task-board/src/coordination/dispatch-plan.mjs",
-      "sha256": "c441ed0cbc5122935367b2a6411addb967a95f260864ba22e38f29cffd7edfad"
+      "sha256": "963e74f455e9777d4229c8e3da96a5ade1f41d606ca6bcbb65b0e13594a63dc4"
     },
     {
       "path": "packages/task-board/src/coordination/dispatch.mjs",
@@ -119,27 +119,31 @@
     },
     {
       "path": "packages/task-board/src/coordination/lifecycle.mjs",
-      "sha256": "ab75d0e4770d0d80f96e99c2df994fad3ba4d4d18bc5bb777521651c46cfe77c"
+      "sha256": "edf76cd314cdea1efc1dd513821bc1943824717aade2e298ab6fbba311265eef"
     },
     {
       "path": "packages/task-board/src/coordination/projection.mjs",
       "sha256": "d7b0af30f96757829043ee64ab6ecc406b0989e35bd0efe45d9babac33f13ac5"
     },
     {
+      "path": "packages/task-board/src/coordination/recheck.mjs",
+      "sha256": "bd5ba21259e8a97ab4a122160451072937e46ae5b25daa19ee6b45662df1d972"
+    },
+    {
       "path": "packages/task-board/src/coordination/replan.mjs",
-      "sha256": "5e004f1d5e91479127ee02067c7f606bf7fa2eac9f56dbf4c049db09c090915f"
+      "sha256": "a2f0ff8601a181467ea08fc99b6c0ec490a7c63fb6957495e807cb5dd127c153"
     },
     {
       "path": "packages/task-board/src/coordination/resources.mjs",
-      "sha256": "92d47919bdc7639e1993afeca1998a11c0353dee04a90dfdf4fb3a9e0aa0b8b9"
+      "sha256": "7ca46eaa07e5a8b0f9e4b0a95cdb080b727eb8f06c617a601525179c2d847355"
     },
     {
       "path": "packages/task-board/src/coordination/schedule.mjs",
-      "sha256": "d37d0ef1f06e1e11d63746f5ec7b541841e45cd435bf1237c8e5a2d7c2ea465e"
+      "sha256": "5c0ee1950fe5822259fdaa881334d6a7df553de0db615c29e25c76a1be4fcd37"
     },
     {
       "path": "packages/task-board/src/coordination/service.mjs",
-      "sha256": "70d28171438759d6d6e74a526efa703a2cd40786a9a8b339718983081c101a1e"
+      "sha256": "3d4a1420e8cdf93fcb5c49a884932c57a2f7f28aae447bac434928cbedf42b40"
     },
     {
       "path": "packages/task-board/src/coordination/team-sync.mjs",
@@ -154,6 +158,10 @@
       "sha256": "4f7c0be4608b5e553cdcc4b14f32e5b9fc3205e3d2551231bb8f43b6523f70f1"
     },
     {
+      "path": "packages/task-board/src/domain/delivery.mjs",
+      "sha256": "a152e8bee16ce30ef428ef8c411d58c748d6d655a72ae78891af095ed1d215b2"
+    },
+    {
       "path": "packages/task-board/src/domain/dispatch-state.mjs",
       "sha256": "1735be50665e368230084c9913af68b68a71c5cb9f3423d7c687ea4e108117e6"
     },
@@ -163,11 +171,11 @@
     },
     {
       "path": "packages/task-board/src/domain/execution.mjs",
-      "sha256": "bec0cdd202c6c99e9738bfa37699e00ae6b65a287a55a0a9667c30bed45e584d"
+      "sha256": "a377b93e9d88289b13b562f7336b3651a5ad03733192da2d3571631198eaf07a"
     },
     {
       "path": "packages/task-board/src/domain/executor.mjs",
-      "sha256": "2553cdfbe93d351e6469061b07d3d12c7794eef65a43f6792dcac4e01704e91c"
+      "sha256": "6ac979450f7faecf6a10cda88404e99b2a82f7b7eed983bb81c324227dd597dc"
     },
     {
       "path": "packages/task-board/src/domain/graph.mjs",
@@ -183,7 +191,7 @@
     },
     {
       "path": "packages/task-board/src/domain/workspace-scope.mjs",
-      "sha256": "9fa329f8930fa73559cb3e725652405af359fec37c7f6ce114d9eb5b16cc8cbd"
+      "sha256": "d2e9ca1db6a95bba37bbfc40db4e869e7a4a4abb40697e439b634607e79c956d"
     },
     {
       "path": "packages/task-board/src/maintenance/protection.mjs",
@@ -195,7 +203,7 @@
     },
     {
       "path": "packages/task-board/src/observer/controller.mjs",
-      "sha256": "c1d7acee3d8cbc4e8c65092fd4785f72b230775775af2474c9a01c1cf9825b3c"
+      "sha256": "89bdde309a710dba346c3bdb48751f6b961c3bfb8b3907159016bafa73f33411"
     },
     {
       "path": "packages/task-board/src/observer/hook.mjs",
@@ -203,7 +211,7 @@
     },
     {
       "path": "packages/task-board/src/observer/legacy.mjs",
-      "sha256": "8df6476faac17c1f10e0308015822174938d7fd00bf0a779995662db03fe86bc"
+      "sha256": "9260d87c08180f00d8c1ed8596808aea07609e0082bbfc288664ef6de9a174db"
     },
     {
       "path": "packages/task-board/src/observer/mcp.mjs",
@@ -347,7 +355,7 @@
     },
     {
       "path": "packages/task-board/web/app.js",
-      "sha256": "0f63c30a06bca48276608f5ee499ecb95182cfd753c1744f9addc4343a2f3541"
+      "sha256": "3e8afabda6d723a0610c1e4a901d9831319f7f7b9435cb19e9f34509ad0bcbfa"
     },
     {
       "path": "packages/task-board/web/dashboard.css",
@@ -359,7 +367,7 @@
     },
     {
       "path": "packages/task-board/web/dashboard.js",
-      "sha256": "f0f195cc0a21b1ffe70702d77beac3d3a46c791742e061773995036e489dc366"
+      "sha256": "cd659ee726fc5506d27ab98796ed21f354577c95d5ae8a4a4d851a48f339026b"
     },
     {
       "path": "packages/task-board/web/index.html",
@@ -375,7 +383,7 @@
     },
     {
       "path": "packages/task-board/web/observer.js",
-      "sha256": "ea99cd71f6276affa66ab0cb54f311173c6ad962a5f75b322ea70ee06a70bd44"
+      "sha256": "37be30a5840ed4350c963de8054dc39b69262a2e5502f15465e342fcaf704c21"
     },
     {
       "path": "packages/task-board/web/style.css",
@@ -401,7 +409,7 @@
     },
     {
       "path": "src/activation/orchestrator.mjs",
-      "sha256": "2c7672700d9c9c12a23765cae01d24e7d8acd50f6822f22f9ba6122d5b6ec3a4"
+      "sha256": "777e73876622581148e566e8bb552432814db2335f071f37dd6e603c02292d6c"
     },
     {
       "path": "src/activation/prepare.mjs",
@@ -409,7 +417,7 @@
     },
     {
       "path": "src/activation/request.mjs",
-      "sha256": "da71bace10a40884c5a10f2873590079629d1a812fa590aeb6d0a0e66645bb6d"
+      "sha256": "d6273a63d6b5f77375c4608a2852db853741db0540db8a216f3ba9a7d7735c4f"
     },
     {
       "path": "src/activation/service-recovery.mjs",
@@ -457,7 +465,7 @@
     },
     {
       "path": "src/cli/help.mjs",
-      "sha256": "021cd01f4e2abc3850c922054bff6a0a626f17f6cd1d276e1d334a1d866f40db"
+      "sha256": "da9d60cb603cd1f25ee8b2206abcdc4f6c6d9b7b107f2bf39416fd83b0b3b2ba"
     },
     {
       "path": "src/cli/maintenance.mjs",
@@ -481,11 +489,11 @@
     },
     {
       "path": "src/coordination/dispatch-metrics.mjs",
-      "sha256": "3cee07159bd00b39a029d9fc627431ed9649c801c87d7c59d4dfb0bbdbc8ec63"
+      "sha256": "8b00f302d1b1a404854c05b3927b0ec729aeaa9b754db4148275770498709b31"
     },
     {
       "path": "src/coordination/dispatch-plan.mjs",
-      "sha256": "c441ed0cbc5122935367b2a6411addb967a95f260864ba22e38f29cffd7edfad"
+      "sha256": "963e74f455e9777d4229c8e3da96a5ade1f41d606ca6bcbb65b0e13594a63dc4"
     },
     {
       "path": "src/coordination/dispatch.mjs",
@@ -501,27 +509,31 @@
     },
     {
       "path": "src/coordination/lifecycle.mjs",
-      "sha256": "ab75d0e4770d0d80f96e99c2df994fad3ba4d4d18bc5bb777521651c46cfe77c"
+      "sha256": "edf76cd314cdea1efc1dd513821bc1943824717aade2e298ab6fbba311265eef"
     },
     {
       "path": "src/coordination/projection.mjs",
       "sha256": "d7b0af30f96757829043ee64ab6ecc406b0989e35bd0efe45d9babac33f13ac5"
     },
     {
+      "path": "src/coordination/recheck.mjs",
+      "sha256": "bd5ba21259e8a97ab4a122160451072937e46ae5b25daa19ee6b45662df1d972"
+    },
+    {
       "path": "src/coordination/replan.mjs",
-      "sha256": "5e004f1d5e91479127ee02067c7f606bf7fa2eac9f56dbf4c049db09c090915f"
+      "sha256": "a2f0ff8601a181467ea08fc99b6c0ec490a7c63fb6957495e807cb5dd127c153"
     },
     {
       "path": "src/coordination/resources.mjs",
-      "sha256": "92d47919bdc7639e1993afeca1998a11c0353dee04a90dfdf4fb3a9e0aa0b8b9"
+      "sha256": "7ca46eaa07e5a8b0f9e4b0a95cdb080b727eb8f06c617a601525179c2d847355"
     },
     {
       "path": "src/coordination/schedule.mjs",
-      "sha256": "d37d0ef1f06e1e11d63746f5ec7b541841e45cd435bf1237c8e5a2d7c2ea465e"
+      "sha256": "5c0ee1950fe5822259fdaa881334d6a7df553de0db615c29e25c76a1be4fcd37"
     },
     {
       "path": "src/coordination/service.mjs",
-      "sha256": "70d28171438759d6d6e74a526efa703a2cd40786a9a8b339718983081c101a1e"
+      "sha256": "3d4a1420e8cdf93fcb5c49a884932c57a2f7f28aae447bac434928cbedf42b40"
     },
     {
       "path": "src/coordination/team-sync.mjs",
@@ -536,6 +548,10 @@
       "sha256": "4f7c0be4608b5e553cdcc4b14f32e5b9fc3205e3d2551231bb8f43b6523f70f1"
     },
     {
+      "path": "src/domain/delivery.mjs",
+      "sha256": "a152e8bee16ce30ef428ef8c411d58c748d6d655a72ae78891af095ed1d215b2"
+    },
+    {
       "path": "src/domain/dispatch-state.mjs",
       "sha256": "1735be50665e368230084c9913af68b68a71c5cb9f3423d7c687ea4e108117e6"
     },
@@ -545,11 +561,11 @@
     },
     {
       "path": "src/domain/execution.mjs",
-      "sha256": "bec0cdd202c6c99e9738bfa37699e00ae6b65a287a55a0a9667c30bed45e584d"
+      "sha256": "a377b93e9d88289b13b562f7336b3651a5ad03733192da2d3571631198eaf07a"
     },
     {
       "path": "src/domain/executor.mjs",
-      "sha256": "2553cdfbe93d351e6469061b07d3d12c7794eef65a43f6792dcac4e01704e91c"
+      "sha256": "6ac979450f7faecf6a10cda88404e99b2a82f7b7eed983bb81c324227dd597dc"
     },
     {
       "path": "src/domain/graph.mjs",
@@ -565,7 +581,7 @@
     },
     {
       "path": "src/domain/workspace-scope.mjs",
-      "sha256": "9fa329f8930fa73559cb3e725652405af359fec37c7f6ce114d9eb5b16cc8cbd"
+      "sha256": "d2e9ca1db6a95bba37bbfc40db4e869e7a4a4abb40697e439b634607e79c956d"
     },
     {
       "path": "src/maintenance/protection.mjs",
@@ -577,7 +593,7 @@
     },
     {
       "path": "src/observer/controller.mjs",
-      "sha256": "c1d7acee3d8cbc4e8c65092fd4785f72b230775775af2474c9a01c1cf9825b3c"
+      "sha256": "89bdde309a710dba346c3bdb48751f6b961c3bfb8b3907159016bafa73f33411"
     },
     {
       "path": "src/observer/hook.mjs",
@@ -585,7 +601,7 @@
     },
     {
       "path": "src/observer/legacy.mjs",
-      "sha256": "8df6476faac17c1f10e0308015822174938d7fd00bf0a779995662db03fe86bc"
+      "sha256": "9260d87c08180f00d8c1ed8596808aea07609e0082bbfc288664ef6de9a174db"
     },
     {
       "path": "src/observer/mcp.mjs",
@@ -729,7 +745,7 @@
     },
     {
       "path": "web/app.js",
-      "sha256": "0f63c30a06bca48276608f5ee499ecb95182cfd753c1744f9addc4343a2f3541"
+      "sha256": "3e8afabda6d723a0610c1e4a901d9831319f7f7b9435cb19e9f34509ad0bcbfa"
     },
     {
       "path": "web/dashboard.css",
@@ -741,7 +757,7 @@
     },
     {
       "path": "web/dashboard.js",
-      "sha256": "f0f195cc0a21b1ffe70702d77beac3d3a46c791742e061773995036e489dc366"
+      "sha256": "cd659ee726fc5506d27ab98796ed21f354577c95d5ae8a4a4d851a48f339026b"
     },
     {
       "path": "web/index.html",
@@ -757,7 +773,7 @@
     },
     {
       "path": "web/observer.js",
-      "sha256": "ea99cd71f6276affa66ab0cb54f311173c6ad962a5f75b322ea70ee06a70bd44"
+      "sha256": "37be30a5840ed4350c963de8054dc39b69262a2e5502f15465e342fcaf704c21"
     },
     {
       "path": "web/style.css",

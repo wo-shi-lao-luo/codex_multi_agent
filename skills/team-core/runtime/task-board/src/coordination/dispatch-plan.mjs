@@ -6,6 +6,9 @@ function compareCandidates(a, b) {
     return (a.priority || Infinity) - (b.priority || Infinity);
   }
   if (a.unlocks !== b.unlocks) return b.unlocks - a.unlocks;
+  // Bring long test tails forward only within an equally urgent and equally unblocking tier.
+  const cost = (b.estimatedMinutes ?? -1) - (a.estimatedMinutes ?? -1);
+  if (cost) return cost;
   if (a.id < b.id) return -1;
   if (a.id > b.id) return 1;
   return 0;

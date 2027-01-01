@@ -21,6 +21,12 @@ export function resourcesConflict(requested, held) {
     (a.kind === 'path' ? overlaps(a.key, b.key) : a.key === b.key)));
 }
 
+// Consent belongs to both original allocations. Shared files and logical destinations stay exclusive.
+function targetConflict(left, right, sameCheckout, a, b) {
+  return overlaps(a, b) || (sameCheckout &&
+    !(left.sharedCheckoutWrites === true && right?.sharedCheckoutWrites === true));
+}
+
 /** A separate checkout isolates bytes, but never assigns two writers to one merge destination. */
 export function writersConflict(tx, left, right) {
   const a = left.scope.write;
@@ -28,8 +34,8 @@ export function writersConflict(tx, left, right) {
   if (!a.length || !b.length) return false;
   const workspace = (task, row) =>
     assertWorkspaceBinding(tx, row.workspaceId ?? task.workspaceId ?? 'main').checkoutIdentity;
-  return a.some(x => b.some(y => workspace(left, x) === workspace(right, y) ||
-    overlaps(x.path ?? x, y.path ?? y)));
+  return a.some(x => b.some(y => targetConflict(left, right,
+    workspace(left, x) === workspace(right, y), x.path ?? x, y.path ?? y)));
 }
 
 // Preserve the dispatch guard when a stopped writer hands ownership to a different assignment.
@@ -52,7 +58,8 @@ function heldWriterConflict(tx, task, row) {
     const target = row.key.slice(base.length + 1);
     return task.scope.write.some(item => {
       const workspace = assertWorkspaceBinding(tx, item.workspaceId ?? task.workspaceId ?? 'main');
-      return workspace.checkoutIdentity === binding.checkoutIdentity || overlaps(item.path ?? item, target);
+      return targetConflict(task, owner, workspace.checkoutIdentity === binding.checkoutIdentity,
+        item.path ?? item, target);
     });
   });
 }
@@ -62,7 +69,16 @@ function heldWriterConflict(tx, task, row) {
 function coordinatedConflict(tx, task, requested, held, scheduling) {
   let managed = scheduling;
   for (const attempt of tx.board.dispatchAttempts ?? []) {
-    if (!attempt.selection || !inFlight(attempt)) continue;
+    if (!inFlight(attempt)) continue;
+    if (!attempt.selection) {
+      // Legacy launch intents have no pinned consent. Never infer it from later task edits.
+      if (task.sharedCheckoutWrites && task.id !== attempt.taskId) {
+        const other = tx.tasks.get(attempt.taskId);
+        if (!other || writersConflict(tx, task, { ...other, sharedCheckoutWrites: false }) ||
+            resourcesConflict(requested, tx.taskResources.list({ taskId: other.id }))) return true;
+      }
+      continue;
+    }
     if (task.id === attempt.taskId) {
       managed = true;
       continue;
@@ -73,7 +89,7 @@ function coordinatedConflict(tx, task, requested, held, scheduling) {
   }
   return task.scope.write.length > 0 && held.some(row =>
     row.taskId !== task.id && row.kind === 'path' && row.mode === 'exclusive' &&
-    (managed || managedHold(tx, row)) && heldWriterConflict(tx, task, row));
+    (managed || task.sharedCheckoutWrites || managedHold(tx, row)) && heldWriterConflict(tx, task, row));
 }
 
 /** Two checkouts can share a logical destination or physically nest under one another. */

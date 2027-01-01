@@ -1,4 +1,5 @@
 /** Lead-controlled contract changes and ownership transitions; all calls run inside storage UOW. */
+import { setDeveloperDefaults } from '../domain/delivery.mjs';
 import { busyExecutor, inFlight } from '../domain/dispatch-state.mjs';
 import { dispatchUnknown, verifyAssignedReads } from './dispatch.mjs';
 import { foreignReadRoots } from '../domain/workspace-scope.mjs';
@@ -39,6 +40,15 @@ function amend(tx, task, input, helpers) {
     'allowLeadInline', 'workspaceId', 'acceptancePolicy', 'verification'];
   requireValue(patch && typeof patch === 'object' && !Array.isArray(patch) &&
     Object.keys(patch).every(key => allowed.includes(key)), 'INVALID_INPUT', 'Invalid amendment patch.');
+  // A stored boundary can be explicit or defaulted. Never silently reinterpret it on reassignment.
+  if (patch.eligibleRoles !== undefined && task.acceptancePolicy?.developerChecks) {
+    requireValue(Array.isArray(patch.eligibleRoles), 'INVALID_INPUT', 'Roles must be an array.');
+    const previous = new Set(task.eligibleRoles);
+    const changed = patch.eligibleRoles.some(role => !previous.has(role)) ||
+      task.eligibleRoles.some(role => !patch.eligibleRoles.includes(role));
+    requireValue(!changed || Array.isArray(patch.acceptancePolicy?.requiredChecks),
+      'INVALID_INPUT', 'Reconfirm acceptancePolicy and developer checks when changing writer roles.');
+  }
   const contractChanged = Object.keys(patch).some(key => !['title', 'priority'].includes(key));
   const integrating = task.replan?.pending && contractChanged;
   if (integrating) {
@@ -87,6 +97,7 @@ function amend(tx, task, input, helpers) {
     'workspaceId', 'acceptancePolicy', 'verification']) {
     if (patch[key] !== undefined) task[key] = patch[key];
   }
+  if (contractChanged) setDeveloperDefaults(task);
   validateSourceRefs(task.sourceRefs);
   validateExecutionContract(task, tx);
   requireValue(typeof task.title === 'string' && task.title && typeof task.outcome === 'string' &&
@@ -257,12 +268,13 @@ export function lifecycle(tx, operation, input, helpers) {
       input.handoffRefs?.length, 'DEPENDENCY_BLOCKED', 'Handoff inputs and resources must be applicable.');
     revokeAssignments(tx, task);
     assignment = { id: randomUUID(), taskId: task.id, workerId: worker.id, active: true,
+      ...(task.sharedCheckoutWrites && { sharedCheckoutWrites: true }),
       tokenHash: tokenHash(input.newClaimToken), generation: tx.board.generation,
       ...executorBinding(worker, { actorId: input.actorId }),
       actualExecutor: executorBinding(worker, { actorId: input.actorId }), ...executionBinding(tx, task) };
     tx.assignments.put(assignment);
     const previous = tx.reservations.list({ taskId: task.id, active: true });
-    const coordinated = previous.some(row => managedHold(tx, row));
+    const coordinated = task.sharedCheckoutWrites || previous.some(row => managedHold(tx, row));
     for (const old of previous) tx.reservations.put({ ...old, active: false });
     for (const resource of tx.taskResources.list({ taskId: task.id })) {
       tx.reservations.put({ ...resource, id: randomUUID(), assignmentId: assignment.id, active: true,

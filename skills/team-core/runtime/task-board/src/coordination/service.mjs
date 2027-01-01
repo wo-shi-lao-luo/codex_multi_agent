@@ -1,4 +1,6 @@
 /** Role-neutral coordination rules. Storage owns SQL; every mutation runs in one short unit of work. */
+import { recheckStart, recheckFinish } from './recheck.mjs';
+import { developerReceipt, setDeveloperDefaults } from '../domain/delivery.mjs';
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { busyExecutor } from '../domain/dispatch-state.mjs';
 import { resourcesAvailable } from './resources.mjs';
@@ -76,6 +78,9 @@ export function authorizeReplay(tx, operation, input, result, context = {}) {
   let worker = authority(tx, input,
     !['claim', 'submit', 'report', 'block', 'ask', 'ack-answer'].includes(operation));
   // A lost response requires reconciliation. Replaying a durable intent must never invite a second worker.
+  if (operation === 'recheck-start' || operation === 'recheck-finish') {
+    throw new BoardError('CONFLICT', 'Read the current task and dispatch status before retrying.');
+  }
   if (operation === 'dispatch-next') throw new BoardError('CONFLICT', 'Read pending dispatches before retrying.');
   if (operation === 'sync-task') return replaySync(tx, input, result, context, authorizeReplay);
   if (operation === 'dispatch-bind') return replayDispatchBind(tx, input, result, context, authorizeReplay);
@@ -218,6 +223,8 @@ export function mutate(tx, operation, input, context = {}) {
   requireValue(!Object.hasOwn(input, 'lastReportAt'), 'INVALID_INPUT', 'Report time is server-owned.');
   const leadOnly = !['claim', 'submit', 'report', 'block', 'ask', 'ack-answer'].includes(operation);
   let worker = authority(tx, input, leadOnly);
+  if (operation === 'recheck-start') return recheckStart(tx, input, context, mutate);
+  if (operation === 'recheck-finish') return recheckFinish(tx, input, context, mutate);
   if (operation === 'dispatch-bind') return dispatchBind(tx, input, context, mutate);
   if (operation === 'replan-apply') return replan(tx, input, mutate, true);
   if (operation === 'sync-task') {
@@ -375,12 +382,15 @@ function mutateAuthorized(tx, operation, input, worker, provenance) {
       allowLeadInline: item.allowLeadInline === true, workspaceId: item.workspaceId ?? 'main',
       acceptancePolicy: item.acceptancePolicy ?? { requiredChecks: [] }, verification: item.verification ?? null,
       eligibleRoles: item.eligibleRoles, priority: item.priority ?? 0,
+      ...(item.sharedCheckoutWrites !== undefined && { sharedCheckoutWrites: item.sharedCheckoutWrites }),
+      ...(item.estimateMinutes !== undefined && { estimateMinutes: item.estimateMinutes }),
       scope: { read, write }, state: 'planned', phase: 'planned',
       taskRevision: 1, approvalRevision: 0, inputRevision: 1, inputValid: true,
       resultRevision: 0, resultValid: false, freezeRevision: 0,
       needsReconcile: false, cleanupPending: false, resources: item.resources ?? [],
       executionRevision: 1 };
     workspaceBindings(tx, collectTaskWorkspaceIds(task, tx));
+    setDeveloperDefaults(task);
     validateDependencyInputs(tx, task.id, item.dependencies ?? []);
     tx.tasks.put(task);
     for (const edge of item.dependencies ?? []) {
@@ -453,6 +463,7 @@ function mutateAuthorized(tx, operation, input, worker, provenance) {
     requireValue(dependencyReady(tx, task), 'DEPENDENCY_BLOCKED', 'Required input is not ready.');
     requireValue(resourcesAvailable(tx, task), 'SCOPE_CONFLICT', 'A resource is reserved.');
     const assignment = { id: randomUUID(), taskId: task.id, workerId: worker.id, active: true,
+      ...(task.sharedCheckoutWrites && { sharedCheckoutWrites: true }),
       tokenHash: tokenHash(input.claimToken), approvalRevision: task.approvalRevision,
       generation: tx.board.generation, ...executorBinding(worker, provenance),
       actualExecutor: executorBinding(worker, provenance), ...executionBinding(tx, task) };
@@ -466,7 +477,8 @@ function mutateAuthorized(tx, operation, input, worker, provenance) {
     tx.assignments.put(assignment);
     consumeDependencies(tx, task);
     for (const resource of tx.taskResources.list({ taskId: task.id })) {
-      tx.reservations.put({ ...resource, id: randomUUID(), assignmentId: assignment.id, active: true });
+      tx.reservations.put({ ...resource, id: randomUUID(), assignmentId: assignment.id, active: true,
+        ...(task.sharedCheckoutWrites && { coordinated: true }) });
     }
     task.state = 'running';
     task.phase = 'running';
@@ -494,11 +506,12 @@ function mutateAuthorized(tx, operation, input, worker, provenance) {
         'DEPENDENCY_BLOCKED', 'Submission input is no longer applicable.');
       requireValue(input.evidenceRefs?.length && typeof input.inputRevision === 'string',
         'INVALID_INPUT', 'Submission requires evidence and immutable input revision.');
+      const receipt = developerReceipt(task, input);
       for (const old of tx.submissions.list({ taskId: task.id })) {
         if (old.freezeValid) tx.submissions.put({ ...old, freezeValid: false });
       }
       task.freezeRevision++;
-      tx.submissions.put({ id: randomUUID(), taskId: task.id, assignmentId: assignment.id,
+      tx.submissions.put({ id: randomUUID(), taskId: task.id, assignmentId: assignment.id, ...receipt,
         actualExecutor: { ...structuredClone(assignment.actualExecutor), provenance: structuredClone(provenance) },
         executorKey: assignment.executorKey, workspaceBindings: assignment.workspaceBindings,
         taskRevision: task.taskRevision + 1, evidenceRefs: input.evidenceRefs,

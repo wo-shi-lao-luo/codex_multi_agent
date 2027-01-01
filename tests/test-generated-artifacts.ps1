@@ -663,6 +663,21 @@ try {
     Reject { & $helper -Action Protect -ProjectRoot $root -Profile Documentation } 'PATH|linked|reparse|unsafe'
     Assert (-not (Test-Path "$root/.gitignore") -and -not (Test-Path $outside)) 'Dangling artifact ancestor created files.'
   } finally { Remove-TestLink "$root/docs" }
+  # A verified governance directory exclusion covers future records. Private coverage stays local.
+  foreach ($source in @('.gitignore','.git/info/exclude')) {
+    $root = New-Repo ('covered-' + (Split-Path -Leaf $source))
+    Fixture $root $source "/docs/governance/`n"
+    $before = Get-WorkFixtureFingerprint $root
+    $result = & $helper -Action Protect -ProjectRoot $root -Profile Documentation | ConvertFrom-Json
+    $expected = if ($source -eq '.gitignore') { 'repository' } else { 'checkout-only' }
+    Assert ($result.policySource -eq $expected -and -not $result.rulesAdded.Count) 'Redundant governance rules.'
+    Assert ((Get-WorkFixtureFingerprint $root) -eq $before) 'Reused protection mutated fixture.'
+  }
+  # A single excluded leaf cannot protect all governance records.
+  $root = New-Repo 'partial-private'
+  Fixture $root '.git/info/exclude' '/docs/governance/documentation.json'
+  $partial = & $helper -Action Protect -ProjectRoot $root -Profile Documentation | ConvertFrom-Json
+  Assert ($partial.rulesAdded.Count -gt 0) 'Partial governance policy bypassed protection.'
   Test-BundleConflicts
   Test-BundleClone
   Write-Host 'PASS: generated artifact Git boundaries (CASE-GA-01..09,12..14).'

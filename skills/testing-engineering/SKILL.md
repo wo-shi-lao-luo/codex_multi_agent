@@ -26,6 +26,8 @@ Do not use to impose a generic coverage target, create tests solely to increase 
 
 ## Discover the test surface
 
+When acting as a user, complete the [unprimed pass](../team-core/references/test-acceptance-contract.md#qa-inputs-and-user-perspective-verification) **before** inspecting internals or developer results. Then use the integrated revision for informed impact regression.
+
 1. Find the repository's test commands, test layers, fixtures, and nearby behavioral examples.
 2. Read the Task record and Work contract. Identify changed behavior, failure paths, boundaries, integration points, and the regression that should be prevented.
    If a failing check is part of an existing diagnosis/repair loop, preserve its issue identity and result evidence under the [repair and diagnosis loop guard](../team-core/references/repair-loop-guard.md); a failed test run is not automatically a failed repair attempt.

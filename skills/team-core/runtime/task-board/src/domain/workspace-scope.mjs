@@ -50,7 +50,7 @@ export function canonicalPhysicalPathKey(value) {
 export function requireExecutionCwd(tx, task, cwd) {
   if (!task) throw new BoardError('NOT_FOUND', 'Task does not exist.');
   const bindings = workspaceBindings(tx, collectTaskWorkspaceIds(task, tx));
-  if (bindings.length === 1 && bindings[0].workspaceId === 'main') return;
+  if (!task.sharedCheckoutWrites && bindings.length === 1 && bindings[0].workspaceId === 'main') return;
   const root = assertWorkspaceBinding(tx, task.workspaceId ?? 'main').root;
   let relative;
   let actual;

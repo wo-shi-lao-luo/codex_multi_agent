@@ -33,6 +33,8 @@ Apply the shared [repair and diagnosis loop guard](../team-core/references/repai
 
 ## Decision and return gates
 
+When authorized to repair, reproduce and retest the affected behavior under the [developer handoff](../team-core/references/test-acceptance-contract.md#developer-handoff) rule.
+
 - Reproduction is absent or evidence conflicts → continue Discover with a narrower hypothesis.
 - Search is unavailable, prohibited, or yields no applicable lead → record the limitation and continue only within the authorized scope and progress conditions; do not invent a source or extend the budget.
 - An experiment changes code or data materially → treat it as implementation and establish a Work contract first.

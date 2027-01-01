@@ -4,6 +4,18 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 The two historical `0.10.1` preview records came from separate development branches. Both retain their original release text and dates, `2026-10-04` and `2026-10-10`.
 
+## [2.6.0] - 2027-01-01
+
+### Added
+
+- Assign a bounded change across the UI and backend to `team-fullstack-engineer`. Developers submit focused checks tied to the revision. The integrator smoke-tests the combined result and freezes it for independent testing.
+- Use `recheck-start` and `recheck-finish` for a repeat check by an eligible returning tester or reviewer. Each recheck uses a new task and frozen input. Acceptance remains separate.
+
+### Changed
+
+- Include testing in work estimates. Writers share the main checkout only with explicit agreement on disjoint files and compatible resources.
+- Distinguish recorded progress from panel visibility in Observer. Reuse verified local ignore rules for generated documentation while keeping portable protection for `_work/`.
+
 ## [2.5.0] - 2027-01-01
 
 ### Added

@@ -273,6 +273,37 @@ if (Test-Path -LiteralPath $ignorePath) { $bytes = [IO.File]::ReadAllBytes($igno
 try { $text = [Text.UTF8Encoding]::new($false,$true).GetString($bytes).TrimStart([char]0xfeff) } catch { throw 'ARTIFACTS: .gitignore is not UTF-8; inspect its encoding before protection.' }
 $lines = @($text -split '\r?\n')
 $missing = @($rules | Where-Object { $_ -cnotin $lines -and $_.TrimStart('/') -cnotin $lines })
+
+# A literal ancestor directory can cover the entire governance bundle, including future
+# UUID siblings. Matching a sample filename or a wildcard alone cannot establish that.
+if ($Profile -eq 'Documentation' -and $missing.Count) {
+  $directory = [IO.Path]::GetFullPath((Join-Path $root $governance))
+  $privateExclude = (Invoke-ArtifactGit @('rev-parse','--path-format=absolute','--git-path','info/exclude')).output.Trim()
+  $privateExclude = [IO.Path]::GetFullPath($privateExclude)
+  $coveredProbes = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+  $localOnly = $false
+  for ($offset = 0; $offset + 3 -lt $ignoreFields.Count; $offset += 4) {
+    $pattern = $ignoreFields[$offset + 2]
+    if (-not $pattern.EndsWith('/') -or $pattern -match '^[!#]|[*?\[\\]') { continue }
+    $source = $ignoreFields[$offset]
+    if (-not [IO.Path]::IsPathRooted($source)) { $source = Join-Path $gitRoot $source }
+    $source = [IO.Path]::GetFullPath($source)
+    $private = $source.Equals($privateExclude, $pathComparison)
+    if (-not $private -and -not $policyFiles.Contains($source)) { continue }
+    $base = if ($private) { $gitRoot } else { Split-Path -Parent $source }
+    $relative = [IO.Path]::GetRelativePath($base, $directory).Replace('\','/')
+    $literal = $pattern.Trim('/')
+    if (-not $literal -or $relative.StartsWith('../')) { continue }
+    if ($relative -cne $literal -and -not $relative.StartsWith("$literal/", [StringComparison]::Ordinal) -and
+        ($pattern.StartsWith('/') -or $literal.Contains('/') -or $literal -cnotin ($relative -split '/'))) { continue }
+    $null = $coveredProbes.Add($ignoreFields[$offset + 3])
+    $localOnly = $localOnly -or $private
+  }
+  if (-not @($probes | Where-Object { -not $coveredProbes.Contains($_) }).Count) {
+    $missing = @()
+    $result.policySource = if ($localOnly) { 'checkout-only' } else { 'repository' }
+  }
+}
 if ($Profile -eq 'Work') {
   # A matching line alone does not prove that Git will ignore the chosen directory.
   $missing = @('_work/')

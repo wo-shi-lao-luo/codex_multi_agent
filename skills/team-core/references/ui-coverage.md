@@ -6,6 +6,8 @@ simulation proves only the conditions it reproduced.
 
 ## Choose the combinations before testing
 
+When controls, drafts or asynchronous state change, try a short window as well as a narrow one. Check actual action visibility and keyboard focus, return to the original object after navigation, act immediately on first open and reverse the order of slow responses. Verify drafts, destination identity and recovery after failure. Choose applicable risks and preserve focused regressions.
+
 - Trace the change to affected regions and their consumers. Include surrounding
   navigation, overlays and shared components when they can change the outcome.
   For a new screen, cover its main regions. At release, include critical journeys

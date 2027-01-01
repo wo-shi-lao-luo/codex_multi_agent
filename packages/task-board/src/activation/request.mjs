@@ -1,4 +1,5 @@
 /** Validate public request structure without echoing values or touching project state. */
+import { validateDelivery } from '../domain/delivery.mjs';
 import { executorIdentity } from '../domain/executor.mjs';
 import { foreignReadRoots } from '../domain/workspace-scope.mjs';
 
@@ -111,6 +112,15 @@ export function requestIssues(request, { prepare = false } = {}) {
         invalidFields.push(`task.${key}`);
       }
       if (Object.hasOwn(request, key)) invalidFields.push(key);
+    }
+    if (object(request.task) && ['sharedCheckoutWrites', 'estimateMinutes', 'acceptancePolicy']
+      .some(key => Object.hasOwn(request.task, key))) {
+      try {
+        const task = request.task;
+        validateDelivery({ ...task, workspaceId: task.workspaceId ?? 'main',
+          eligibleRoles: task.eligibleRoles ?? ['lead'],
+          scope: { read: task.scope?.read ?? [], write: task.scope?.write ?? [] } });
+      } catch { invalidFields.push('task.delivery'); }
     }
     if (request.task?.scope !== undefined) {
       if (!object(request.task.scope)) invalidFields.push('task.scope');

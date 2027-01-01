@@ -93,6 +93,7 @@ function describe(tx, children) {
       writersConflict(tx, task, other) ||
       resourcesConflict(requested, tx.taskResources.list({ taskId: other.id })));
     return { taskId: task.id, workspaceId: task.workspaceId, scope: task.scope, resources: task.resources,
+      ...(task.sharedCheckoutWrites && { sharedCheckoutWrites: true }),
       serializeWith: serializeWith.map(other => other.id),
       resourcesAvailable: resourcesAvailable(tx, task, { scheduling: true }) };
   });

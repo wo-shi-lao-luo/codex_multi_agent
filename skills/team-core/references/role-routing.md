@@ -14,8 +14,9 @@ Same-task peer exchanges are allowed only under the Lead's explicit handle-scope
 | External evidence | `team-researcher` under [external research](external-research.md). Specify sanitized question, version, shared budget, permitted peers and cited handoff. The Lead verifies applicability. |
 | Material design uncertainty | [Explore proportionately](design-exploration.md). `team-architect` owns software design proposals, `team-ai-architect` AI behavior design. The Lead resolves shared boundaries. |
 | Documentation, project guidance, behavior-changing Skill text | `team-docs-maintainer` with applicable team-doc-check or team-project-rules. Instruction-file changes require authority. Keep material review. |
+| Bounded UI + service journey | When delegation is useful and one owner reduces handoffs, use `team-fullstack-engineer` with both engineering Skills and the same UI contract. Keep separate specialists for complex UI, sensitive authorization, AI behavior, material database work or independent parallel outputs. Never merge independent acceptance into this role. |
 | UI | [Conditional Designer](ui-quality.md#conditional-designer-role) and `team-frontend-engineer` for implementation. One journey owner, include shared styles and render checks. |
-| Service, API, auth, jobs | `team-backend-engineer` with backend-engineering. |
+| Standalone service, API, auth, jobs | `team-backend-engineer` with backend-engineering. |
 | Schema, transaction, query plan or data repair | `team-database-specialist` with database-engineering. Agree the consumer contract. |
 | Analytical SQL, statistics, ML or deep-learning prototypes | `team-data-scientist` with [data-science](../../data-science/SKILL.md). Keep production database changes and application AI with their owners. Metrics do not replace acceptance. |
 | Application AI | `team-ai-engineer` with ai-engineering. Use `team-ai-tester` for [independent evaluation](ai-evaluation.md). |
@@ -25,7 +26,7 @@ Same-task peer exchanges are allowed only under the Lead's explicit handle-scope
 
 ## Delegation necessity checkpoint
 
-Before each spawn or follow-up, apply the [split decision](orchestration.md#split-decision). For one serial workstream keep the Lead unless an independent gate or concrete context or cost benefit needs a child. Preserve blind evaluation. Where coordination applies, establish [delegated work visibility](task-coordination.md#delegated-work-visibility) before dispatch. Use [safe freeze and handoff](file-ownership.md) before changing owners.
+Before each spawn or follow-up, apply the [split decision](orchestration.md#split-decision). For one serial workstream keep the Lead unless an independent gate or concrete context or cost benefit needs a child. For production assignments supply the resolved [developer handoff](test-acceptance-contract.md#developer-handoff) and applicable check boundaries. Preserve blind evaluation. Where coordination applies, establish [delegated work visibility](task-coordination.md#delegated-work-visibility) before dispatch. Use [safe freeze and handoff](file-ownership.md) before changing owners.
 
 ## Named-role preflight and invocation
 

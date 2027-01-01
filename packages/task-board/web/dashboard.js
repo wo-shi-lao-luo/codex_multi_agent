@@ -30,7 +30,7 @@ const columnForState = new Map([
 ]);
 const activeStateOrder = new Map([['running', 0], ['blocked', 1], ['submitted', 2]]);
 const roleNames = new Map([
-  ['lead', '主 Agent'], ['team-backend-engineer', '后端工程师'],
+  ['lead', '主 Agent'], ['team-backend-engineer', '后端工程师'], ['team-fullstack-engineer', '全栈工程师'],
   ['team-frontend-engineer', '前端工程师'], ['team-reviewer', '代码审查'],
   ['team-tester', '测试工程师'], ['team-ai-tester', 'AI 测试'],
   ['team-architect', '架构师'], ['team-ai-architect', 'AI 架构师'],

@@ -1,4 +1,5 @@
 /** Shared execution eligibility. Authorization and immutable input history are separate from task CAS. */
+import { validateDelivery } from './delivery.mjs';
 import { executorIdentity, roleEligible, requireWorkerScope } from './executor.mjs';
 import { collectTaskWorkspaceIds, validateTaskScopes } from './workspace-scope.mjs';
 import { workspaceBindings } from '../storage/workspaces.mjs';
@@ -41,6 +42,7 @@ export function currentExecutionEligibility(tx, task, { worker, grant, record,
     throw new BoardError('STALE_ASSIGNMENT', 'The allocation predates the current observed executor identity.');
   }
   validateTaskScopes(tx, task);
+  validateDelivery(task, tx.board.projectRoot);
   const currentWorkspaces = workspaceBindings(tx, collectTaskWorkspaceIds(task, tx));
   if (requireGrant && JSON.stringify(grant.workspaceBindings) !== JSON.stringify(currentWorkspaces)) {
     throw new BoardError('WORKSPACE_MISMATCH', 'Grant workspace binding is obsolete.');
