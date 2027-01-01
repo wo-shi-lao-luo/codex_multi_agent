@@ -1,4 +1,5 @@
 // Exercise Lead-only eligibility at the real CLI and the copied native wrapper boundary.
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -165,4 +166,33 @@ test('ACTIVATION.TaskPath rejects before writing a next-task handoff or changing
     assert.deepEqual(await readFile(journalPath), journal);
     assert.deepEqual(await f.show(first), original);
   }
+});
+
+// A real pre-extension contract digest must resume unchanged. New fields remain part of identity.
+test('resume a prior activation digest while rejecting new contract drift', async t => {
+  const f = await fixture(t);
+  const first = result(f.run(f.request));
+  assert.equal(first.state, 'enabled');
+  const file = join(f.root, first.boardPath, 'activation.json');
+  const journal = JSON.parse(await readFile(file, 'utf8'));
+  const legacy = { ...f.request.task, scope: { read: [], write: [] }, eligibleRoles: ['lead'],
+    requiredSkills: [], responsibilities: [], allowLeadInline: true, workspaceId: 'main',
+    acceptancePolicy: { requiredChecks: [] }, verification: null, priority: 0, resources: [], dependencies: [] };
+  const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object'
+    ? Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])])) : value;
+  journal.tasks[legacy.id].contractDigest = createHash('sha256').update(JSON.stringify(canonical(legacy))).digest('hex');
+  await writeFile(file, JSON.stringify(journal));
+  const request = { ...f.request, action: 'resume' };
+  assert.equal(result(f.run(request)).state, 'enabled');
+  const estimateMinutes = { implementation: 1, selfTest: 2, integration: 0, independentTest: 0 };
+  const drifted = { ...request, task: { ...request.task, estimateMinutes } };
+  assert.equal(result(f.run(drifted)).reasonCode, 'TASK_CONTRACT_CHANGED');
+});
+
+// A malformed planning field cannot leave an activation digest that poisons a corrected retry.
+test('invalid estimates do not reserve an activation contract', async t => {
+  const f = await fixture(t);
+  const task = { ...f.request.task, estimateMinutes: { implementation: -1 } };
+  assert.equal(result(f.run({ ...f.request, task })).state, 'activation-pending');
+  assert.equal(result(f.run(f.request)).state, 'enabled');
 });

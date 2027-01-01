@@ -155,6 +155,7 @@ try {
     'team-designer' = @('gpt-6.3-astra', 'medium')
     'team-ai-tester' = @('gpt-6.3-astra', 'high')
     'team-backend-engineer' = @('gpt-6.2-sol', 'medium')
+    'team-fullstack-engineer' = @('gpt-6.2-sol', 'medium')
     'team-database-specialist' = @('gpt-6.2-sol', 'high')
     'team-docs-maintainer' = @('gpt-6-luna', 'high')
     'team-explorer' = @('gpt-6-luna', 'medium')

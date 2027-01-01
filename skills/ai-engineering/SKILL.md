@@ -41,4 +41,6 @@ Apply the shared [code readability contract](../team-core/references/code-readab
 
 ## Output contract
 
+Exercise the affected host and model boundary and label any replay under the [developer handoff](../team-core/references/test-acceptance-contract.md#developer-handoff) rule.
+
 For engineering handoff, separately report design completion, integration wiring and behavior verification, each with evidence or an explicit unknown. Also report the authoritative prompt/workflow source, changed AI boundaries and context contract, accepted prototype cases reused or reasons they do not apply, relevant tests/results, model identity/telemetry limits, tool and state risks, and remaining approval or rollout decisions. If assigned as the writer, list changed files and verification; do not report source model profiles as evidence of the host-resolved model.

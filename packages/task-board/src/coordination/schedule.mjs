@@ -1,6 +1,7 @@
 /** Derive the next bounded dispatch from live Board facts and host seats observed by the Lead.
  * This module never launches a worker, claims a task, changes a grant, or estimates host capacity.
  */
+import { estimatedMinutes } from '../domain/delivery.mjs';
 import { BoardError } from '../domain/errors.mjs';
 import { currentExecutionEligibility } from '../domain/execution.mjs';
 import { readOnlyRole, requireWorkerScope } from '../domain/executor.mjs';
@@ -84,6 +85,7 @@ function candidate(tx, task, unlocks, invited) {
     if (!roles.length) return { id: task.id, reason: 'NO_ELIGIBLE_ROLE' };
     const item = { id: task.id, task, author, roles, resources: tx.taskResources.list({ taskId: task.id }),
       priority: Number.isSafeInteger(task.priority) && task.priority > 0 ? task.priority : 0,
+      estimatedMinutes: estimatedMinutes(task.estimateMinutes),
       unlocks: unlocks?.get(task.id) ?? 0 };
     if (invited.some(other => other.task.id !== item.id && conflicts(tx, item, other))) {
       return { id: item.id, reason: 'DISPATCH_CONFLICT' };
@@ -185,6 +187,8 @@ export function schedule(tx, input) {
     return { id, slot, role, action: actions[slot], ...(worker && { workerId: worker.id }),
       taskRevision: task.taskRevision, approvalRevision: task.approvalRevision,
       inputRevision: task.inputRevision, workspaceId: task.workspaceId,
+      ...(task.estimateMinutes && { estimatedMinutes: candidates.get(id).estimatedMinutes }),
+      ...(task.sharedCheckoutWrites && { sharedCheckoutWrites: true }),
       requiredWorkspaces: executionRoots(task) };
   });
   const deferred = plan.deferred.slice(0, limit).map(({ id, reason }) => {

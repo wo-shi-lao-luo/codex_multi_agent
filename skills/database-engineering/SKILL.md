@@ -51,4 +51,4 @@ Create a Verification record with the migration or query run, result, evidence, 
 
 ## Output contract
 
-Report the affected contract, forward path, recovery path, checks performed and results, row or data accounting when relevant, and remaining risk. Coordinate application usage with `team-backend-engineer`; the database owner retains schema and migration ownership.
+Report the affected contract, forward path, recovery path, checks performed and results, row or data accounting when relevant, and remaining risk. Coordinate application usage with the assigned service owner (`team-backend-engineer` or `team-fullstack-engineer`); the database owner retains schema and migration ownership.

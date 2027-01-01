@@ -63,6 +63,7 @@ if (-not (Test-Path -LiteralPath $changelogPath)) {
 $expectedAgentProfiles = @{
   'team-architect' = @{ model = 'gpt-6.3-astra'; reasoning = 'high' }
   'team-backend-engineer' = @{ model = 'gpt-6.2-sol'; reasoning = 'medium' }
+  'team-fullstack-engineer' = @{ model = 'gpt-6.2-sol'; reasoning = 'medium' }
   'team-code-maintainer' = @{ model = 'gpt-6-luna'; reasoning = 'medium' }
   'team-delivery-checker' = @{ model = 'gpt-6-luna'; reasoning = 'high' }
   'team-database-specialist' = @{ model = 'gpt-6.2-sol'; reasoning = 'high' }

@@ -20,9 +20,9 @@
 
 当前是 `Beta` 分支，用于试用尚未转正的工具包改动。`Beta` 的改动通过 PR 合入。默认安装请参阅 [`master`](https://github.com/wo-shi-lao-luo/codex_multi_agent/tree/master)。可用模型和权限取决于你的 Codex 账号及客户端。指引和校验器不能保证实际运行行为、成本降低或结果改善；请检查真实修改和验证证据。
 
-当前版本: `2.5.0`（Beta 预览版）
+当前版本: `2.6.0`（Beta 预览版）
 
-处理较大任务时，Lead 会找出可独立推进的工作，核实可用并发容量，并为每个写入范围指定唯一负责人。测试者可以验证已冻结的成果，同时继续推进无关开发。任务看板记录依赖和占用，只有 Lead 通过 Codex 启动子 Agent。小任务仍可由一个执行者完成。详见[调度命令](skills/team-core/references/orchestration-cli.md)。
+处理较大任务时，Lead 会找出可独立推进的工作，核实可用并发容量，并为每个写入范围指定唯一负责人。开发者在交接前自测，集成负责人对合并结果做冒烟检查。测试者可以验证已冻结的成果，同时继续推进无关开发。任务看板记录依赖和占用，只有 Lead 通过 Codex 启动子 Agent。小任务仍可由一个执行者完成。详见[调度命令](skills/team-core/references/orchestration-cli.md)。
 
 Beta 预览分支提供独立的浏览器任务看板，可切换项目和会话，在卡片上处理人工交接，也包含扩展后的 Team 反馈和任务规划。详情见[更新日志](CHANGELOG.zh-CN.md)。完整 Windows x64 用户安装器会复用符合要求的 Node.js `>=26.13.0 <27`／SQLite `>=3.54.0`，否则将固定版本 Node.js `26.13.0` 配置到私有缓存，并校验官方归档摘要；不会修改 `PATH` 或安装全局 npm 包。`-WhatIf` 不下载也不配置运行时。底层仅部署 payload 的命令仍保持离线。阅读 Team 指引无需 Node.js；执行 Board 命令则需要运行时，并通过已安装的 `task-board.ps1` 启动器运行，适用时明确说明例外或安全降级。默认测试运行需要兼容的 Board 运行时或显式提供运行时归档，不会联网回退。macOS 和 Linux 的运行时安装尚未验证。详见[安装说明](docs/codex-install.md)、[设置与诊断](docs/setup.md)、[Task Board 契约](skills/team-core/references/task-coordination.md)、[设计](docs/task-coordination-design.md)和[实施计划](docs/task-coordination-plan.md)。完整安装会验证运行时与安装回执。对信任的安装可另行运行启动器 doctor，Codex 会话实际加载情况也需单独核验。
 
@@ -45,7 +45,7 @@ Beta 预览分支提供独立的浏览器任务看板，可切换项目和会话
 
 ## 团队成员
 
-`team-explorer`、`team-researcher`、`team-architect`、`team-ai-architect`、`team-docs-maintainer`、`team-designer`、`team-data-scientist`、`team-frontend-engineer`、`team-backend-engineer`、`team-database-specialist`、`team-tester`、`team-ai-tester`、`team-reviewer`、`team-ai-simulation-actor-basic`、`team-ai-simulation-actor-advanced`、`team-ai-engineer`、`team-code-maintainer` 和 `team-delivery-checker` 是 Codex 自定义智能体。`team-designer` 按需提供页面设计指导；前端工程师仍是生产界面的负责人。`team-data-scientist` 是可选的研究角色，负责可复现的数据分析和传统机器学习/深度学习原型；生产数据库变更仍由数据库专家负责，应用 LLM 工作流仍由 AI 工程师负责，独立的项目验收仍由现有测试员/审查员负责。基础和高级模拟角色都只负责一个受限的行为节点，并遵守相同边界；`team-ai-architect` 负责提出 AI 领域设计方案，`team-ai-engineer` 实现分配给它的应用 AI 行为，`team-ai-tester` 负责评估分配给它的应用 AI 行为和模拟用例，`team-code-maintainer` 负责在指定范围内进行不改变行为的格式整理，`team-delivery-checker` 则检查 Git 交付范围、项目策略和证据，不修改 Git 或执行交付操作。主 Codex 对话负责 Lead 工作，持有任务状态、整合结果并给出最终答复。
+`team-explorer`、`team-researcher`、`team-architect`、`team-ai-architect`、`team-docs-maintainer`、`team-designer`、`team-data-scientist`、`team-frontend-engineer`、`team-backend-engineer`、`team-fullstack-engineer`、`team-database-specialist`、`team-tester`、`team-ai-tester`、`team-reviewer`、`team-ai-simulation-actor-basic`、`team-ai-simulation-actor-advanced`、`team-ai-engineer`、`team-code-maintainer` 和 `team-delivery-checker` 是 Codex 自定义智能体。`team-designer` 按需提供页面设计指导；每条用户流程由一名工程师负责生产界面。`team-data-scientist` 是可选的研究角色，负责可复现的数据分析和传统机器学习/深度学习原型；生产数据库变更仍由数据库专家负责，应用 LLM 工作流仍由 AI 工程师负责，独立的项目验收仍由现有测试员/审查员负责。基础和高级模拟角色都只负责一个受限的行为节点，并遵守相同边界；`team-ai-architect` 负责提出 AI 领域设计方案，`team-ai-engineer` 实现分配给它的应用 AI 行为，`team-ai-tester` 负责评估分配给它的应用 AI 行为和模拟用例，`team-code-maintainer` 负责在指定范围内进行不改变行为的格式整理，`team-delivery-checker` 则检查 Git 交付范围、项目策略和证据，不修改 Git 或执行交付操作。主 Codex 对话负责 Lead 工作，持有任务状态、整合结果并给出最终答复。
 
 外部信息收集可由 `$team` 按需路由到 `team-researcher`（`gpt-6-luna` / medium），用于查找并整理带来源的证据、适用条件、冲突和缺口。Lead 统一控制任务预算和授权同伴；主机工具支持时，同伴可直接向现有 researcher 请求有界证据。这不保证降低 token 用量。详见[外部研究约定](skills/team-core/references/external-research.md)。
 
@@ -65,7 +65,7 @@ Beta 预览分支提供独立的浏览器任务看板，可切换项目和会话
 | 文档维护者 | `gpt-6-luna` | high |
 | Designer | `gpt-6.3-astra` | medium |
 | Data scientist | `gpt-6.2-sol` | high |
-| 前端、后端、测试 | `gpt-6.2-sol` | medium |
+| 前端、后端、全栈、测试 | `gpt-6.2-sol` | medium |
 | AI 测试员 | `gpt-6.3-astra` | high |
 | 数据库专家 | `gpt-6.2-sol` | high |
 | 审查员 | `gpt-6.3-astra` | high |
@@ -158,7 +158,7 @@ agent 名称使用 `team-` 前缀，以避免与个人 agent 重名。安装收�
 
 `2.0.0` 版本新增 Task Board 和工作区感知执行、用户视角 QA、安全的 PR 目标同步、可移植设置与验证、统一 `$team` 入口、Git 交付检查、按风险选择检查的 Web 指引、共享测试支持、AI 开发与评估指引、迁移完整性检查及首次使用引导。该版本属于 2.x 预览产品线，不代表宣告稳定版。工具包自有的本地产物采用范围明确的 Git 保护，并检查实际索引。文档治理元数据、导航索引和审查记录保留在当前检出目录中，但不会通过 Git 共享；新检出的仓库需要根据现有文档自行建立采用及审查状态。用户编写的项目文档、PRD、蓝图、阶段验证包和原生规格仍可纳入版本控制。已跟踪的本地产物或与用户显式包含规则冲突的情况需要用户决定如何处理。工具包不会安装 Git hook 或后台监控，用户仍可手动强制暂存。详见[生成产物 Git 保护约定](skills/team-core/references/generated-artifacts.md)。反馈运行时目前支持 `$team-dev`、`$team-plan`、`$team-debug` 和 `$team-review`；`$team-ai-simulate` 使用单独的本地运行记录，不调用该运行时。在标准路径下，`$team-dev` 会在目标项目中创建并校验由 Git 跟踪的阶段验证包；符合轻量路径的任务使用简短的现有记录，同时保留已有阶段、规格及人工核验产物要求。两条路径都在条件允许时使用 `test-first`，否则记录采用的替代路径。首次提出修复方案和每次实质性策略变更前，工作流会检查失败机制并选择与风险相称的验证；针对单个案例的权宜绕过需要明确且有界的用户批准。修复失败两次或连续两次检查没有结论时，先复盘策略。证据能缩小原因范围或证实改进时可以继续。连续三步没有进展、达到明确上限或需要用户决策时暂停。项目自身的问题优先核对本地证据，涉及平台行为时查阅上游资料。正常推进的长时间操作按任务设置进度检查点。测试执行采用风险分层和基于证据的结果复用；测试范围不清楚时可定向请 Explorer 查找，但 E2E/人工覆盖和仓库门禁仍具有约束力。请参阅[修复决策检查与诊断循环约定](skills/team-core/references/repair-loop-guard.md)、[反馈记录规则](skills/team-core/references/feedback-recording.md)、[测试与验收约定](skills/team-core/references/test-acceptance-contract.md)、[TDD 流程](skills/team-core/references/tdd-protocol.md)、[代码注释约定](skills/team-core/references/code-comments.md)、[代码可读性约定](skills/team-core/references/code-readability.md)、[代码格式化工具](docs/formatter-tool.md)、[项目指引约定](skills/team-core/references/project-rules.md)、[AI 模拟指南](docs/ai-simulation.md)、[版本规则](docs/release-versioning.md)和[更新日志](CHANGELOG.zh-CN.md)。0.1.0 版本还将 `sql-safety` 更名为 `database-engineering`，并将 `test-strategy` 更名为 `testing-engineering`。历史 Skill 目录如果未记录在安装收据中，会保持不变；由收据管理且已停用的 Skills 会与所选目标版本保持一致。
 
-Lead 可以直接设计并实现页面。需要专业设计支持或独立判断时，可委派 `team-designer`。委派开发时，由一名 `team-frontend-engineer` 负责整个页面或流程。详见 [UI 交付约定](skills/team-core/references/ui-quality.md)。Impeccable 可以选择是否单独安装；对于相关设计/UI 工作，只要当前角色能访问其指引，就应使用，除非用户明确选择退出。工具包不会替用户安装。详见 [Impeccable 适配说明](skills/team-core/references/impeccable-integration.md)、[工作流指南](skills/team-core/references/impeccable-usage.md)和[官方项目](https://github.com/pbakaus/impeccable)。渲染检查和功能测试分别留证。按受影响的界面区块、布局和交互状态核对[实际显示结果](skills/team-core/references/ui-coverage.md)。缺少必需的渲染证据时，注明哪些组合尚未验证，不能宣称相应范围已可发布。
+Lead 可以直接设计并实现页面。需要专业设计支持或独立判断时，可委派 `team-designer`。委派开发时，由一名 `team-frontend-engineer` 或负责小范围跨端改动的 `team-fullstack-engineer` 负责整个页面或流程。详见 [UI 交付约定](skills/team-core/references/ui-quality.md)。Impeccable 可以选择是否单独安装；对于相关设计/UI 工作，只要当前角色能访问其指引，就应使用，除非用户明确选择退出。工具包不会替用户安装。详见 [Impeccable 适配说明](skills/team-core/references/impeccable-integration.md)、[工作流指南](skills/team-core/references/impeccable-usage.md)和[官方项目](https://github.com/pbakaus/impeccable)。渲染检查和功能测试分别留证。按受影响的界面区块、布局和交互状态核对[实际显示结果](skills/team-core/references/ui-coverage.md)。缺少必需的渲染证据时，注明哪些组合尚未验证，不能宣称相应范围已可发布。
 
 如果新安装的 Skill 没有立即显示，请重启 Codex。
 
@@ -199,7 +199,7 @@ QA 按[已批准的依据和用户视角](skills/team-core/references/test-accep
 新应用、多阶段计划和重要结构调整使用 [Project Blueprint](skills/team-core/references/project-blueprint.md)。在记录模块和文件职责前，先了解已有仓库结构。结构性重构必须得到用户明确批准；如果用户拒绝或暂缓，就保留现有结构并记录约束。阶段包会记录 Blueprint 版本、模块 ID、文件范围和入口例外。Blueprint 校验检查文档结构，代码审查检查实际架构。
 
 - 建议的上限是 Lead 整个会话中最多同时打开六个子线程，实际容量较低时以主机限制为准。通常 2–3 个就够；只有工作输入已就绪且彼此独立时才增加并发。超过三个前，先向用户说明原因，并在现有工作记录中写明各自的独立产出、依赖、写入边界和整合安排。详见[自适应并发规则](skills/team-core/references/role-routing.md#adaptive-child-thread-concurrency)。
-- 每个文件或模块只由一人负责写入。任务进行中如果范围扩大，Lead 可以在安全的交接点[拆分剩余工作](skills/team-core/references/orchestration.md#replanning-active-work)，保留未提交的修改，将互不依赖的工作分配到不同的工作树。集成和验收仍由原任务负责。
+- 每个文件或模块只由一人负责写入。任务进行中如果范围扩大，Lead 可以在安全的交接点[拆分剩余工作](skills/team-core/references/orchestration.md#replanning-active-work)，保留未提交的修改，将互不依赖的工作分配到不同的工作树，或在明确协调后分配主工作区内互不重叠的文件。集成和验收仍由原任务负责。
 - 只有输入已就绪且产出彼此独立的工作才适合并行，例如只读检查、负责不同文件或使用隔离测试夹具。共享可变测试状态和有依赖关系的工作应依次进行；修改共享约定前先确定方案。
 - 角色应向 Lead 汇报发现、修改文件、验证结果和阻塞项；只有 Lead 负责宣布任务完成。
 - Team 工作流会先对照当前工具目录检查所需具名角色，并显式选择角色；任务标签或源 TOML 不能证明角色或模型已实际加载。若角色不可用，应先向用户确认替代方案。最终答复要列出实际调用的子智能体（ID、所选角色、任务和状态），包括创建失败或重试；若没有调用，也要明确写出。无法确认的运行时身份或模型应标为未知。

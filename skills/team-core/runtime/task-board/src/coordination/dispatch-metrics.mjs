@@ -1,7 +1,8 @@
 /** Only paired checkpoints describe reported phases. They do not establish CPU or model use. */
 const work = new Set(['design', 'implementation', 'test-authoring', 'testing', 'verification',
-  'review', 'integration', 'retest']);
-const phases = new Set([...work, 'waiting', 'waiting-resource', 'blocked']);
+  'review', 'integration', 'retest', 'self-test', 'integration-smoke', 'user-trial',
+  'impact-test', 'rework', 'handoff']);
+const phases = new Set([...work, 'waiting', 'waiting-resource', 'waiting-human', 'waiting-tool', 'blocked']);
 
 export function recordPhase(tx, task, assignmentId) {
   const phase = task.state === 'running' ? task.phase : task.state;

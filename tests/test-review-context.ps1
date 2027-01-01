@@ -11,6 +11,7 @@ $profiles = @(
   'agents/team-ai-engineer.toml',
   'agents/team-ai-tester.toml',
   'agents/team-backend-engineer.toml',
+  'agents/team-fullstack-engineer.toml',
   'agents/team-database-specialist.toml',
   'agents/team-frontend-engineer.toml',
   'agents/team-tester.toml'

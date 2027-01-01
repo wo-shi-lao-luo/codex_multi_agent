@@ -33,7 +33,7 @@ const roleNames = new Map([
   ['team-architect', '架构师'],
   ['team-ai-architect', 'AI 架构师'],
   ['team-frontend-engineer', '前端工程师'],
-  ['team-backend-engineer', '后端工程师'],
+  ['team-backend-engineer', '后端工程师'], ['team-fullstack-engineer', '全栈工程师'],
   ['team-ai-engineer', 'AI 工程师'],
   ['team-database-specialist', '数据库工程师'],
   ['team-data-scientist', '数据科学家'],

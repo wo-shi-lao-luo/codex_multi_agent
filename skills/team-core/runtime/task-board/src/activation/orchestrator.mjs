@@ -1,4 +1,5 @@
 /** Session-local activation handoff; existing Board operations remain the task authority. */
+import { validateDelivery } from '../domain/delivery.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID, createHash } from 'node:crypto';
@@ -46,6 +47,9 @@ function effectiveContract(task, workspaces) {
     acceptancePolicy: task.acceptancePolicy ?? { requiredChecks: [] },
     verification: task.verification ?? null, eligibleRoles: task.eligibleRoles,
     priority: task.priority ?? 0,
+    // Preserve historical journal digests for defaults while pinning every effective opt-in.
+    ...(task.sharedCheckoutWrites === true && { sharedCheckoutWrites: true }),
+    ...(task.estimateMinutes !== undefined && { estimateMinutes: task.estimateMinutes }),
     scope: { read: (task.scope?.read ?? []).map(normalize),
       write: (task.scope?.write ?? []).map(normalize) },
     resources: ordered((task.resources ?? []).map(({ kind, key, mode }) => ({ kind, key, mode }))),
@@ -380,6 +384,7 @@ async function runActivation(projectRoot, request, { serviceMode = 'legacy', sha
     };
     const workspaces = (await call('workspaces', {})).result.workspaces;
     const contract = effectiveContract(task, workspaces);
+    validateDelivery(contract, workspaces.find(row => row.id === contract.workspaceId)?.root);
     const contractDigest = digest(contract);
     const taskJournal = journal.tasks[task.id];
     if (taskJournal && taskJournal.contractDigest !== contractDigest) fail('TASK_CONTRACT_CHANGED');

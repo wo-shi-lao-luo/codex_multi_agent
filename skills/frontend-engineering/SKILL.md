@@ -45,6 +45,8 @@ Prefer simple composition and existing project patterns. Keep API contracts expl
 
 ## Execute and verify
 
+Operate the affected page and inspect the rendered outcome under the [developer handoff](../team-core/references/test-acceptance-contract.md#developer-handoff) rule.
+
 Read the [code comment](../team-core/references/code-comments.md) and [code readability](../team-core/references/code-readability.md) contracts in full for the affected code and tests. Check behavior, formatting and any freeze boundary. Review-only work reports without editing.
 
 Implement the assigned complete page/flow within its client boundary. For a standalone small fix, use the [small-task test rule](../team-core/references/test-acceptance-contract.md#tier-selection-reuse-and-resource-limits). Self-check affected regions through real navigation at relevant layout boundaries and state changes, including consumers of shared styles. Verify function at the narrowest meaningful layer and retain required rendered observations. Fix observed issues and reinspect the result.
@@ -61,7 +63,7 @@ Create a Verification record with checks performed, results, evidence, and any u
 
 ## Return paths
 
-- An API response, error state, or mutation contract is unclear → return to the Work contract and coordinate with the Lead or `team-backend-engineer`.
+- An API response, error state, or mutation contract is unclear → return to the Work contract and coordinate with the Lead or the assigned service owner.
 - An accessibility or responsive failure appears → return to Execute with the observed behavior and affected interaction.
 - Required browser, device, or authenticated state is unavailable → record the gap and the smallest practical substitute check.
 

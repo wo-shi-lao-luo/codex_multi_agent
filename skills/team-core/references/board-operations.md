@@ -76,6 +76,8 @@ Missing matching private handoff or unreachable retained service requires explic
 
 ## Task synchronization CLI
 
+For implementation contracts and submissions follow the [delivery fields](orchestration-cli.md#delivery-fields). The [returning checker](orchestration-cli.md#returning-checker) commands combine existing transitions only for a verified read-only retest.
+
 The Board already has a local JSON CLI. The browser displays its records and can confirm a
 Lead-prepared result through the dedicated manual confirmation action. After activation,
 use the finite `sync-task` operation for routine teamwork updates instead of rerunning activation

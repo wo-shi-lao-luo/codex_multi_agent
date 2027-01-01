@@ -10,6 +10,9 @@ import { dashboardTasks } from '../server/dashboard-card-projection.mjs';
 // Only explicit phases receive a label. A worker's role or an idle interval cannot establish activity.
 const phases = new Map([
   ['design', '设计'], ['implementation', '开发'], ['test-authoring', '编写测试'],
+  ['self-test', '开发自测'], ['integration-smoke', '集成冒烟'], ['user-trial', '用户体验走查'],
+  ['impact-test', '影响回归'], ['rework', '返修'], ['handoff', '交接'],
+  ['waiting-resource', '等待资源'], ['waiting-human', '等待人工'], ['waiting-tool', '等待工具'],
   ['testing', '执行测试'], ['verification', '验证'], ['review', '审查'],
   ['integration', '集成'], ['waiting', '等待'], ['retest', '复测'],
 ]);

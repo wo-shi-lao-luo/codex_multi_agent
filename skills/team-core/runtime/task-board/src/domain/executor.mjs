@@ -1,4 +1,5 @@
 /** Native identity is observed evidence; transport labels never establish independence. */
+import { validateDelivery } from './delivery.mjs';
 import { collectTaskWorkspaceIds } from './workspace-scope.mjs';
 import { workspaceBindings } from '../storage/workspaces.mjs';
 import { compositeId } from './identity.mjs';
@@ -77,6 +78,7 @@ export function validateExecutionContract(task, tx) {
   if (typeof task.workspaceId !== 'string' || !task.workspaceId ||
     typeof task.allowLeadInline !== 'boolean') fail('Invalid task execution workspace or inline opt-in.');
   workspaceBindings(tx, collectTaskWorkspaceIds(task, tx));
+  validateDelivery(task, tx.board.projectRoot);
   const checks = task.acceptancePolicy?.requiredChecks;
   if (!Array.isArray(checks) || checks.some(check => !check || typeof check.id !== 'string' ||
     !check.id || typeof check.kind !== 'string' || !Object.hasOwn(checkerRoles, check.kind)) ||

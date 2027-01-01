@@ -45,6 +45,8 @@ Preserve compatibility unless the approved task changes the contract. Keep secre
 
 ## Execute and verify
 
+Run the affected API or internal logic and inspect its consequences under the [developer handoff](../team-core/references/test-acceptance-contract.md#developer-handoff) rule.
+
 Read the [code comment](../team-core/references/code-comments.md) and [code readability](../team-core/references/code-readability.md) contracts in full for assigned code/tests. Check clear behavior and assertions, project formatting, and the formatting-only freeze boundary; record self-check outcomes and gaps. Review-only work reports without editing.
 
 Implement the assigned boundary using repository conventions. For a standalone small fix, use the [small-task test rule](../team-core/references/test-acceptance-contract.md#tier-selection-reuse-and-resource-limits) for affected checks and the due handoff; risk/gates still control expansion. Verify the adequate success and material failure paths; include `team-database-specialist` when work reaches the data layer.

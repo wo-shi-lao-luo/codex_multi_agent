@@ -108,13 +108,19 @@ export function createObserver(configPath, workspace = process.cwd()) {
         seed = !retained.ids.has(input.taskId);
         // A sibling's activity does not establish ownership of this task. Report
         // outstanding holds separately so the Lead can check overlap before writing.
-        if (!seed) policy.execution = 'legacy';
+        if (!seed) Object.assign(policy, {
+          execution: 'legacy', authority: 'task-board', actionRequired: false,
+          nextStep: 'Use the bound Board CLI for progress. Read show for ownership and cleanup. Skip report_task.',
+        });
         if (seed && input.existing) throw new Error('Missing retained task');
         if (retained.hasHolds) policy.checkReservations = true;
       } else if (input.existing) throw new Error('Unresolved legacy identity');
     } catch {
       policy.execution = 'legacy';
       policy.reason = 'RECONCILE_EXISTING_BINDING';
+      policy.authority = 'unresolved';
+      policy.actionRequired = true;
+      policy.nextStep = 'Verify session-path and task ID with show. Check holds before dispatch. Do not reset or duplicate.';
       seed = false;
       legacy ??= () => { throw new Error('Reconcile legacy binding'); };
     }

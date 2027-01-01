@@ -92,6 +92,9 @@ test('Observer reports a verified Board no-op and keeps unavailable bindings dis
     const view = await observer.call('ensure_view', input, sessionId);
     assert.equal(view.execution, 'legacy');
     assert.equal(view.reason, undefined);
+    assert.equal(view.authority, 'task-board');
+    assert.equal(view.actionRequired, false);
+    assert.match(view.nextStep, /Skip report_task/);
     const receipt = await observer.call('report_task', report, sessionId);
     assert.deepEqual(receipt, {
       changed: false,
@@ -105,6 +108,9 @@ test('Observer reports a verified Board no-op and keeps unavailable bindings dis
 
     // A readable Board is insufficient when the explicitly retained task is absent.
     const absent = await observer.call('ensure_view', { ...input, taskId: 'absent' }, sessionId);
+    assert.equal(absent.authority, 'unresolved');
+    assert.equal(absent.actionRequired, true);
+    assert.match(absent.nextStep, /session-path/);
     assert.equal(absent.reason, 'RECONCILE_EXISTING_BINDING');
     await observer.call('ensure_view', input, sessionId);
     await assert.rejects(observer.call('report_task', { ...report, taskId: 'absent' }, sessionId),

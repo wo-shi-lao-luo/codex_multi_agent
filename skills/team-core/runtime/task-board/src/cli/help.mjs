@@ -111,7 +111,8 @@ commands.at(-1).notes = 'One atomic operation/receipt: prepare adds and approves
   + 'implicit submit, reset or scope expansion. Retain the exact operationId and request on uncertain retry; '
   + 'read current state after conflict or revoked replay. Activation does not update later milestones.';
 write('add', ['task', 'task.id', 'task.title', 'task.outcome', 'task.sourceRefs',
-  'task.acceptanceRefs', 'task.eligibleRoles'], ['task.priority', 'task.scope.read',
+  'task.acceptanceRefs', 'task.eligibleRoles'], ['task.priority', 'task.estimateMinutes', 'task.sharedCheckoutWrites',
+  'task.acceptancePolicy.developerChecks', 'task.scope.read',
   'task.scope.write', 'task.resources', 'task.dependencies', 'task.requiredSkills',
   'task.responsibilities', 'task.allowLeadInline', 'task.workspaceId', 'task.acceptancePolicy',
   'task.verification']);
@@ -131,10 +132,10 @@ write('workspace-register', ['workspace', 'workspace.id', 'workspace.root']);
 write('lead-inline-assign', [...task, 'approvalRevision', 'claimToken']);
 write('lead-inline-report', [...task, 'assignmentId', 'claimToken', 'action'],
   ['phase', 'progress', 'blocker', 'nextCheckpoint', 'evidenceRefs', 'inputRevision',
-    'writesStopped', 'processStopped']);
+    'selfTests', 'writesStopped', 'processStopped']);
 write('lead-record-report', [...task, 'reportedByWorkerId', 'assignmentId', 'claimToken',
   'action', 'reportEvidenceRefs'], ['phase', 'progress', 'blocker', 'nextCheckpoint',
-    'evidenceRefs', 'inputRevision', 'writesStopped', 'processStopped']);
+    'evidenceRefs', 'inputRevision', 'selfTests', 'writesStopped', 'processStopped']);
 write('approve', task);
 write('claim', [...task, 'claimToken'], [],
   [{ when: 'Authorized direct worker', requiredFields: ['workerToken'] }]);
@@ -143,14 +144,14 @@ for (const name of ['report', 'block', 'submit']) {
   const payload = name === 'submit' ? ['evidenceRefs', 'inputRevision'] :
     name === 'block' ? ['blocker'] : [];
   write(name, [...task, 'assignmentId', 'claimToken', ...payload],
-    name === 'submit' ? ['writesStopped', 'processStopped'] :
+    name === 'submit' ? ['selfTests', 'writesStopped', 'processStopped'] :
       ['phase', 'progress', 'blocker', 'nextCheckpoint'], writer);
   commands.at(-1).notes = 'Direct worker only. The Lead reports through lead-proxy-report. '
     + 'Report/block records server-owned lastReportAt; submit does not. Caller timestamps are rejected.';
 }
 write('lead-proxy-report', [...task, 'reportedByWorkerId', 'assignmentId', 'claimToken', 'action'],
   ['phase', 'progress', 'blocker', 'nextCheckpoint', 'evidenceRefs', 'inputRevision',
-    'writesStopped', 'processStopped']);
+    'selfTests', 'writesStopped', 'processStopped']);
 commands.at(-1).conditions.push(
   { when: 'action=submit', requiredFields: ['evidenceRefs', 'inputRevision'] },
   { when: 'action=block', requiredFields: ['blocker'] },
@@ -197,6 +198,16 @@ write('record-dispatch', ['attemptId', 'role', 'status', 'capacityObservation',
   'capacityObservation.available', 'capacityObservation.evidenceRefs', 'evidenceRefs'],
 ['taskId', 'hostId', 'workerId', 'writesStopped', 'processStopped']);
 commands.at(-1).conditions.push({ when: 'status=known', requiredFields: ['hostId', 'workerId'] });
+write('recheck-start', [...task, 'previousTaskId', 'subjectFreezeRevision', 'role', 'hostId',
+  'workerId', 'attemptId', 'expectedRevision', 'approvalRevision', 'evidenceRefs',
+  'capacityObservation', 'capacityObservation.available', 'capacityObservation.evidenceRefs',
+  'claimToken'], ['workspaceChecks', 'approvedResponsibilities']);
+commands.at(-1).notes = 'One observed available lead-proxy checker, same frozen subject and kind, '
+  + 'new approved verification task. Record intent and bind together. Never launch a worker here.';
+write('recheck-finish', [...task, 'subjectFreezeRevision', 'role', 'hostId', 'workerId', 'assignmentId',
+  'claimToken', 'evidenceRefs', 'inputRevision', 'writesStopped', 'processStopped']);
+commands.at(-1).notes = 'Submit fresh independent evidence and release stopped read-only work atomically. '
+  + 'Does not accept it. On uncertain replies read show and dispatch-status.';
 write('dispatch-bind', ['attemptId', ...task, 'approvalRevision', 'role', 'status', 'hostId',
   'workerId', 'capacityObservation', 'capacityObservation.available', 'capacityObservation.evidenceRefs',
   'evidenceRefs'], ['worker', 'claimToken', 'approvedResponsibilities', 'executionMode']);
@@ -284,7 +295,7 @@ for (const command of commands) {
   const fields = [...command.requiredFields, ...command.optionalFields];
   command.fieldTypes = {};
   if (fields.includes('capacityObservation.available')) {
-    const bind = command.operation === 'dispatch-bind';
+    const bind = ['dispatch-bind', 'recheck-start'].includes(command.operation);
     command.fieldTypes.status = bind ? { const: 'known' } : { enum: ['planned', 'known', 'unknown', 'failed'] };
     command.fieldTypes['capacityObservation.available'] = {
       type: ['boolean', 'null'], ...(bind && { const: true }),
@@ -294,6 +305,22 @@ for (const command of commands) {
     command.exampleFragment = { status: 'known', capacityObservation: {
       available: true, evidenceRefs: ['observed host assignment'] } };
   }
+  if (command.operation === 'recheck-start') {
+    delete command.fieldTypes.status;
+    delete command.exampleFragment.status;
+  }
+  if (fields.includes('subjectFreezeRevision')) command.fieldTypes.subjectFreezeRevision = integer;
+  if (['sync-task', 'add'].includes(command.operation)) {
+    command.fieldTypes['task.sharedCheckoutWrites'] = { type: 'boolean', default: false };
+    command.fieldTypes['task.estimateMinutes'] = { type: 'object',
+      required: ['implementation', 'selfTest', 'integration', 'independentTest'],
+      description: 'Nonnegative integer minutes. Optional design, handoff, rework and resourceWait.' };
+    command.fieldTypes['task.acceptancePolicy.developerChecks'] = { type: 'array',
+      items: { enum: ['backend', 'frontend', 'logic', 'ai', 'integration'] }, uniqueItems: true };
+  }
+  if (fields.includes('selfTests')) command.fieldTypes.selfTests = {
+    type: 'array', items: { type: 'object', required: ['boundary', 'inputRevision', 'outcome', 'evidenceRef'] },
+    description: 'Pass every declared developer check on this immutable revision. Link submitted evidence.' };
   if (fields.includes('previewHash') && command.operation === 'replan-apply') {
     for (const key of ['contractApproved', 'writesStopped', 'processStopped']) {
       command.fieldTypes[key] = { const: true };
