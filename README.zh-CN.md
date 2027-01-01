@@ -15,12 +15,13 @@
 | 实现功能并验证 | `$team-dev <goal>` |
 | 检查分支或差异 | `$team-review <scope>` |
 | 调查原因不明的故障 | `$team-debug <symptom>` |
+| 根据发现自主选择下一项改进 | `$team-improve <goal>` |
 
 **第一次使用：**先[让 Codex 安装](docs/codex-install.md)，再按[首次任务指南](docs/first-task.md)操作。指南包含一个小型开发练习、验收检查，以及遇到问题时的反馈方式。
 
 当前是 `Beta` 分支，用于试用尚未转正的工具包改动。`Beta` 的改动通过 PR 合入。默认安装请参阅 [`master`](https://github.com/wo-shi-lao-luo/codex_multi_agent/tree/master)。可用模型和权限取决于你的 Codex 账号及客户端。指引和校验器不能保证实际运行行为、成本降低或结果改善；请检查真实修改和验证证据。
 
-当前版本: `2.6.0`（Beta 预览版）
+当前版本: `2.7.0`（Beta 预览版）
 
 处理较大任务时，Lead 会找出可独立推进的工作，核实可用并发容量，并为每个写入范围指定唯一负责人。开发者在交接前自测，集成负责人对合并结果做冒烟检查。测试者可以验证已冻结的成果，同时继续推进无关开发。任务看板记录依赖和占用，只有 Lead 通过 Codex 启动子 Agent。小任务仍可由一个执行者完成。详见[调度命令](skills/team-core/references/orchestration-cli.md)。
 
@@ -37,6 +38,7 @@ Beta 预览分支提供独立的浏览器任务看板，可切换项目和会话
 - `$team-plan <goal>` — 制定可供决策的计划，不编辑代码。
 - `$team-review <scope>` — 并行审查分支、代码差异或变更集。
 - `$team-debug <symptom>` — 先调查不确定的故障，再决定是否修改。
+- `$team-improve <goal>` — [在指定范围内沿线索持续排查](skills/team-improve/SKILL.md)。普通模式与 Persistent Mode 下均可由 Team 自动选择。可以要求只读汇报，也可以授权在指定范围内修复。仅给时限不代表允许修改。
 - `$team-ai-simulate <AI agent or workflow>` — 显式地在本地模拟有界的 AI 行为，再决定是否工程化。
 - `$team-doc-check <task>` — 采用或重新检查项目文档，并生成针对当前任务的就绪度评估。
 - `$team-project-rules <task>` — 检查、起草或维护目标项目的 `AGENTS.md` 指引。
@@ -156,7 +158,7 @@ pwsh -NoProfile -File ./tests/test-bilingual-docs.ps1
 
 agent 名称使用 `team-` 前缀，以避免与个人 agent 重名。安装收据没有记录的历史组件会保留原样；手动删除前应先确认其归属。
 
-`2.0.0` 版本新增 Task Board 和工作区感知执行、用户视角 QA、安全的 PR 目标同步、可移植设置与验证、统一 `$team` 入口、Git 交付检查、按风险选择检查的 Web 指引、共享测试支持、AI 开发与评估指引、迁移完整性检查及首次使用引导。该版本属于 2.x 预览产品线，不代表宣告稳定版。工具包自有的本地产物采用范围明确的 Git 保护，并检查实际索引。文档治理元数据、导航索引和审查记录保留在当前检出目录中，但不会通过 Git 共享；新检出的仓库需要根据现有文档自行建立采用及审查状态。用户编写的项目文档、PRD、蓝图、阶段验证包和原生规格仍可纳入版本控制。已跟踪的本地产物或与用户显式包含规则冲突的情况需要用户决定如何处理。工具包不会安装 Git hook 或后台监控，用户仍可手动强制暂存。详见[生成产物 Git 保护约定](skills/team-core/references/generated-artifacts.md)。反馈运行时目前支持 `$team-dev`、`$team-plan`、`$team-debug` 和 `$team-review`；`$team-ai-simulate` 使用单独的本地运行记录，不调用该运行时。在标准路径下，`$team-dev` 会在目标项目中创建并校验由 Git 跟踪的阶段验证包；符合轻量路径的任务使用简短的现有记录，同时保留已有阶段、规格及人工核验产物要求。两条路径都在条件允许时使用 `test-first`，否则记录采用的替代路径。首次提出修复方案和每次实质性策略变更前，工作流会检查失败机制并选择与风险相称的验证；针对单个案例的权宜绕过需要明确且有界的用户批准。修复失败两次或连续两次检查没有结论时，先复盘策略。证据能缩小原因范围或证实改进时可以继续。连续三步没有进展、达到明确上限或需要用户决策时暂停。项目自身的问题优先核对本地证据，涉及平台行为时查阅上游资料。正常推进的长时间操作按任务设置进度检查点。测试执行采用风险分层和基于证据的结果复用；测试范围不清楚时可定向请 Explorer 查找，但 E2E/人工覆盖和仓库门禁仍具有约束力。请参阅[修复决策检查与诊断循环约定](skills/team-core/references/repair-loop-guard.md)、[反馈记录规则](skills/team-core/references/feedback-recording.md)、[测试与验收约定](skills/team-core/references/test-acceptance-contract.md)、[TDD 流程](skills/team-core/references/tdd-protocol.md)、[代码注释约定](skills/team-core/references/code-comments.md)、[代码可读性约定](skills/team-core/references/code-readability.md)、[代码格式化工具](docs/formatter-tool.md)、[项目指引约定](skills/team-core/references/project-rules.md)、[AI 模拟指南](docs/ai-simulation.md)、[版本规则](docs/release-versioning.md)和[更新日志](CHANGELOG.zh-CN.md)。0.1.0 版本还将 `sql-safety` 更名为 `database-engineering`，并将 `test-strategy` 更名为 `testing-engineering`。历史 Skill 目录如果未记录在安装收据中，会保持不变；由收据管理且已停用的 Skills 会与所选目标版本保持一致。
+`2.0.0` 版本新增 Task Board 和工作区感知执行、用户视角 QA、安全的 PR 目标同步、可移植设置与验证、统一 `$team` 入口、Git 交付检查、按风险选择检查的 Web 指引、共享测试支持、AI 开发与评估指引、迁移完整性检查及首次使用引导。该版本属于 2.x 预览产品线，不代表宣告稳定版。工具包自有的本地产物采用范围明确的 Git 保护，并检查实际索引。文档治理元数据、导航索引和审查记录保留在当前检出目录中，但不会通过 Git 共享；新检出的仓库需要根据现有文档自行建立采用及审查状态。用户编写的项目文档、PRD、蓝图、阶段验证包和原生规格仍可纳入版本控制。已跟踪的本地产物或与用户显式包含规则冲突的情况需要用户决定如何处理。工具包不会安装 Git hook 或后台监控，用户仍可手动强制暂存。详见[生成产物 Git 保护约定](skills/team-core/references/generated-artifacts.md)。支持哪些工作流、何时记录结果，见[反馈记录规则](skills/team-core/references/feedback-recording.md#purpose-and-boundary)。`$team-ai-simulate` 单独保留有范围限制的本地运行记录。在标准路径下，`$team-dev` 会在目标项目中创建并校验由 Git 跟踪的阶段验证包；符合轻量路径的任务使用简短的现有记录，同时保留已有阶段、规格及人工核验产物要求。两条路径都在条件允许时使用 `test-first`，否则记录采用的替代路径。首次提出修复方案和每次实质性策略变更前，工作流会检查失败机制并选择与风险相称的验证；针对单个案例的权宜绕过需要明确且有界的用户批准。修复失败两次或连续两次检查没有结论时，先复盘策略。证据能缩小原因范围或证实改进时可以继续。连续三步没有进展、达到明确上限或需要用户决策时暂停。项目自身的问题优先核对本地证据，涉及平台行为时查阅上游资料。正常推进的长时间操作按任务设置进度检查点。测试执行采用风险分层和基于证据的结果复用；测试范围不清楚时可定向请 Explorer 查找，但 E2E/人工覆盖和仓库门禁仍具有约束力。请参阅[修复决策检查与诊断循环约定](skills/team-core/references/repair-loop-guard.md)、[反馈记录规则](skills/team-core/references/feedback-recording.md)、[测试与验收约定](skills/team-core/references/test-acceptance-contract.md)、[TDD 流程](skills/team-core/references/tdd-protocol.md)、[代码注释约定](skills/team-core/references/code-comments.md)、[代码可读性约定](skills/team-core/references/code-readability.md)、[代码格式化工具](docs/formatter-tool.md)、[项目指引约定](skills/team-core/references/project-rules.md)、[AI 模拟指南](docs/ai-simulation.md)、[版本规则](docs/release-versioning.md)和[更新日志](CHANGELOG.zh-CN.md)。0.1.0 版本还将 `sql-safety` 更名为 `database-engineering`，并将 `test-strategy` 更名为 `testing-engineering`。历史 Skill 目录如果未记录在安装收据中，会保持不变；由收据管理且已停用的 Skills 会与所选目标版本保持一致。
 
 Lead 可以直接设计并实现页面。需要专业设计支持或独立判断时，可委派 `team-designer`。委派开发时，由一名 `team-frontend-engineer` 或负责小范围跨端改动的 `team-fullstack-engineer` 负责整个页面或流程。详见 [UI 交付约定](skills/team-core/references/ui-quality.md)。Impeccable 可以选择是否单独安装；对于相关设计/UI 工作，只要当前角色能访问其指引，就应使用，除非用户明确选择退出。工具包不会替用户安装。详见 [Impeccable 适配说明](skills/team-core/references/impeccable-integration.md)、[工作流指南](skills/team-core/references/impeccable-usage.md)和[官方项目](https://github.com/pbakaus/impeccable)。渲染检查和功能测试分别留证。按受影响的界面区块、布局和交互状态核对[实际显示结果](skills/team-core/references/ui-coverage.md)。缺少必需的渲染证据时，注明哪些组合尚未验证，不能宣称相应范围已可发布。
 

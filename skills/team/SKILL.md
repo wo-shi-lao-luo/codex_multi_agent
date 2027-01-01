@@ -1,6 +1,6 @@
 ---
 name: team
-description: Route engineering design, plans, implementation, diagnosis, reviews, local Team feedback, or explicit $team invocations. Use for repository-backed planning before coding, user feedback on a Team result, including problems or substantive improvements raised with screenshots or advice requests, and requests to enable, disable, route, receive, or review Team feedback. Ordinary explanations and open-ended brainstorming remain direct.
+description: Route engineering design, plans, implementation, open-ended engineering improvement, diagnosis, reviews, local Team feedback, or explicit $team invocations. Use for repository-backed planning before coding, user feedback on a Team result, including problems or substantive improvements raised with screenshots or advice requests, and requests to enable, disable, route, receive, or review Team feedback. Ordinary explanations and open-ended brainstorming remain direct.
 ---
 
 # Unified Team entry
@@ -12,6 +12,8 @@ Match the current user goal and directly related follow-ups. Respect an explicit
 Before routing each follow-up, check for a concrete concern about prior Team work, even as a question or alongside a new request. Apply [opt-in feedback capture](../team-core/references/feedback-recording.md#capture-explicit-user-feedback) once per message, with one event per distinct issue, including light work. If review confirms a gap, [explain the escape](../team-core/references/feedback-recording.md#follow-through-on-a-reported-gap). Handle store-only requests and [receiver deliveries](../team-core/references/feedback-recording.md#optional-receiver-chat) directly, without Board activation.
 
 Before the first edit or test in authorized execution, including solo light work, the main Lead applies the [development observer checkpoint](../team-core/references/task-coordination.md#development-observer). When enabled and permitted, call `team_observer` `ensure_view` with the verified project binding, act on `shouldOpen:true` once and use `report_task` at milestones and close. Report unavailable capabilities. Check legacy coordination independently. Standalone read-only review remains exempt.
+
+For a broad objective, check the discovery and iteration criteria in workflow routing before defaulting to development or review. Use the same criteria in ordinary and Persistent Mode.
 
 Reuse approved decisions and evidence. Compose only needed stages. Review, planning and diagnosis do not grant implementation authority. Use the [light path](../team-core/references/execution-contract.md#risk-proportional-light-path) when eligible. Keep one issue history and explicit limits across diagnosis and repair.
 

@@ -173,8 +173,8 @@ function Assert-UserFeedbackEventPayload {
     $fields += @('id', 'caseId', 'recordedAt', 'updatedAt', 'status', 'result')
   }
   Assert-UserFeedbackFields $Payload $fields
-  $workflows = @(
-    'team-dev', 'team-plan', 'team-debug', 'team-review', 'verification-only',
+  $workflows = $primaryFeedbackWorkflows + @(
+    'verification-only',
     'team-code-maintain', 'team-doc-check', 'team-project-rules', 'team-ai-simulate',
     'team-delivery-check'
   )

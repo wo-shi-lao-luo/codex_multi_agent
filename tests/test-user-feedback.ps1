@@ -256,6 +256,17 @@ try {
   Assert-Condition ($verificationEvent.action -eq 'recorded' -and $verificationEvent.eventId) `
     'Capture rejected a valid event from the verification-only workflow.'
 
+  # A correction about an improvement run is recorded once, including after a resume.
+  $improvePayload = $eventPayload.Clone()
+  $improvePayload.workflow = 'team-improve'
+  $improvePayload.taskDigest = '5' * 64
+  $improvePayload.messageDigest = '6' * 64
+  Set-FeedbackPayload $improvePayload
+  $event = Invoke-Feedback 'RecordUserEvent' $payloadOption
+  $replay = Invoke-Feedback 'RecordUserEvent' $payloadOption
+  Assert-Condition ($event.action -eq 'recorded' -and $replay.action -eq 'duplicate' -and
+    $event.eventId -eq $replay.eventId) 'Improvement feedback did not deduplicate.'
+
   Write-Host 'User feedback runtime tests passed.'
 } finally {
   $resolvedRoot = [IO.Path]::GetFullPath($testRoot)

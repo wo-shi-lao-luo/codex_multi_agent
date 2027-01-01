@@ -32,6 +32,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'platform-filesystem.ps1')
+# Run and user-event validation share primary workflows. Adapters remain event-only.
+$primaryFeedbackWorkflows = @('team-dev', 'team-plan', 'team-debug', 'team-review', 'team-improve')
 . (Join-Path $PSScriptRoot 'feedback-user-events.ps1')
 . (Join-Path $PSScriptRoot 'feedback-receiver.ps1')
 
@@ -95,7 +97,7 @@ function Assert-RunPayload {
     if ($null -eq $Payload.$field) { throw "Run payload is missing required field: $field" }
   }
   if ([int]$Payload.schemaVersion -ne 1) { throw 'Run payload schemaVersion must be 1.' }
-  if (@('team-dev', 'team-plan', 'team-debug', 'team-review') -notcontains [string]$Payload.workflow) { throw 'Run payload has an unsupported workflow.' }
+  if ($primaryFeedbackWorkflows -notcontains [string]$Payload.workflow) { throw 'Run payload has an unsupported workflow.' }
   if (@('passed', 'completed_with_risk', 'blocked', 'failed') -notcontains [string]$Payload.status) { throw 'Run payload has an unsupported status.' }
   if ([string]::IsNullOrWhiteSpace([string]$Payload.objective)) { throw 'Run payload objective must not be empty.' }
   if ([string]$Payload.projectPathDigest -match '(^[a-zA-Z]:[\\/]|^/|^~|\\\\)') { throw 'projectPathDigest must be redacted and must not be an absolute path.' }

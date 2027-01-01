@@ -4,6 +4,17 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 The two historical `0.10.1` preview records came from separate development branches. Both retain their original release text and dates, `2026-10-04` and `2026-10-10`.
 
+## [2.7.0] - 2027-01-01
+
+### Added
+
+- Use `$team-improve` to investigate an engineering goal and choose the next check from the findings. The Team entry applies the same criteria in ordinary and Persistent Mode. A report-only scan stays read-only.
+- Authorize scoped fixes or delegate successive batches with an explicit execution budget. The Lead tracks coverage, preserves repair history and stops when further work has no justified benefit.
+
+### Changed
+
+- Improvement work reuses existing dispatch, verification and progress reporting. Feedback supports `team-improve` and records at most one eligible workflow close across rounds and resumptions.
+
 ## [2.6.0] - 2027-01-01
 
 ### Added

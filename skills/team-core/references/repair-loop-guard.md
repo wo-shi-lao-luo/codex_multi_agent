@@ -2,6 +2,8 @@
 
 Check the expected outcome and evidence before proposing a repair. For persistent issues, track progress and explicit limits across roles. The Lead applies the stop conditions. The runtime does not interrupt agents automatically.
 
+This guard follows one issue across [improvement rounds](improvement-loop.md#stop-at-a-useful-boundary). A new independent discovery does not spend another issue's repair attempts. Repeated symptoms of the same mechanism retain its history and pauses.
+
 ## Repair decision check
 
 Before the first repair proposal, including an ordinary small fix, and before proposing a materially changed repair strategy, make a concise decision check. A materially changed strategy changes the causal mechanism, responsible layer, intervention, or supported applicability; an implementation detail within the already assessed strategy does not by itself trigger another check. Apply this check to development returns and AI prompt, context, workflow, tool, host, or evaluator repairs. It applies whether or not the persistent-failure thresholds below have been reached.

@@ -1,5 +1,7 @@
 # Task visibility and coordination
 
+For an active [improvement objective](improvement-loop.md#checkpoint-and-resume), show the current investigation and outstanding coverage in the existing progress report.
+
 ## Default activation checkpoint
 
 Apply the [development observer](#development-observer) to authorized execution, including single-Agent work. Planning, ordinary questions and standalone consultation or review remain exempt unless the user requests a view. Reassess when authorization changes. A child inherits the main session and never opens its own panel.

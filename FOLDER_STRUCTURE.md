@@ -17,6 +17,7 @@ The toolkit source is the current editable master. `scripts/setup.sh` and `scrip
 - `skills/team/` — unified Lead entrypoint; workflow selection and scope are documented in the [architecture guide](docs/architecture.md) and [workflow routing contract](skills/team-core/references/workflow-routing.md).
 - `skills/team/agents/openai.yaml` — metadata permits best-effort automatic Team selection and explicit invocation; it does not guarantee host selection or loading.
 - `skills/team-core/references/workflow-routing.md` — single source for `$team` mode selection, composition and links to existing adapters; domain contracts remain in their existing Skills/references.
+- `skills/team-improve/` — Lead workflow for iterative discovery, scoped repairs and stopping decisions. Uses the [shared loop](skills/team-core/references/improvement-loop.md).
 - `skills/team-ai-simulate/` — explicit-only local AI agent/workflow prototyping Skill; simulation is separate from production authorization.
 - `skills/team-code-maintain/` — implicitly invokable Lead adapter for direct formatting requests and bounded post-freeze readability transfers; behavior changes remain with the original code owner.
 - `skills/team-delivery-check/` — conditional Lead adapter for read-only delivery checks when commit, push, pull request, merge, release, or installation-source intent is clear.
