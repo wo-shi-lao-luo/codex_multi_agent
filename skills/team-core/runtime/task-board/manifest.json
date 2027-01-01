@@ -7,7 +7,7 @@
     },
     {
       "path": "VERSION",
-      "sha256": "6693435eadb673dda297a0652d241e293e361200bc40db949cf2501d18dd01ee"
+      "sha256": "362148d7721ad4a1bb64981ff8d604ef7f4d22267ea8845042f54f90940f24fd"
     },
     {
       "path": "packages/task-board/package.json",

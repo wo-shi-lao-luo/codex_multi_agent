@@ -119,7 +119,7 @@ foreach ($term in @('board-operations.md#unified-activation-entry','board-presen
 Require ($operations.Contains('orchestration-cli.md#schedule-and-dispatch')) 'BA17: legacy dead end'
 Require (-not ($contract -match '(?m)^#+ (Service execution and recovery|Target-session panel verification|Task synchronization CLI)')) 'BA17: operator manual leaked back into core'
 # BA18: delegation and investigation must not reintroduce full-book reads.
-foreach ($workflow in @('team-dev','team-plan','team-review','team-debug')) {
+foreach ($workflow in @('team-dev','team-plan','team-review','team-debug','team-improve')) {
   $entryText = Get-Content (Join-Path $root "skills/$workflow/SKILL.md") -Raw
   Require (-not ($entryText -match '(?i)(role-routing|execution-contract|task-coordination)\.md\) in full')) "BA18: full management read at $workflow"
 }

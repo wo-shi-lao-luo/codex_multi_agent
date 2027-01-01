@@ -30,6 +30,7 @@ The optional Task Board adds recorded executor modes and workspace bindings; it 
 | Module | Owner files and responsibility | Dependencies |
 | --- | --- | --- |
 | Unified Team entry (TEAM-ENTRY) | `skills/team/SKILL.md` provides the task-matched or explicit Lead entry; `skills/team/agents/openai.yaml` permits implicit selection without guaranteeing host matching/loading; `skills/team-core/references/workflow-routing.md` selects existing workflows and links their contracts | Existing workflow Skills, role routing, TDD and repair guards, and feedback schema; no router role, runtime, or new lifecycle |
+| [Team improvement](../skills/team-improve/SKILL.md) | The Lead chooses the next probe from evidence, retains one objective across rounds and hands confirmed work to existing workflows. The [loop](../skills/team-core/references/improvement-loop.md) applies in both host modes. | Existing dispatch, verification, progress and feedback mechanisms. Continuation depends on the host. |
 
 ## External research and peer handoffs
 

@@ -160,6 +160,15 @@ try {
     } finally { Remove-TestLink $link }
   }
 
+  # One completed improvement objective retains its own workflow in the isolated run store.
+  $payload.workflow = 'team-improve'
+  $payload | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $payloadPath -Encoding utf8
+  $close = Invoke-Runtime -Action 'Record' -InputPath $payloadPath
+  $improvements = @(Get-ChildItem -LiteralPath (Join-Path $feedbackHome 'runs') -Filter '*.json' |
+    ForEach-Object { Get-Content $_.FullName -Raw | ConvertFrom-Json } |
+    Where-Object workflow -eq 'team-improve')
+  Assert-Condition ($close.action -eq 'recorded' -and $improvements.Count -eq 1) 'Improvement close lost its identity.'
+
   Write-Host 'Feedback runtime tests passed.'
 } finally {
   $resolvedTestRoot = [System.IO.Path]::GetFullPath($testRoot)

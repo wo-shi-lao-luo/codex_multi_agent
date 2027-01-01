@@ -85,13 +85,15 @@ $expectedAgentProfiles = @{
 # The thin entry adds discoverable contracts, not an executable intent router.
 # Keep every direct entry available and check concrete links rather than wording.
 $directTeamEntries = @(
-  'team-plan', 'team-dev', 'team-debug', 'team-review', 'team-doc-check',
+  'team-plan', 'team-dev', 'team-debug', 'team-review', 'team-improve', 'team-doc-check',
   'team-project-rules', 'team-code-maintain', 'team-delivery-check', 'team-ai-simulate'
 )
 $teamEntryResources = @(
   'skills/team/SKILL.md'
   'skills/team/agents/openai.yaml'
   'skills/team-core/references/workflow-routing.md'
+  'skills/team-improve/agents/openai.yaml'
+  'skills/team-core/references/improvement-loop.md'
 )
 foreach ($entry in $directTeamEntries) {
   $teamEntryResources += "skills/$entry/SKILL.md"
@@ -102,6 +104,7 @@ foreach ($resource in $teamEntryResources) {
   }
 }
 $teamEntryRoutes = @(
+  @{ path = 'skills/team-improve/SKILL.md'; target = '../team-core/references/improvement-loop.md' }
   @{
     path = 'skills/team/SKILL.md'
     target = '../team-core/references/workflow-routing.md'
@@ -496,6 +499,7 @@ if (-not $hasMaintainerMapping) {
 # Support the shipped policy mapping subset and unrelated interface metadata.
 # Duplicate sections/flags and flags outside policy must not enable discovery.
 $invocationPolicies = @(
+  @{ skill = 'team-improve'; expected = 'false' }
   @{ skill = 'team-code-maintain'; expected = 'true' }
   @{ skill = 'team'; expected = 'true' }
 )

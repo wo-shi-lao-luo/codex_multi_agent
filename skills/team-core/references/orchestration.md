@@ -27,6 +27,10 @@ At resume, interface freeze, new scope, ready tests, independent defects, newly 
 4. [Preview and apply the split](orchestration-cli.md#split-a-running-task) only when safe. The Lead verifies the writer and related processes actually stopped, rechecks checkpoint contents, then redistributes ready work. If ownership, inputs or scope remain uncertain, retain the original allocation and name the next checkpoint. No new author may write from a preview.
 5. Read back actual grants and holds. Integrate accepted outputs in dependency order with fresh authority over the exact merge destinations. Compare against the preserved checkpoint, invalidate affected evidence and verify the combined result. Child acceptance alone cannot close the original task.
 
+## Discovery-driven work
+
+For [iterative improvement](improvement-loop.md#choose-and-verify-work), the Lead feeds confirmed, authorized findings into the existing split and dispatch decisions. Combine same-cause fixes and reserve verification capacity. Keep the parent outcome when the queue drains and return to its convergence check. A discovery probe can run read-only while a separate fix proceeds if their inputs stay valid.
+
 ## Dispatch loop
 
 The Lead runs this loop using the host's native agent tools. The Board supplies durable state, not a scheduler process. Do not open a second task tracker or launch model APIs for coordination.

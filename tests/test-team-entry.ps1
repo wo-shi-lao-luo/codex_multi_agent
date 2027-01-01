@@ -20,9 +20,11 @@ $repo = Split-Path -Parent $PSScriptRoot
 $assets = @(
   'skills/team/SKILL.md', 'skills/team/agents/openai.yaml',
   'skills/team-core/references/workflow-routing.md'
+  'skills/team-improve/SKILL.md', 'skills/team-improve/agents/openai.yaml'
+  'skills/team-core/references/improvement-loop.md'
 )
 $entries = @(
-  'team-plan', 'team-dev', 'team-debug', 'team-review', 'team-doc-check',
+  'team-plan', 'team-dev', 'team-debug', 'team-review', 'team-improve', 'team-doc-check',
   'team-project-rules', 'team-code-maintain', 'team-delivery-check', 'team-ai-simulate'
 )
 $routes = @(
@@ -30,6 +32,7 @@ $routes = @(
   @{ path = $assets[0]; target = '../team-core/references/execution-contract.md' },
   @{ path = 'skills/team-core/SKILL.md'; target = 'references/workflow-routing.md' },
   @{ path = 'skills/team-core/references/role-routing.md'; target = 'workflow-routing.md' }
+  @{ path = 'skills/team-improve/SKILL.md'; target = '../team-core/references/improvement-loop.md' }
 )
 foreach ($entry in $entries) {
   $routes += @{ path = $assets[2]; target = "../../$entry/SKILL.md" }
@@ -42,7 +45,7 @@ function Assert([bool]$Condition, [string]$Message) {
   if (-not $Condition) { throw $Message }
 }
 
-# TE01: the new entry must ship all three assets without retiring direct entries.
+# TE01: the unified entry must ship its routing and improvement assets without retiring direct entries.
 # Expected: actual source absence fails before production; synthetic guard mode
 # deliberately bypasses only this source check and never becomes payload evidence.
 if (-not $GuardRedCase) {
@@ -224,6 +227,8 @@ This fixture establishes no native behavior or installation acceptance.
       Assert ($body.Contains($needle)) "TE02b missing baseline route: $($route.path) -> $($route.target)"
       $replacement = if ($route.path -eq $assets[0]) {
         '](../team-core/references/handoff-format.md)'
+      } elseif ($route.path -eq 'skills/team-improve/SKILL.md') {
+        '](../team-core/references/handoff-format.md)'
       } elseif ($route.path -eq 'skills/team-core/SKILL.md') {
         '](references/handoff-format.md)'
       } else { '](handoff-format.md)' }
@@ -277,7 +282,7 @@ This fixture establishes no native behavior or installation acceptance.
     Assert (-not (Test-Path -LiteralPath $feedbackHome)) 'TE03 runtime wrote a router record.'
   } else {
     # TE06: one copied installer run proves discovery of the final entry unit.
-    # Expected: three source/installed/receipt hashes agree in owned fake homes only.
+    # Expected: all source/installed/receipt hashes agree in owned fake homes only.
     $codexHome = Join-Path $sandbox 'fake-codex'
     $agentsHome = Join-Path $sandbox 'fake-agents'
     $installArguments = @('-CodexHome', $codexHome, '-AgentsHome', $agentsHome) + @(Get-TestOfflineInstallArguments)

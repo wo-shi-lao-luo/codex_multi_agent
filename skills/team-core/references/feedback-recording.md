@@ -2,7 +2,7 @@
 
 ## Purpose and boundary
 
-The supported primary workflows (`team-dev`, `team-plan`, `team-debug`, and `team-review`) may create a small, local run record after their normal user-facing handoff is prepared. Apply the [risk-proportional light path](execution-contract.md#risk-proportional-light-path): eligible light work does not require a workflow-close record or runtime call. For other supported work, when Team is selected explicitly or by task matching, it may select one of these workflows and record at most one result under that existing workflow value at final close. Integrated debug/review phases are not separate closes. Consultation and standalone special adapters, including `team-ai-simulate`, do not create workflow-close records. The record supports improvements to the Kit and complements the user-facing handoff.
+The supported primary workflows (`team-dev`, `team-plan`, `team-debug`, `team-review`, and `team-improve`) may create a small, local run record after their normal user-facing handoff is prepared. Apply the [risk-proportional light path](execution-contract.md#risk-proportional-light-path): eligible light work does not require a workflow-close record or runtime call. For other supported work, when Team is selected explicitly or by task matching, it may select one of these workflows and record at most one result under that existing workflow value at final close. An improvement objective closes once across discovery rounds, nested workflows and resumptions. Count actual rework, excluding new exploration. Consultation and standalone special adapters, including `team-ai-simulate`, do not create workflow-close records. The record supports improvements to the Kit and complements the user-facing handoff.
 
 A supported primary workflow may participate through its direct entry or when selected by the Team entry, explicitly or through task matching. Unsupported standalone adapters do not participate. Do not create a record for ordinary conversations or consultations, and do not silently introduce a project-local file, Git change, connector, or external request. If feedback recording is unavailable, treat that as a nonblocking reporting risk; it does not authorize arbitrary home/configuration/install writes.
 
@@ -18,7 +18,7 @@ For each distinct explicit issue, read `-Action GetUserFeedbackReceiver` to dete
 
 | Field | Value |
 | --- | --- |
-| `schemaVersion`, `workflow` | `1` and the original task's owning workflow. User events accept the four workflow-close values above plus `verification-only`, `team-code-maintain`, `team-doc-check`, `team-project-rules`, `team-ai-simulate`, and `team-delivery-check` when routed through Team. These additional values apply only to user events. |
+| `schemaVersion`, `workflow` | `1` and the original task's owning workflow. User events accept the workflow-close values above plus `verification-only`, `team-code-maintain`, `team-doc-check`, `team-project-rules`, `team-ai-simulate`, and `team-delivery-check` when routed through Team. These additional values apply only to user events. |
 | `projectDigest`, `sessionDigest`, `taskDigest`, `messageDigest` | Lowercase SHA-256 hex of the respective stable local identities. Resolve the project from its verified canonical root and use the actual main chat ID. Prefer the originating request ID for the task, with an existing stable Work ID as a fallback. Identify the feedback by its native user message ID, or the native turn ID when that turn unambiguously has exactly one user message. Once selected, keep the task identity for that task, even if its route, Board or handoff changes. |
 | `issueKey`, `kitVersion`, `severity` | A lowercase kebab-case issue key of at most 64 characters, the actual Kit version or `unknown`, and `normal` or `high`. Reuse the issue key for a follow-up about the same issue within a task. |
 | `observed`, `expected`, `impact` | Short, redacted summaries, each at most 500 characters. Use an empty string for an uncertain expectation or impact. Keep raw chat, code, logs, private paths, client identifiers, or secrets out of the payload. A runtime validation check cannot replace redaction. |
@@ -61,7 +61,7 @@ The runtime accepts a JSON payload with these required fields:
 
 ```text
 schemaVersion: 1
-workflow: team-dev | team-plan | team-debug | team-review
+workflow: team-dev | team-plan | team-debug | team-review | team-improve
 objective: concise, non-sensitive task summary
 projectPathDigest: redacted label or one-way digest; never an absolute path
 acceptanceChecks: array of concise checks
