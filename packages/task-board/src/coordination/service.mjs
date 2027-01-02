@@ -1,3 +1,4 @@
+import { assignmentOutput } from '../domain/identity.mjs';
 /** Role-neutral coordination rules. Storage owns SQL; every mutation runs in one short unit of work. */
 import { recheckStart, recheckFinish } from './recheck.mjs';
 import { developerReceipt, setDeveloperDefaults } from '../domain/delivery.mjs';
@@ -37,6 +38,7 @@ import { collectTaskWorkspaceIds, normalizeWorkspaceScope, scopeResourceKey, req
   normalizeScope } from '../domain/workspace-scope.mjs';
 import { validateSessionProfile } from '../domain/session.mjs';
 import { syncTask, replaySync } from './team-sync.mjs';
+import { resumeRepair, repairOptions } from './repair.mjs';
 import { orchestrate, preview } from '../orchestration/engine.mjs';
 
 /** Produce a one-way credential/request digest; callers never persist the raw credential. */
@@ -79,7 +81,7 @@ export function authorizeReplay(tx, operation, input, result, context = {}) {
   let worker = authority(tx, input,
     !['claim', 'submit', 'report', 'block', 'ask', 'ack-answer'].includes(operation));
   // A lost response requires reconciliation. Replaying a durable intent must never invite a second worker.
-  if (operation.startsWith('orchestrate-') || operation === 'recheck-start' || operation === 'recheck-finish') {
+  if (operation === 'resume-repair' || operation.startsWith('orchestrate-') || operation === 'recheck-start' || operation === 'recheck-finish') {
     throw new BoardError('CONFLICT', 'Read the current task and dispatch status before retrying.');
   }
   if (operation === 'dispatch-next') throw new BoardError('CONFLICT', 'Read pending dispatches before retrying.');
@@ -227,6 +229,7 @@ export function mutate(tx, operation, input, context = {}) {
   if (['orchestrate-start', 'orchestrate-next', 'orchestrate-bind', 'orchestrate-result'].includes(operation)) {
     return orchestrate(tx, operation, input, context, mutate);
   }
+  if (operation === 'resume-repair') return resumeRepair(tx, input, context, mutate);
   if (operation === 'recheck-start') return recheckStart(tx, input, context, mutate);
   if (operation === 'recheck-finish') return recheckFinish(tx, input, context, mutate);
   if (operation === 'dispatch-bind') return dispatchBind(tx, input, context, mutate);
@@ -447,8 +450,12 @@ function mutateAuthorized(tx, operation, input, worker, provenance, context) {
   if (operation === 'approve') {
     requireCurrentSources(tx, task);
     requireValue(task.state === 'planned', 'CONFLICT', 'Only planned tasks can be approved.');
-    requireValue(task.inputValid && !task.needsReconcile, 'DEPENDENCY_BLOCKED',
-      'Task input must be reconciled before approval.');
+    if (!task.inputValid || task.needsReconcile) {
+      throw new BoardError('DEPENDENCY_BLOCKED', 'Task input must be reconciled before approval.', {
+        taskRevision: task.taskRevision, inputValid: task.inputValid, needsReconcile: task.needsReconcile,
+        nextStep: 'Check upstream submissions and source-check, then reconcile before approve.',
+      });
+    }
     requireValue(Number.isSafeInteger(task.executionRevision) && task.executionRevision > 0,
       'DEPENDENCY_BLOCKED', 'Unknown execution format requires explicit reconciliation.');
     task.state = 'open';
@@ -483,12 +490,15 @@ function mutateAuthorized(tx, operation, input, worker, provenance, context) {
       task.replan.protectedPaths = [];
       task.replan.pending = false;
     }
+    assignment.outputRoot = assignmentOutput(tx.board, assignment);
     tx.assignments.put(assignment);
     consumeDependencies(tx, task);
     for (const resource of tx.taskResources.list({ taskId: task.id })) {
       tx.reservations.put({ ...resource, id: randomUUID(), assignmentId: assignment.id, active: true,
         ...((task.sharedCheckoutWrites || task.orchestration) && { coordinated: true }) });
     }
+    delete task.blockedReason;
+    task.blocker = null;
     task.state = 'running';
     task.phase = 'running';
     task.taskRevision++;
@@ -541,6 +551,7 @@ function mutateAuthorized(tx, operation, input, worker, provenance, context) {
           'INVALID_INPUT', 'A concrete blocker is required.');
       }
       let applicable = true;
+      delete task.blockedReason;
       try {
         // A progress update must not resume work against a different read-only revision.
         if (operation === 'report') verifyAssignedReads(tx, task, assignment);
@@ -550,6 +561,12 @@ function mutateAuthorized(tx, operation, input, worker, provenance, context) {
       } catch (error) {
         if (!(error instanceof BoardError)) throw error;
         applicable = false;
+        // Only emit codes and indices. Source paths and raw error text can contain private input.
+        task.blockedReason = error.details?.reasonCode === 'SHARED_WRITE_NOT_FILE'
+          ? { reasonCode: error.details.reasonCode, scopeIndex: error.details.scopeIndex,
+            nextStep: error.details.nextStep }
+          : { reasonCode: error.code,
+            nextStep: 'Pause writes. Check show, source-check, workspace bindings and active grant.' };
       }
       // Progress may describe invalid input, but cannot silently resume a reconciliation hold.
       requireValue(operation === 'block' ||
@@ -560,7 +577,7 @@ function mutateAuthorized(tx, operation, input, worker, provenance, context) {
       task.phase = input.phase ?? (task.state === 'running' && task.phase === waitingForAgentPhase ?
         'running' : task.phase);
       task.progress = input.progress ?? '';
-      task.blocker = input.blocker ?? null;
+      task.blocker = task.blockedReason?.reasonCode ?? input.blocker ?? null;
       if (input.nextCheckpoint !== undefined) {
         requireValue(typeof input.nextCheckpoint === 'string' && input.nextCheckpoint.length <= 280,
           'INVALID_INPUT', 'Next checkpoint must be a compact summary.');
@@ -589,6 +606,10 @@ function mutateAuthorized(tx, operation, input, worker, provenance, context) {
     task.cleanupPending = false;
   } else {
     throw new BoardError('UNKNOWN_OPERATION', 'Unsupported operation.');
+  }
+  if (task.state !== 'blocked' && task.blockedReason) {
+    delete task.blockedReason;
+    task.blocker = null;
   }
   task.taskRevision++;
   if (['report', 'block', 'submit'].includes(operation)) recordPhase(tx, task, input.assignmentId);
@@ -667,7 +688,8 @@ export function query(tx, operation, input) {
         observation: observeSources(tx, task) };
     }
     return { task: { ...task, ...readiness(tx, task, resourcesAvailable, worker),
-      ...(!worker && dispatchView(tx, task)) },
+      ...(!worker && dispatchView(tx, task)),
+      ...(!worker && task.state === 'submitted' && { repair: repairOptions(tx, task) }) },
       assignment: redact(tx.assignments.list({ taskId: task.id, active: true })[0] ?? null),
       submissions: tx.submissions.list({ taskId: task.id }).slice(-20) };
   }

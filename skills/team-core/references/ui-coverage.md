@@ -59,6 +59,12 @@ the comparison gap and avoid claiming an improvement.
   scroll past or decide first? Compare actual steps, visual competition and
   keyboard order. Check surrounding toolbars for duplicated actions. A clean
   last diff can still leave the accumulated page hard to use.
+- Compare actions across the full screen, including expanded panels. Exercise
+  equivalent-looking routes and differently named routes to the same result.
+  Check object, version, scope and side effects; repeat after switching context
+  and returning by keyboard at a narrow width where relevant. Report competing
+  duplicates even when each passes alone. Preserve useful shortcuts and genuine
+  differences such as preview versus approval. Avoid global button-count checks.
 - Find moved actions from their visible cues, use them and return. Check focus,
   input retention, and changes of object or account where relevant. Trigger a
   representative failure, inspect it at the initiating surface and check how to

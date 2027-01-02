@@ -4,6 +4,18 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 The two historical `0.10.1` preview records came from separate development branches. Both retain their original release text and dates, `2026-10-04` and `2026-10-10`.
 
+## [2.9.0] - 2027-01-02
+
+### Added
+
+- Use `workspace-manage` to prepare isolated Git worktrees, integrate reviewed commits and retire clean checkouts after acceptance. The Lead checks the pinned baseline, authorized paths and runtime inputs.
+- Use `task-output` for assignment-specific test artifacts and `resume-repair` to return released work to its original author under a fresh assignment when the contract still applies.
+
+### Changed
+
+- The built-in frontend design Skill now covers design exploration, critique and refinement without Impeccable. Check for competing actions across the whole screen. Independently installed copies of Impeccable stay in place.
+- Show why a progress report was blocked and distinguish superseded verification from checks that still require reconciliation. Preserve the original evidence.
+
 ## [2.8.0] - 2027-01-02
 
 ### Added

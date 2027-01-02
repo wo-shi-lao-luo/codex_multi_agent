@@ -1,3 +1,4 @@
+import { assignmentOutput } from '../domain/identity.mjs';
 /** Lead-controlled contract changes and ownership transitions; all calls run inside storage UOW. */
 import { setDeveloperDefaults } from '../domain/delivery.mjs';
 import { checkOwnership } from '../orchestration/plan.mjs';
@@ -5,6 +6,8 @@ import { busyExecutor, inFlight } from '../domain/dispatch-state.mjs';
 import { dispatchUnknown, verifyAssignedReads } from './dispatch.mjs';
 import { foreignReadRoots } from '../domain/workspace-scope.mjs';
 import { managedHold } from './resources.mjs';
+import { BoardError } from '../domain/errors.mjs';
+import { repairOptions } from './repair.mjs';
 import { executorBinding, roleEligible, validateExecutionContract } from '../domain/executor.mjs';
 import { collectTaskWorkspaceIds, normalizeWorkspaceScope, scopeResourceKey }
   from '../domain/workspace-scope.mjs';
@@ -38,7 +41,7 @@ function amend(tx, task, input, helpers) {
   const patch = input.patch;
   const allowed = ['title', 'priority', 'outcome', 'sourceRefs', 'acceptanceRefs',
     'eligibleRoles', 'scope', 'resources', 'dependencies', 'requiredSkills', 'responsibilities',
-    'allowLeadInline', 'workspaceId', 'acceptancePolicy', 'verification'];
+    'allowLeadInline', 'workspaceId', 'sharedCheckoutWrites', 'acceptancePolicy', 'verification'];
   requireValue(patch && typeof patch === 'object' && !Array.isArray(patch) &&
     Object.keys(patch).every(key => allowed.includes(key)), 'INVALID_INPUT', 'Invalid amendment patch.');
   // A stored boundary can be explicit or defaulted. Never silently reinterpret it on reassignment.
@@ -49,6 +52,12 @@ function amend(tx, task, input, helpers) {
       task.eligibleRoles.some(role => !patch.eligibleRoles.includes(role));
     requireValue(!changed || Array.isArray(patch.acceptancePolicy?.requiredChecks),
       'INVALID_INPUT', 'Reconfirm acceptancePolicy and developer checks when changing writer roles.');
+  }
+  if (patch.sharedCheckoutWrites !== undefined) {
+    requireValue(typeof patch.sharedCheckoutWrites === 'boolean', 'INVALID_INPUT', 'Explicit consent must be boolean.');
+    requireValue(!task.cleanupPending && !tx.assignments.list({ taskId: task.id, active: true }).length &&
+      !tx.reservations.list({ taskId: task.id, active: true }).length, 'RECOVERY_REQUIRED',
+    'Release the previous allocation before changing checkout consent.');
   }
   const contractChanged = Object.keys(patch).some(key => !['title', 'priority'].includes(key));
   const integrating = task.replan?.pending && contractChanged;
@@ -95,7 +104,7 @@ function amend(tx, task, input, helpers) {
   }
   for (const key of ['title', 'priority', 'outcome', 'sourceRefs', 'acceptanceRefs', 'eligibleRoles',
     'requiredSkills', 'responsibilities', 'allowLeadInline',
-    'workspaceId', 'acceptancePolicy', 'verification']) {
+    'workspaceId', 'sharedCheckoutWrites', 'acceptancePolicy', 'verification']) {
     if (patch[key] !== undefined) task[key] = patch[key];
   }
   if (contractChanged) setDeveloperDefaults(task);
@@ -191,10 +200,18 @@ export function lifecycle(tx, operation, input, helpers) {
     requireValue(task.state === 'submitted', 'CONFLICT', 'Return requires a submitted task.');
     const owner = tx.assignments.list({ taskId: task.id, active: true })[0];
     const held = tx.reservations.list({ taskId: task.id, active: true });
-    requireValue(owner && tx.taskResources.list({ taskId: task.id }).every(resource =>
+    const retained = owner && tx.taskResources.list({ taskId: task.id }).every(resource =>
       held.some(item => item.kind === resource.kind && item.key === resource.key &&
-        item.mode === resource.mode && item.assignmentId === owner.id)),
-      'RESOURCE_REACQUIRE_REQUIRED', 'The old owner must regain a valid assignment and reservations.');
+        item.mode === resource.mode && item.assignmentId === owner.id));
+    if (!retained) {
+      const repair = repairOptions(tx, task);
+      throw new BoardError('RESOURCE_REACQUIRE_REQUIRED',
+        'The old owner must regain a valid assignment and reservations.', repair ? { repair } : {
+          taskRevision: task.taskRevision, expectedInputRevision: task.inputRevision,
+          expectedApprovalRevision: task.approvalRevision,
+          nextStep: 'Check stopped freeze, active holds, original authority and input validity. Replan changed work.',
+        });
+    }
     requireValue(task.inputValid === true && !task.needsReconcile && dependenciesReady(tx, task),
       'DEPENDENCY_BLOCKED', 'Applicable inputs must be reconciled before returning to execution.');
     const worker = tx.workers.get(owner.workerId);
@@ -277,6 +294,7 @@ export function lifecycle(tx, operation, input, helpers) {
       tokenHash: tokenHash(input.newClaimToken), generation: tx.board.generation,
       ...executorBinding(worker, { actorId: input.actorId }),
       actualExecutor: executorBinding(worker, { actorId: input.actorId }), ...executionBinding(tx, task) };
+    assignment.outputRoot = assignmentOutput(tx.board, assignment);
     tx.assignments.put(assignment);
     const previous = tx.reservations.list({ taskId: task.id, active: true });
     const coordinated = task.sharedCheckoutWrites || previous.some(row => managedHold(tx, row));
@@ -287,6 +305,8 @@ export function lifecycle(tx, operation, input, helpers) {
     }
     consumeDependencies(tx, task);
     if (task.state === 'submitted') invalidateOutputs(tx, task);
+    delete task.blockedReason;
+    task.blocker = null;
     task.state = 'running';
     task.cleanupPending = false;
   }
@@ -342,6 +362,10 @@ export function lifecycle(tx, operation, input, helpers) {
         task.state = typed && task.approvalRevision > 0 ? 'open' : 'planned';
       }
     }
+  }
+  if (task.state !== 'blocked' && task.blockedReason) {
+    delete task.blockedReason;
+    task.blocker = null;
   }
   task.taskRevision++;
   tx.tasks.put(task);

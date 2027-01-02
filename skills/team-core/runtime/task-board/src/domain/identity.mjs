@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 /** Composite identities preserve component boundaries even when callers use punctuation in IDs. */
 /** Encode ordered string components unambiguously; persisted old encodings require migration. */
 export function compositeId(...parts) {
@@ -12,4 +14,10 @@ export function canonical(value) {
       `${JSON.stringify(key)}:${canonical(value[key])}`).join(',')}}`;
   }
   return JSON.stringify(value);
+}
+
+// Derive the same bounded path for claims, transfers and pre-upgrade assignment rows.
+export function assignmentOutput(board, row) {
+  const key = value => createHash('sha256').update(value).digest('hex').slice(0, 24);
+  return '_work/team/' + key(canonical([board.boardId, board.generation, row.taskId])) + '/' + key(row.id);
 }

@@ -1,6 +1,7 @@
 /** A goal groups live task contracts. It never reserves a file or duplicates Board state. */
 import { BoardError } from '../domain/errors.mjs';
 import { inFlight, occupiedAssignments } from '../domain/dispatch-state.mjs';
+import { supersededChecks } from './history.mjs';
 
 const kinds = ['development', 'integration', 'verification', 'repair', 'design'];
 const valid = value => typeof value === 'string' && !!value.trim() && value.length <= 160;
@@ -73,7 +74,10 @@ function prerequisites(tx, tasks, waiting) {
 }
 
 /** Reduce new starts when work is waiting for integration or validation. Repairs and
- * checks remain eligible, even at capacity. Never count a pending invitation twice. */
+ * checks remain eligible, even at capacity. Never count a pending invitation twice.
+ * `reconcile` reports outstanding work. `superseded` explains stale accepted checks
+ * covered by current acceptance, without changing their stored status or evidence.
+ */
 export function horizon(tx, input) {
   const tasks = goalTasks(tx, input.goalId);
   check(tasks.length, 'Unknown or archived goal.', 'NOT_FOUND');
@@ -94,6 +98,10 @@ export function horizon(tx, input) {
     ? prerequisites(tx, tasks, waiting) : new Set();
   const stale = t => t.needsReconcile || t.cleanupPending ||
     (t.state === 'closed' && (!t.resultValid || !t.inputValid));
+  const staleTasks = tasks.filter(stale);
+  const superseded = supersededChecks(tx, tasks, staleTasks, held);
+  const historicalIds = new Set(superseded.map(check => check.taskId));
+  const reconcile = staleTasks.filter(task => !historicalIds.has(task.id)).map(task => task.id);
   return {
     lead: leadFree ? lead : null, remaining, unblock, ids: new Set(tasks.map(t => t.id)),
     taskIds: open.map(t => t.id), inProgress, wipLimit: pressure,
@@ -101,8 +109,10 @@ export function horizon(tx, input) {
     assigned: active.filter(row => tasks.some(t => t.id === row.taskId)).map(row =>
       ({ taskId: row.taskId, workerId: row.workerId, active: row.active })),
     submitted: waiting.map(t => t.id),
-    reconcile: tasks.filter(stale).map(t => t.id),
+    reconcile,
+    superseded,
     blockedTasks: tasks.filter(t => t.state === 'blocked').map(t => t.id),
-    closed: tasks.every(t => ['closed', 'canceled'].includes(t.state) && !held.has(t.id) && !stale(t)),
+    closed: !reconcile.length &&
+      tasks.every(t => ['closed', 'canceled'].includes(t.state) && !held.has(t.id)),
   };
 }

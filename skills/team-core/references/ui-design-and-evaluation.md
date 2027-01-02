@@ -76,6 +76,9 @@ choices, repeated status messages or competing menus now precede the task?
 Explain why the addition needs to stay visible or reuse a discoverable entry
 with the same object, scope and purpose. Consolidate redundant routes within
 scope. Keep distinct purposes legible even when their icons look alike.
+Compare object, version, selection scope, action and actual effect before placing a
+second entry. Prefer one obvious primary path for equivalent operations. Keep
+deliberate shortcuts when they solve a distinct navigation or accessibility need.
 
 Keep frequent actions close to the work. Put occasional maintenance in a
 recognizable existing location when it fits. Avoid a new overflow button for
