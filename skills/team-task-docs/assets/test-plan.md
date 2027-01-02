@@ -16,7 +16,7 @@ For a replacement, include an [incoming-user rehearsal](../../team-core/referenc
 
 Use [risk-based case derivation](../../team-core/references/test-acceptance-contract.md#derive-cases-from-the-changed-behavior) to build the mapping from changed behavior and its affected consumers. Include automated-only cases where a business rule, integration or AI behavior matters even without a matching manual step. Use the existing coverage and TDD sections when a canonical packet applies.
 
-For visible UI, use the rows below as a [rendered coverage matrix](../../team-core/references/ui-quality.md#rendered-coverage). Pair each affected region with the required layout and triggered state. Specify what users can read or operate, how they reach it and where to record the matching observation. Explain any grouped equivalents.
+For visible UI, use the rows below as a [rendered coverage matrix](../../team-core/references/ui-quality.md#rendered-coverage). Pair each affected region with the required layout and triggered state. Specify what users can read or operate, how they reach it and where to record the matching observation. Explain any grouped equivalents. When entries compete, include a [whole-screen comparison](../../team-core/references/ui-coverage.md#compare-the-user-journey) and a control that must stay distinct.
 
 | Behavior and source | Case ID and conditions | Expected result and relevant side effects | Test layer, entrypoint, fixture and required capabilities | Earliest executable checkpoint, due checkpoint and evidence |
 | --- | --- | --- | --- | --- |

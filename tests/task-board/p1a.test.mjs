@@ -133,6 +133,13 @@ test('P1A.safeTransfer', async t => {
   const state = (await f.ok('inspect')).result;
   assert.equal(state.assignments.filter(item => item.active).length, 1);
   assert.equal(moved.result.assignment.workerId, 'w2');
+  // Output ownership follows the fresh assignment; the former credential cannot reopen scratch.
+  const updated = { taskId: 'owned', taskRevision: moved.result.task.taskRevision };
+  const output = await f.ok('task-output', { ...updated, assignmentId: moved.result.assignment.id,
+    claimToken: payload.newClaimToken });
+  assert.equal(output.result.root, moved.result.assignment.outputRoot);
+  assert.equal((await f.raw('task-output', { ...updated, assignmentId: old.assignmentId,
+    claimToken: old.claimToken })).reply.ok, false);
   assert.ok(state.reservations.filter(item => item.active)
     .every(item => item.assignmentId === moved.result.assignment.id));
   assertRedacted(moved, [f.leadToken, ...Object.values(f.workers), old.claimToken,

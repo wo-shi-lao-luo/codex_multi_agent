@@ -44,13 +44,23 @@ export function validateDelivery(task, root) {
       /(^|\/)\.git(\/|$)|^_work\/task-board(\/|$)/i.test(item.path ?? item)))) {
     invalid('Shared writes require bounded main checkout files outside Git and Board state.');
   }
+  for (const item of task.scope.write) {
+    if (/^_work(?:$|\/(?:team|team-workspaces|task-board)(?:\/|$))/i.test(item.path ?? item)) {
+      invalid('Managed outputs and checkout roots cannot be source grants.');
+    }
+  }
   if (task.sharedCheckoutWrites) {
-    for (const item of task.scope.write) {
+    for (const [scopeIndex, item] of task.scope.write.entries()) {
       const file = item.path ?? item;
       // Existing directories and ancestors of reserved state cannot be file-level grants.
       if (/^_work$|\/$/i.test(file)) invalid('Declare individual files outside Board state.');
       const entry = root && lstatSync(path.join(root, file), { throwIfNoEntry: false });
-      if (entry && !entry.isFile()) invalid('Shared writers may reserve files only.');
+      if (entry && !entry.isFile()) {
+        throw new BoardError('INVALID_INPUT', 'Shared writers may reserve files only.', {
+          reasonCode: 'SHARED_WRITE_NOT_FILE', scopeIndex,
+          nextStep: 'Use task-output for disposable artifacts. Stop and release before amending source scope.',
+        });
+      }
     }
   }
   const checks = task.acceptancePolicy?.developerChecks;

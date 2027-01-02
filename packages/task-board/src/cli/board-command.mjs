@@ -5,6 +5,7 @@ import { BoardError } from '../domain/errors.mjs';
 import {
   hash, tokenHash, mutate, query, publicSnapshot, authorizeReplay,
 } from '../coordination/service.mjs';
+import { checkWorkspaceAction, provisionOutput } from './local-resources.mjs';
 import { serve } from '../server/server.mjs';
 import { dataLifecycleOperations, executeDataLifecycle, validateDataLifecycleInput,
   dataLifecycleDestinations } from './data-lifecycle.mjs';
@@ -81,7 +82,26 @@ export async function executeBoardCommand(location, operation, input, { cwd }) {
     } else {
       board = storage.openBoard({ ...location,
         readOnly: queries.has(operation) || signalOperations.has(operation) || operation === 'inspect' });
-      if (operation === 'session-sync') {
+      if (operation === 'task-output') {
+        reply = success(board, operation, board.read(tx => provisionOutput(tx, location, input),
+          { excludeWriters: true }));
+      } else if (operation === 'workspace-manage') {
+        verifyLead(board, input);
+        const { manageWorkspace } = await import('../runtime/workspace-manager.mjs');
+        const view = board.read(tx => {
+          verifyLead(board, input, tx.board);
+          const approvedWritePaths = checkWorkspaceAction(tx, input);
+          if (input.action === 'prepare') {
+            protectArtifacts({ ...location, allowAppend: false, destinations: input.writers.flatMap(w =>
+              ['.runtime/' + w.id, w.id].map(dir =>
+                path.join(location.projectRoot, '_work/team-workspaces', dir, '.reserved'))) });
+          }
+          const result = manageWorkspace(location.projectRoot, approvedWritePaths
+            ? { ...input, approvedWritePaths } : input);
+          return { result, metadata: tx.board };
+        }, { excludeWriters: input.action !== 'plan' });
+        reply = success(board, operation, view.result, view.metadata);
+      } else if (operation === 'session-sync') {
         reply = board.syncSession({ request: input, requestHash: hash(canonical({ operation, input })) });
       } else if (queries.has(operation)) {
         const view = board.read(tx => ({ result: query(tx, operation, input), metadata: tx.board }));

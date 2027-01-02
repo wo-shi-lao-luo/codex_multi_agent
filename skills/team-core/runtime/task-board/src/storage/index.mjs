@@ -51,13 +51,19 @@ function boardHandle(db, paths, { readOnly = false, testHooks = {}, sessionKey }
     /** Close this connection only; persistent assignments and resources remain unchanged. */
     close() { db.close(); },
     /** Execute one synchronous consistent read; its repositories reject every write. */
-    read(callback) {
+    read(callback, { excludeWriters = false } = {}) {
+      // Local Git/directory effects need stable grants until they finish, but must never be
+      // replayed as database operations. No repository mutation is enabled by this lock.
+      if (excludeWriters && readOnly) throw new StorageError('READ_ONLY', 'A writable lock is required.');
       if (inTransaction) throw new StorageError('CONFLICT', 'Nested transactions are unsupported.');
       inTransaction = true;
       let tx;
       try {
-        db.exec('BEGIN');
+        db.exec(excludeWriters ? 'BEGIN IMMEDIATE' : 'BEGIN');
         const board = readMetadata(db);
+        if (excludeWriters && board.maintenance?.active) {
+          throw new StorageError('MAINTENANCE_REQUIRED', 'The board is in maintenance mode.');
+        }
         assertSession(board, sessionKey);
         tx = { board, ...repositories(db),
           // A status query must use the same read snapshot as the attempts it describes.

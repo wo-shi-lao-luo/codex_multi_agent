@@ -111,7 +111,7 @@ Declare independent check IDs and kinds. Use `team-reviewer` for `independent-re
 
 Register up to 100 workspaces including main. Verify additional linked worktrees by common Git directory and `git worktree list` membership. Reject clones. Revalidate registry and source bindings at claim and replay. Multi-workspace direct execution requires actual process CWD in the bound checkout. Retain legacy main-only semantics except for [explicit shared writers](orchestration-cli.md#delivery-fields), whose direct workers also prove the checkout CWD.
 
-Physical aliases conflict across checkouts. Logical resources are global. Enforce scope, grants, reservations and evidence against the registered workspace snapshot. Checkouts do not isolate OS permissions. A cross-checkout read needs a managed invitation. Release stopped work and redispatch for a different owner. Follow [dispatch pinning](orchestration-cli.md#check-and-retire-workspaces) for read and write roots.
+For [authorized local workspace operations](orchestration-cli.md#managed-workspaces) confirm the actual Git outcome separately from the Board receipt. Physical aliases conflict across checkouts. Logical resources are global. Enforce scope, grants, reservations and evidence against the registered workspace snapshot. Checkouts do not isolate OS permissions. A cross-checkout read needs a managed invitation. Release stopped work and redispatch for a different owner. Follow [dispatch pinning](orchestration-cli.md#check-and-retire-workspaces) for read and write roots.
 
 ## Sources of truth
 

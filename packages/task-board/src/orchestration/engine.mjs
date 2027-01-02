@@ -18,7 +18,13 @@ export function preview(tx, input) {
   const { lead, remaining, taskIds, ids, unblock, ...progress } = policy;
   const plan = schedule(tx, { slots: input.slots, expectedRevision: input.expectedRevision }, policy);
   const pending = plan.pending.filter(attempt => ids.has(attempt.taskId));
-  return { goalId: input.goalId, revision: plan.revision, ...progress, pending,
+  const activeTasks = [...ids].map(id => tx.tasks.get(id));
+  const writerModes = activeTasks.filter(t => t.scope.write.length && !['closed', 'canceled'].includes(t.state))
+    .map(t => ({ taskId: t.id, workspaceId: t.workspaceId,
+      mode: t.workspaceId !== 'main' ? 'registered' : t.sharedCheckoutWrites ? 'shared' : 'exclusive-main' }));
+  const holds = activeTasks.filter(t => t.state === 'blocked' && t.blockedReason)
+    .map(t => ({ taskId: t.id, taskRevision: t.taskRevision, ...t.blockedReason }));
+  return { goalId: input.goalId, revision: plan.revision, holds, writerModes, ...progress, pending,
     selected: plan.selected, deferred: plan.deferred, blocked: plan.blocked, truncated: plan.truncated,
     leadAvailable: !!lead, availableSlots: plan.availableSlots };
 }
@@ -67,7 +73,11 @@ function receive(tx, input, context, mutate) {
     ({ task } = mutate(tx, 'release', { ...envelope, taskId: task.id,
       taskRevision: task.taskRevision, processStopped: true, writesStopped: true }, context));
   }
-  return { taskId: task.id, state: task.state, taskRevision: task.taskRevision };
+  return { taskId: task.id, state: task.state, taskRevision: task.taskRevision,
+    approvalRevision: task.approvalRevision, inputRevision: task.inputRevision,
+    cleanupPending: task.cleanupPending,
+    nextStep: task.state === 'submitted' ? (task.cleanupPending ? 'confirm-stop-and-release' : 'verify-freeze')
+      : task.state === 'blocked' ? 'inspect-blocker' : 'continue', ...(task.blockedReason && { blockedReason: task.blockedReason }) };
 }
 
 export function orchestrate(tx, operation, input, context, mutate) {

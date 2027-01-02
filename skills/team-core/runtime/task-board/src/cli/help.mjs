@@ -145,6 +145,17 @@ write('workspace-retire', ['workspaceId', 'expectedRevision', 'expectedHead', 'e
   'writesStopped', 'processStopped', 'evidenceRefs']);
 commands.at(-1).notes = 'Remove only a verified, idle secondary registration. Never deletes a '
   + 'directory or branch. Old task evidence stays historical and cannot authorize further work.';
+entry('task-output', ['actorId', 'generation', ...task, 'assignmentId', 'claimToken'], [], actor,
+  'Provision assignment-local logs, screenshots, artifacts and runtime under the Board project.');
+entry('workspace-manage', ['actorId', 'generation', 'expectedRevision', 'action', 'approved'],
+  ['hostSupported', 'fallbackMode', 'baseCommit', 'writers', 'id', 'targetCommit', 'targetBranch',
+    'allowMerge', 'commit', ...task, 'writesStopped', 'processStopped'], lead,
+  'plan/prepare: hostSupported, baseCommit, writers[{id,writePaths,requiredInputs?,resources?}]. '
+  + 'integrate: registered id, frozen taskId/taskRevision, commit, targetBranch, targetCommit. '
+  + 'cleanup: retired id, commit, targetBranch. Both require confirmed stops. Inspect reasonCode.');
+write('resume-repair', [...task, 'expectedInputRevision', 'expectedApprovalRevision', 'workerId',
+  'hostId', 'role', 'claimToken', 'reason', 'evidenceRefs'], ['expectedRevision', 'attemptId',
+  'capacityObservation', 'capacityObservation.available', 'capacityObservation.evidenceRefs', 'workspaceChecks']);
 write('workspace-register', ['workspace', 'workspace.id', 'workspace.root']);
 write('lead-inline-assign', [...task, 'approvalRevision', 'claimToken']);
 write('lead-inline-report', [...task, 'assignmentId', 'claimToken', 'action'],
@@ -321,7 +332,7 @@ for (const command of commands) {
   const fields = [...command.requiredFields, ...command.optionalFields];
   command.fieldTypes = {};
   if (fields.includes('capacityObservation.available')) {
-    const bind = ['dispatch-bind', 'orchestrate-bind', 'recheck-start'].includes(command.operation);
+    const bind = ['dispatch-bind', 'orchestrate-bind', 'recheck-start', 'resume-repair'].includes(command.operation);
     command.fieldTypes.status = bind ? { const: 'known' } : { enum: ['planned', 'known', 'unknown', 'failed'] };
     command.fieldTypes['capacityObservation.available'] = {
       type: ['boolean', 'null'], ...(bind && { const: true }),
@@ -331,7 +342,7 @@ for (const command of commands) {
     command.exampleFragment = { status: 'known', capacityObservation: {
       available: true, evidenceRefs: ['observed host assignment'] } };
   }
-  if (command.operation === 'recheck-start') {
+  if (['recheck-start', 'resume-repair'].includes(command.operation)) {
     delete command.fieldTypes.status;
     delete command.exampleFragment.status;
   }
