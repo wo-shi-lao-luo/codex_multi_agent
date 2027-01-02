@@ -29,6 +29,10 @@ Follow existing TDD tracks: deterministic assertions use test-first where practi
 
 Use when an authorized task needs tests or independent assessment of an application's AI behavior, including a model, prompt, context, tool, Agent or Workflow change. For local AI prototype simulation, activate only through the explicit `$team-ai-simulate` workflow. Harness/package tests remain ordinary software testing.
 
+For user-facing AI actions, probe applicable [control and recovery examples](../ux-design/references/ai-interaction.md).
+Separate semantic behavior from deterministic authorization, visible feedback and
+human acceptance. Hand those boundaries to the responsible engineer or Tester.
+
 ## Output contract
 
 Return Result, Evidence, Risks, Next step, assigned evaluation files changed, and verification performed. State the tested behavior and judge identities separately when known, preserve unknowns honestly, and leave user-only acceptance pending without user evidence.

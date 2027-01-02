@@ -38,6 +38,8 @@ For conversational AI cases, apply [goal-led exploratory dialogue](../../team-co
 | --- | --- | --- | --- | --- |
 | <ID> | <Same conditions and user-visible outcome, including planned edge cases> | <Test IDs or applicability reason> | <Starting point, numbered steps, and observable outcome> | <Build, environment, outcome, evidence or specific blocked step> |
 
+For changed journeys, plan [usability evidence](../../team-core/references/ui-quality.md#usability-evidence) in the same cases. Preserve a low-hint attempt before revealing controls. Include relevant sparse/dense conditions, effort and scope after switching, plus a nearby case that must remain valid. Separate functional, visual and usability conclusions from human acceptance.
+
 ## Human handoff and completion
 
 Use the [Agent preflight rule](../../team-core/references/test-acceptance-contract.md#agent-preflight-before-human-validation) before handing the test to the user. For an actual browser interaction, preflight passes through the browser and checks the outcome, using a capable script or an Agent interaction. Keep distinctly human judgments explicit. Give the user practical setup, recommended steps and edge cases, the preflight result, and any blocked or manual-only check. Record human results only from the user's evidence or explicit deferral.

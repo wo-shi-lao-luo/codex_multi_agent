@@ -16,13 +16,15 @@ The Lead retains the user's product goal when delegating. Give one frontend owne
 
 Use the UI brief in [execution templates](execution-templates.md), not a separate mandatory design document. For a design proposal, pass audience, primary user task, page/flow context, stage scope within the whole product, content/action priorities, existing visual baseline and resource paths, relevant constraints, and unresolved decisions. For implementation, also assign the authorized page/shared-style files and target viewports/states/flows to the frontend engineer. Preserve explicit user design requests. Link available references and explain which aspects matter; do not assume a child inherited screenshots or the original conversation.
 
-Use the [frontend-design Skill](../../frontend-design/SKILL.md) for concrete design decisions and refinement. When implementing, the frontend engineer also uses [frontend-engineering](../../frontend-engineering/SKILL.md) for maintainable implementation. Ask only for a consequential brand, redesign or scope decision, or when the user requested approval.
+Use the [frontend-design Skill](../../frontend-design/SKILL.md) for visual hierarchy, composition and refinement. When implementing, the frontend engineer also uses [frontend-engineering](../../frontend-engineering/SKILL.md) for maintainable implementation. Ask only for a consequential brand, redesign or scope decision, or when the user requested approval.
 
-For a material flow design or UI/UX diagnosis, use the relevant parts of
-[task-driven design and evaluation](ui-design-and-evaluation.md). Ground the brief
-in a representative task, object/state transitions, expected visible consequences
-and recovery. This operational method supplements the existing ownership and
-evidence contract; it adds no mandatory study, report, score or role to a small fix.
+Before choosing screens or freezing APIs, use [UX design](../../ux-design/SKILL.md)
+when the change affects discovery, decisions, task continuity or user control.
+Select only the relevant topics. Agree on the visible outcome, affected object,
+scope, recovery and necessary system support with the appropriate owner. Revisit
+the interaction if the system cannot meet it. For visual-only work with no
+interaction impact, reuse existing behavior without a UX study. No extra role,
+report, score or approval gate is implied.
 
 Within authorized scope, typography, spacing, responsive layout and component-state polish are normal implementation, not optional extras requiring repeated approval. If coherent delivery requires an unassigned shared style or layout file, request a bounded ownership adjustment from the Lead. Do not patch around it with local overrides or cross another writer's ownership. New dependencies, design-system replacement, unrelated changes and structural refactoring retain their existing approval requirements.
 
@@ -31,7 +33,7 @@ Within authorized scope, typography, spacing, responsive layout and component-st
 When even one control, persistent message or layout change can affect how people
 start or continue a task, inspect the assembled page before editing. Identify the
 first useful action for the current user and state. Apply the
-[placement questions](ui-design-and-evaluation.md#placing-an-addition) to the
+[placement questions](../../ux-design/references/information-architecture.md#placing-an-addition) to the
 existing controls as a group, including additions from earlier iterations.
 
 At integration, [compare the user journey](ui-coverage.md#compare-the-user-journey)
@@ -77,6 +79,16 @@ For task inputs, bounded adjacent user-perspective observations, finding classif
 Record functional results separately from visual status: `verified`, `issues remain`, `not verified`, or `not applicable` with a reason. If the app cannot run, credentials are missing or no visual tool is available, continue safe work and report `not verified`; code review cannot silently substitute for rendered inspection. Never claim external-release visual readiness in that state.
 
 At integration, the Lead reconciles required combinations against final-build observations, including omissions in the plan. Recheck affected combinations after integration changes. Report failures and gaps separately. An open blocker or missing due evidence prevents a readiness claim for that scope. Record any explicit user-approved exception with its risk and scope, never as a pass. An assigned reviewer checks that assessment against the brief and actual evidence. Code-only review remains code-only. Do not add reviewers solely because the workflow has roles.
+
+### Usability evidence
+
+For affected journeys, add a separate usability conclusion to the same record.
+Use [task-based evaluation](../../ux-design/references/usability-evaluation.md#inspect-by-doing-the-work).
+State whether the intended user could discover the action, predict its scope,
+understand the result and continue or recover. Cite observed friction, useful
+safeguards, untested conditions and the comparison baseline when available.
+Reuse the visual evidence vocabulary for this judgment only. A functional pass
+or visual pass cannot fill it. Do not change Board states or infer human approval.
 
 ## Handoff and stage compatibility
 

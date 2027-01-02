@@ -1,5 +1,5 @@
 /** Compose observed host handoffs inside the Board's existing mutation and receipt boundaries. */
-import { inFlight, occupiedAssignments } from '../domain/dispatch-state.mjs';
+import { dispatchCapacity, inFlight, occupiedAssignments } from '../domain/dispatch-state.mjs';
 import { BoardError } from '../domain/errors.mjs';
 import { currentExecutionEligibility } from '../domain/execution.mjs';
 import { compositeId } from '../domain/identity.mjs';
@@ -181,21 +181,36 @@ export function dispatchStatus(tx, input) {
     (input.attemptId === undefined || validId(input.attemptId)), 'INVALID_INPUT',
     'Use nonempty task or attempt IDs.');
   const allAttempts = tx.board.dispatchAttempts ?? [];
-  const attempts = allAttempts.filter(attempt =>
+  const matchesFilter = attempt =>
     (input.taskId === undefined || attempt.taskId === input.taskId) &&
-    (input.attemptId === undefined || attempt.attemptId === input.attemptId));
-  const taskId = input.taskId ?? attempts.find(attempt => input.attemptId === attempt.attemptId)?.taskId;
+    (input.attemptId === undefined || attempt.attemptId === input.attemptId);
+  const matches = allAttempts.filter(matchesFilter);
+  // The journal is append-only by identity, but a legacy result can gain or lose
+  // its task association. Keep the exclusive cursor in the unfiltered journal.
+  const before = input.before === undefined ? allAttempts.length : input.before;
+  requireBind(Number.isSafeInteger(before) && before >= 0 && before <= allAttempts.length &&
+    (input.before === undefined || input.attemptId === undefined), 'INVALID_INPUT',
+    'Use nextBefore from the same dispatch-status filter, or an exact attempt ID.');
+  const pageSource = before === allAttempts.length ? matches :
+    allAttempts.slice(0, before).filter(matchesFilter);
+  const attempts = pageSource.slice(-100);
+  const taskId = input.taskId ?? (input.attemptId === undefined ? undefined : attempts[0]?.taskId);
   const task = taskId ? tx.tasks.get(taskId) : null;
   let plan = null;
   if (task && !task.archived) plan = schedule(tx, { taskIds: [taskId] });
   else if (!taskId && input.attemptId === undefined) plan = schedule(tx, {});
   const counts = { planned: 0, known: 0, unknown: 0, failed: 0, claimed: 0, activeAssignments: 0 };
+  const assignments = tx.assignments.list();
+  const active = new Set(assignments.filter(row => row.active).map(row => row.id));
+  for (const row of matches) {
+    counts[row.status]++;
+    if (row.assignmentId) counts.claimed++;
+    if (active.has(row.assignmentId)) counts.activeAssignments++;
+  }
   const projections = attempts.map(attempt => {
     const { attemptId, taskId, role, workerId, status, assignmentId } = attempt;
     const assigned = assignmentId ? tx.assignments.get(assignmentId) : null;
-    counts[status]++;
-    if (assignmentId) counts.claimed++;
-    if (assigned?.active) counts.activeAssignments++;
+    // Unavailable assignment data is distinct from a released worker.
     return { attemptId, taskId, role, workerId, status, pending: inFlight(attempt),
       assignmentId: assignmentId ?? null, assignmentActive: assigned?.active ?? null };
   });
@@ -208,13 +223,16 @@ export function dispatchStatus(tx, input) {
   }));
   const assignmentId = input.attemptId === undefined ? undefined : attempts[0]?.assignmentId ?? null;
   const observation = summarizePhases(events, taskId, assignmentId, {
-    assignments: tx.assignments.list(),
+    assignments,
     eventLimit: audit?.eventLimit,
     truncated: audit?.truncated ?? null,
   });
   return {
     revision: tx.board.boardRevision,
+    capacity: dispatchCapacity(allAttempts),
     attempts: projections,
+    nextBefore: pageSource.length > attempts.length ? allAttempts.indexOf(attempts[0]) : null,
+    pendingIds: matches.filter(inFlight).map(row => row.attemptId),
     readiness: plan && { candidateCount: plan.candidateCount, blockedCount: plan.blockedCount,
       waiting: plan.deferred, blocked: plan.blocked, truncated: plan.truncated },
     idleCandidates: idleCandidates(tx, allAttempts),

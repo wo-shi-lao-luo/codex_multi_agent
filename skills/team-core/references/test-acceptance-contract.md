@@ -129,7 +129,7 @@ Anchor QA planning and evaluation to the task's goal, scope and non-goals; the a
 
 Verify the intended user or business outcome, not just an intermediate response, toast or status code. Assigned cases are a minimum, not a ceiling: make bounded observations of adjacent UI/UX, functional, data and error behavior that the same flow exposes, without turning task QA into a full-application audit. Separate objective defects from requirement questions and improvement suggestions. A finding does not authorize a fix, expand acceptance criteria, or redefine scope. The Lead routes evidenced in-scope defects, including objective UI/UX defects, to the original engineering owner; the Tester reports findings and does not edit production behavior.
 
-For UI/UX work, [task-driven evaluation](ui-design-and-evaluation.md) explains how
+For UI/UX work, [task-driven evaluation](../../ux-design/references/usability-evaluation.md) explains how
 to choose and observe those chains. Use the same task/object/state and expected
 consequence across design and verification. Include meaningful continuity,
 recoverability and control-reachability checks when they are risks; reconcile

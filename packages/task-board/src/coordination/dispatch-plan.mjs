@@ -25,7 +25,7 @@ function place(item, slotOwners, visitedSlots) {
 
   // Each seat is explored at most once per candidate, even when several paths reach it.
   for (const slot of item.options) {
-    if (visitedSlots.has(slot)) continue;
+    if (!slotOwners[slot] || visitedSlots.has(slot)) continue;
     visitedSlots.add(slot);
     if (place(slotOwners[slot], slotOwners, visitedSlots)) {
       slotOwners[slot] = item;
@@ -43,10 +43,12 @@ function place(item, slotOwners, visitedSlots) {
  * Empty options take precedence over a batch conflict, which takes precedence over capacity.
  * This function does not mutate inputs, reserve seats or start work.
  */
-export function chooseBatch(items, slots, conflicts, developmentBudget = Infinity, unblock) {
+export function chooseBatch(items, slots, conflicts, developmentBudget = Infinity, unblock,
+  invitationBudget = Infinity) {
   const accepted = [];
   const deferred = [];
   const slotOwners = Array(slots.length).fill(null);
+  const local = slots.findIndex(slot => slot.role === 'lead');
   for (const item of items.toSorted(compareCandidates)) {
     if (item.development && developmentBudget <= 0 &&
         !(developmentBudget === 0 && unblock?.has(item.id))) {
@@ -55,9 +57,12 @@ export function chooseBatch(items, slots, conflicts, developmentBudget = Infinit
       deferred.push({ id: item.id, reason: 'no-compatible-slot' });
     } else if (accepted.some(other => conflicts(item, other))) {
       deferred.push({ id: item.id, reason: 'batch-conflict' });
-    } else if (!place(item, slotOwners, new Set())) {
-      deferred.push({ id: item.id, reason: 'capacity' });
     } else {
+      const match = matchWithinBudget(item, slotOwners, local, accepted.length, invitationBudget);
+      if (match) {
+        deferred.push({ id: item.id, reason: match });
+        continue;
+      }
       accepted.push(item);
       if (item.development) developmentBudget--;
     }
@@ -65,4 +70,27 @@ export function chooseBatch(items, slots, conflicts, developmentBudget = Infinit
 
   const selected = accepted.map(item => ({ id: item.id, slot: slotOwners.indexOf(item) }));
   return { selected, deferred };
+}
+
+// At the invitation boundary a batch of budget + 1 must include the Lead. A flexible
+// earlier choice may move locally so the last specialist can still take a remote seat.
+function matchWithinBudget(item, owners, local, size, budget) {
+  if (size > budget || (size === budget && local < 0)) return 'dispatch-capacity';
+  if (size < budget || owners[local]) {
+    return place(item, owners, new Set()) ? null : 'capacity';
+  }
+  if (item.options.includes(local)) {
+    owners[local] = item;
+    return null;
+  }
+  // At most six seats. Try each eligible Lead owner without disturbing the prior match.
+  for (const [index, owner] of owners.entries()) {
+    if (!owner?.options.includes(local)) continue;
+    owners[local] = owner;
+    owners[index] = null;
+    if (place(item, owners, new Set([local]))) return null;
+    owners[index] = owner;
+    owners[local] = null;
+  }
+  return 'dispatch-capacity';
 }

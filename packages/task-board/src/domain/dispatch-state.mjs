@@ -4,6 +4,14 @@ export function inFlight(attempt) {
     (attempt.status === 'known' && !!attempt.selection && !attempt.assignmentId);
 }
 
+// Keep the v4 journal intact, including workspace pins and immutable attempt identities.
+// An accepted handoff is governed by the assignment/resource limits from then on.
+export function dispatchCapacity(attempts = []) {
+  const limit = 100;
+  const used = attempts.filter(inFlight).length;
+  return { limit, used, remaining: Math.max(0, limit - used), retained: attempts.length };
+}
+
 /** Revoking a credential does not stop its holder. Include retained reservations until release. */
 export function occupiedAssignments(tx) {
   const active = tx.assignments.list({ active: true });

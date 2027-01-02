@@ -51,8 +51,10 @@ Read the [code comment](../team-core/references/code-comments.md) and [code read
 
 Implement the assigned complete page/flow within its client boundary. For a standalone small fix, use the [small-task test rule](../team-core/references/test-acceptance-contract.md#tier-selection-reuse-and-resource-limits). Self-check affected regions through real navigation at relevant layout boundaries and state changes, including consumers of shared styles. Verify function at the narrowest meaningful layer and retain required rendered observations. Fix observed issues and reinspect the result.
 
-For a changed user flow, apply the relevant
-[task-transition checks](../team-core/references/ui-design-and-evaluation.md#inspect-by-doing-the-work):
+For a changed user flow, confirm the [UX decisions](../ux-design/SKILL.md#work-in-the-existing-brief)
+before implementation. Test the affected action in context before handing off; include a
+nearby alternate state that could alter scope, access or recovery. Apply the relevant
+[task-transition checks](../ux-design/references/usability-evaluation.md#inspect-by-doing-the-work):
 follow object/version and input state through actions, switches, feedback and
 recovery. Inspect final rendered error meaning after wrappers, not just the service
 response. Exercise important keyboard/focus and control-reachability transitions at

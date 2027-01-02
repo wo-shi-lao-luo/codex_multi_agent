@@ -21,7 +21,7 @@
 
 当前是 `Beta` 分支，用于试用尚未转正的工具包改动。`Beta` 的改动通过 PR 合入。默认安装请参阅 [`master`](https://github.com/wo-shi-lao-luo/codex_multi_agent/tree/master)。可用模型和权限取决于你的 Codex 账号及客户端。指引和校验器不能保证实际运行行为、成本降低或结果改善；请检查真实修改和验证证据。
 
-当前版本: `2.9.0`（Beta 预览版）
+当前版本: `2.10.0`（Beta 预览版）
 
 处理较大任务时，调度器根据可用并发名额、依赖关系和文件独占写入范围，选出可并行的工作包。Lead 通过 Codex 启动子 Agent，协调集成，也可以接手可随时中断的任务。开发者在交接前自测，集成负责人对合并结果做冒烟检查。测试者可以验证已冻结的成果，同时继续推进无关开发。小任务仍可由 Lead 直接完成。详见[调度命令](skills/team-core/references/orchestration-cli.md)。
 
@@ -162,7 +162,7 @@ agent 名称使用 `team-` 前缀，以避免与个人 agent 重名。安装收�
 
 `2.0.0` 版本新增 Task Board 和工作区感知执行、用户视角 QA、安全的 PR 目标同步、可移植设置与验证、统一 `$team` 入口、Git 交付检查、按风险选择检查的 Web 指引、共享测试支持、AI 开发与评估指引、迁移完整性检查及首次使用引导。该版本属于 2.x 预览产品线，不代表宣告稳定版。工具包自有的本地产物采用范围明确的 Git 保护，并检查实际索引。文档治理元数据、导航索引和审查记录保留在当前检出目录中，但不会通过 Git 共享；新检出的仓库需要根据现有文档自行建立采用及审查状态。用户编写的项目文档、PRD、蓝图、阶段验证包和原生规格仍可纳入版本控制。已跟踪的本地产物或与用户显式包含规则冲突的情况需要用户决定如何处理。工具包不会安装 Git hook 或后台监控，用户仍可手动强制暂存。详见[生成产物 Git 保护约定](skills/team-core/references/generated-artifacts.md)。支持哪些工作流、何时记录结果，见[反馈记录规则](skills/team-core/references/feedback-recording.md#purpose-and-boundary)。`$team-ai-simulate` 单独保留有范围限制的本地运行记录。在标准路径下，`$team-dev` 会在目标项目中创建并校验由 Git 跟踪的阶段验证包；符合轻量路径的任务使用简短的现有记录，同时保留已有阶段、规格及人工核验产物要求。两条路径都在条件允许时使用 `test-first`，否则记录采用的替代路径。首次提出修复方案和每次实质性策略变更前，工作流会检查失败机制并选择与风险相称的验证；针对单个案例的权宜绕过需要明确且有界的用户批准。修复失败两次或连续两次检查没有结论时，先复盘策略。证据能缩小原因范围或证实改进时可以继续。连续三步没有进展、达到明确上限或需要用户决策时暂停。项目自身的问题优先核对本地证据，涉及平台行为时查阅上游资料。正常推进的长时间操作按任务设置进度检查点。测试执行采用风险分层和基于证据的结果复用；测试范围不清楚时可定向请 Explorer 查找，但 E2E/人工覆盖和仓库门禁仍具有约束力。请参阅[修复决策检查与诊断循环约定](skills/team-core/references/repair-loop-guard.md)、[反馈记录规则](skills/team-core/references/feedback-recording.md)、[测试与验收约定](skills/team-core/references/test-acceptance-contract.md)、[TDD 流程](skills/team-core/references/tdd-protocol.md)、[代码注释约定](skills/team-core/references/code-comments.md)、[代码可读性约定](skills/team-core/references/code-readability.md)、[代码格式化工具](docs/formatter-tool.md)、[项目指引约定](skills/team-core/references/project-rules.md)、[AI 模拟指南](docs/ai-simulation.md)、[版本规则](docs/release-versioning.md)和[更新日志](CHANGELOG.zh-CN.md)。0.1.0 版本还将 `sql-safety` 更名为 `database-engineering`，并将 `test-strategy` 更名为 `testing-engineering`。历史 Skill 目录如果未记录在安装收据中，会保持不变；由收据管理且已停用的 Skills 会与所选目标版本保持一致。
 
-Lead 可以直接设计并实现页面。需要专业设计支持或独立判断时，可委派 `team-designer`。委派开发时，由一名 `team-frontend-engineer` 或负责小范围跨端改动的 `team-fullstack-engineer` 负责整个页面或流程。详见 [UI 交付约定](skills/team-core/references/ui-quality.md)。内置的[前端设计 Skill](skills/frontend-design/SKILL.md) 支持新页面设计、改版、局部优化和视觉评审，无需外部设计工具。渲染检查和功能测试分别留证。按受影响的界面区块、布局和交互状态核对[实际显示结果](skills/team-core/references/ui-coverage.md)。缺少必需的渲染证据时，注明哪些组合尚未验证，不能宣称相应范围已可发布。
+Lead 可以直接设计并实现页面。需要专业设计支持或独立判断时，可委派 `team-designer`。委派开发时，由一名 `team-frontend-engineer` 或负责小范围跨端改动的 `team-fullstack-engineer` 负责整个页面或流程。详见 [UI 交付约定](skills/team-core/references/ui-quality.md)。用 [UX 设计](skills/ux-design/SKILL.md) 梳理用户旅程、操作控制和异常恢复，用[前端设计](skills/frontend-design/SKILL.md) 处理布局、视觉优化和评审。两项 Skill 均已内置。渲染检查和功能测试分别留证。按受影响的界面区块、布局和交互状态核对[实际显示结果](skills/team-core/references/ui-coverage.md)。缺少必需的渲染证据时，注明哪些组合尚未验证，不能宣称相应范围已可发布。
 
 如果新安装的 Skill 没有立即显示，请重启 Codex。
 

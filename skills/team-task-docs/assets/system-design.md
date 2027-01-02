@@ -18,6 +18,8 @@ Use the project language. Present the smallest set of views needed to understand
 - When more than one durable effect can survive an interruption independently, add a short recovery table or equivalent labeled view. Follow the same operation across the meaningful persistence and acknowledgment boundaries. For each surviving state show the readback proof, user-visible status and action, original or new request identity, permitted effects, and success criterion. Connect the outcomes to case variants in the Test Plan. Apply the [backcheck](../SKILL.md#backcheck-the-document-set) to distinguish deliberate scope selection from incomplete execution.
 - Record affected interface semantics, data and migration behavior, security and approval boundaries, compatibility and rollback as applicable. Link precise contracts and code locations. For replacements, trace the actual default route from documentation and commands to the target implementation, including the disposition of old routes.
 
+Where interaction changes, connect the [user journey](../../ux-design/references/task-and-journey.md#map-the-user-task) to the same flow. Distinguish preview, authorized effect and durable success where applicable. Trace what the person sees after switching, cancellation, a late result or a retry that could affect a different object. Reconcile the proposed control with the actual system boundary.
+
 ## Choices and evidence
 
 | Decision | Considered options and meaningful tradeoff | Supporting evidence or remaining uncertainty |

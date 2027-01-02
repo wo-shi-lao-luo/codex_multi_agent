@@ -16,7 +16,7 @@ function Assert-Optional([bool]$Condition, [string]$Message) {
 # OD05: active instructions must work without the retired provider or its adapters.
 $roles = @('agents/team-designer.toml', 'agents/team-frontend-engineer.toml',
   'agents/team-fullstack-engineer.toml')
-$guides = @('skills/frontend-design/SKILL.md', 'skills/team-core/references/ui-quality.md')
+$guides = @('skills/ux-design/SKILL.md', 'skills/frontend-design/SKILL.md', 'skills/team-core/references/ui-quality.md')
 foreach ($relative in ($roles + $guides)) {
   $instructions = Get-Content -LiteralPath (Join-Path $repo $relative) -Raw
   Assert-Optional ($instructions -notmatch 'impeccable|provider-backed') (
@@ -26,6 +26,9 @@ foreach ($relative in ($roles + $guides)) {
 
 # OD12: the built-in guidance must ship alongside attribution and license files.
 $designResources = $guides + @(
+  'skills/ux-design/agents/openai.yaml'
+  'skills/ux-design/references/usability-evaluation.md'
+  'skills/ux-design/references/ai-interaction.md'
   'skills/team-core/references/licenses/impeccable-LICENSE.txt'
   'skills/team-core/references/licenses/impeccable-NOTICE.md'
 )
@@ -91,6 +94,7 @@ try {
   # Seed only the retired managed paths in the disposable copy. The real installer
   # must own them in its receipt before the update can prove their removal.
   $retired = @(
+    'skills/team-core/references/ui-design-and-evaluation.md'
     'skills/team-core/references/impeccable-integration.md'
     'skills/team-core/references/impeccable-usage.md'
   )

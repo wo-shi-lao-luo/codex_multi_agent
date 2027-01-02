@@ -227,7 +227,7 @@ try {
 
   # Scenario: each UI workflow loses its contract route while links remain valid.
   # Expected: reject each mutation, and accept the restored package.
-  foreach ($skillName in 'team-dev', 'team-plan', 'team-review', 'team-core', 'frontend-engineering', 'code-review', 'testing-engineering', 'frontend-design') {
+  foreach ($skillName in 'team-dev', 'team-plan', 'team-review', 'team-core', 'frontend-engineering', 'code-review', 'testing-engineering', 'frontend-design', 'ux-design') {
     $uiSkill = Join-Path $testRoot "skills/$skillName/SKILL.md"
     $originalUiSkill = Get-Content -LiteralPath $uiSkill -Raw
     Set-Content -LiteralPath $uiSkill -Value ($originalUiSkill.Replace('ui-quality.md', 'execution-contract.md')) -Encoding utf8
