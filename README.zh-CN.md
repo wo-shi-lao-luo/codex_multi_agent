@@ -21,9 +21,11 @@
 
 当前是 `Beta` 分支，用于试用尚未转正的工具包改动。`Beta` 的改动通过 PR 合入。默认安装请参阅 [`master`](https://github.com/wo-shi-lao-luo/codex_multi_agent/tree/master)。可用模型和权限取决于你的 Codex 账号及客户端。指引和校验器不能保证实际运行行为、成本降低或结果改善；请检查真实修改和验证证据。
 
-当前版本: `2.7.0`（Beta 预览版）
+当前版本: `2.8.0`（Beta 预览版）
 
-处理较大任务时，Lead 会找出可独立推进的工作，核实可用并发容量，并为每个写入范围指定唯一负责人。开发者在交接前自测，集成负责人对合并结果做冒烟检查。测试者可以验证已冻结的成果，同时继续推进无关开发。任务看板记录依赖和占用，只有 Lead 通过 Codex 启动子 Agent。小任务仍可由一个执行者完成。详见[调度命令](skills/team-core/references/orchestration-cli.md)。
+处理较大任务时，调度器根据可用并发名额、依赖关系和文件独占写入范围，选出可并行的工作包。Lead 通过 Codex 启动子 Agent，协调集成，也可以接手可随时中断的任务。开发者在交接前自测，集成负责人对合并结果做冒烟检查。测试者可以验证已冻结的成果，同时继续推进无关开发。小任务仍可由 Lead 直接完成。详见[调度命令](skills/team-core/references/orchestration-cli.md)。
+
+会话看板同时展示任务进度和 Agent 活动时间线。启用可选调度提醒后，子 Agent 停止时可提示 Lead 检查任务队列。提醒需要受信任的 Hooks，并由 Lead 在当前会话轮次中激活。仅凭停止信号无法通过验收、释放资源或启动下一个 Agent。
 
 Beta 预览分支提供独立的浏览器任务看板，可切换项目和会话，在卡片上处理人工交接，也包含扩展后的 Team 反馈和任务规划。详情见[更新日志](CHANGELOG.zh-CN.md)。完整 Windows x64 用户安装器会复用符合要求的 Node.js `>=26.13.0 <27`／SQLite `>=3.54.0`，否则将固定版本 Node.js `26.13.0` 配置到私有缓存，并校验官方归档摘要；不会修改 `PATH` 或安装全局 npm 包。`-WhatIf` 不下载也不配置运行时。底层仅部署 payload 的命令仍保持离线。阅读 Team 指引无需 Node.js；执行 Board 命令则需要运行时，并通过已安装的 `task-board.ps1` 启动器运行，适用时明确说明例外或安全降级。默认测试运行需要兼容的 Board 运行时或显式提供运行时归档，不会联网回退。macOS 和 Linux 的运行时安装尚未验证。详见[安装说明](docs/codex-install.md)、[设置与诊断](docs/setup.md)、[Task Board 契约](skills/team-core/references/task-coordination.md)、[设计](docs/task-coordination-design.md)和[实施计划](docs/task-coordination-plan.md)。完整安装会验证运行时与安装回执。对信任的安装可另行运行启动器 doctor，Codex 会话实际加载情况也需单独核验。
 

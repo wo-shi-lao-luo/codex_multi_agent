@@ -6,7 +6,8 @@
 
 const dom = Object.fromEntries([
   'session-label', 'connection', 'sync-time', 'retry', 'task-title', 'task-summary',
-  'task-notice', 'task-list', 'activity-notice', 'activity-list', 'preview',
+  'task-notice', 'task-list', 'activity-notice', 'activity-list',
+  'timeline-overlap', 'timeline-list', 'timeline-coverage', 'preview',
   'preview-title', 'preview-content',
 ].map(id => [id, document.getElementById(id)]));
 
@@ -88,6 +89,7 @@ const view = {
   closed: false,
   cards: new Map(),
   activitySignature: null,
+  timelineSignature: null,
   preview: null,
 };
 
@@ -105,6 +107,15 @@ function displayText(value) {
 
 function timeValue(value) {
   return Number.isFinite(Date.parse(value)) ? new Date(value) : null;
+}
+
+function timeLabel(value, label, formatter = timeFormat) {
+  const date = timeValue(value);
+  if (!date) return element('span', 'unknown-time', label + '未观测到');
+  const time = element('time', '', label + formatter.format(date));
+  time.dateTime = value;
+  time.title = timeFormat.format(date);
+  return time;
 }
 
 function roleLabel(value) {
@@ -197,16 +208,17 @@ function createTaskCard(task) {
   item.append(header);
 
   const role = roleLabel(task.role);
-  const updatedAt = timeValue(task.updatedAt);
-  if (role) item.append(element('p', 'task-role secondary', role));
-  if (updatedAt) {
-    const time = element('time', 'task-updated secondary', timeFormat.format(updatedAt));
-    time.dateTime = task.updatedAt;
-    item.append(time);
-  }
+  const meta = element('p', 'task-meta secondary');
+  if (role) meta.append(element('span', '', role));
+  if (task.authority !== 'board') meta.append(element('span', '', '进度自报'));
+  if (timeValue(task.updatedAt)) meta.append(timeLabel(task.updatedAt, ''));
+  item.append(meta);
 
   const progress = displayText(task.progress);
   if (progress) item.append(element('p', 'task-progress', progress));
+  if (task.authority === 'board' && task.status === 'running' && !task.phaseReported) {
+    item.append(element('p', 'task-stage-gap secondary', '执行阶段待报告'));
+  }
   const next = displayText(task.next);
   if (next || task.status === 'blocked' || task.status === 'manual') {
     const fields = element('dl', 'fields task-next');
@@ -215,15 +227,6 @@ function createTaskCard(task) {
   }
   if (task.manual || task.status === 'manual') item.append(manualInstructions(task));
   if (authorizedRefs(task).length) item.append(taskReferences(task));
-
-  const details = element('details', 'diagnostics');
-  const disclosure = element('summary', '', '诊断信息');
-  disclosure.dataset.control = 'diagnostics';
-  const code = element('code', 'task-code', String(task.id));
-  const detailText = element('p', '', '任务 ID ');
-  detailText.append(code);
-  details.append(disclosure, detailText);
-  item.append(details);
 
   return item;
 }
@@ -240,7 +243,7 @@ function sortTasks(tasks) {
 
 /**
  * Reconcile each task independently. Unchanged cards keep their DOM while the view is live.
- * If a card changes or moves, preserve its disclosure state and sensible keyboard focus.
+ * If a card changes or moves, preserve its keyboard focus.
  */
 function renderTasks(tasks) {
   const sorted = sortTasks(tasks);
@@ -254,10 +257,7 @@ function renderTasks(tasks) {
     const signature = JSON.stringify(task);
     const previous = view.cards.get(task.id);
     const item = previous?.signature === signature ? previous.item : createTaskCard(task);
-    if (previous && item !== previous.item) {
-      item.querySelector('details').open = previous.item.querySelector('details').open;
-      previous.item.replaceWith(item);
-    }
+    if (previous && item !== previous.item) previous.item.replaceWith(item);
     nextCards.set(task.id, { signature, item });
   }
   for (const [id, card] of view.cards) {
@@ -311,39 +311,90 @@ function selectActivity(activity) {
   return observations.concat([...childLifecycles.values()]).sort(newestObservation);
 }
 
-/** Present recent lifecycle signals and the latest tool signal without claiming a result. */
+const timelineStatuses = new Map([
+  ['ended', '已观测到结束'], ['interrupted', '本轮中断'],
+  ['open', '结束未观测到'], ['gap', '记录不完整'],
+]);
+
+function durationLabel(ms) {
+  if (ms < 1000) return '不足 1 秒';
+  const seconds = Math.floor(ms / 1000);
+  if (seconds < 60) return seconds + ' 秒';
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return minutes + ' 分 ' + (seconds % 60) + ' 秒';
+  return Math.floor(minutes / 60) + ' 小时 ' + (minutes % 60) + ' 分';
+}
+
+/** Use received lifecycle events for durations, leaving missing endpoints visible. */
+function renderTimeline(snapshot) {
+  const timeline = snapshot.timeline;
+  const windows = timeline?.windows ?? [];
+  const signature = JSON.stringify(windows);
+  if (view.timelineSignature !== signature) {
+    const rows = windows.map(entry => {
+      const row = element('li', 'timeline-row');
+      const heading = element('div', 'timeline-row-heading');
+      const actor = element('span', 'activity-actor', entry.actor);
+      const label = entry.interrupted ? '本轮中断' : timelineStatuses.get(entry.status);
+      const status = element('span', 'timeline-status', label);
+      status.dataset.state = entry.status;
+      heading.append(actor, status);
+
+      const times = element('p', 'timeline-times');
+      const start = timeValue(entry.startedAt);
+      const end = timeValue(entry.endedAt);
+      const startFormat = start && end && start.toDateString() !== end.toDateString()
+        ? timeFormat : clockFormat;
+      times.append(timeLabel(entry.startedAt, '开始 ', startFormat),
+        timeLabel(entry.endedAt, '结束 ', startFormat));
+      if (start && end) {
+        times.append(element('span', 'timeline-duration', durationLabel(end - start)));
+      }
+      row.append(heading, times);
+      return row;
+    });
+    dom['timeline-list'].replaceChildren(...rows);
+    view.timelineSignature = signature;
+  }
+  dom['timeline-list'].hidden = windows.length === 0;
+  const overlap = Number.isFinite(timeline?.overlapMs)
+    ? '已观测到的重叠 ' + durationLabel(timeline.overlapMs)
+    : '未确认重叠时段';
+  showText(dom['timeline-overlap'], windows.length ? overlap : '');
+  const coverage = [];
+  if (timeline?.gaps) coverage.push('记录不完整 ' + timeline.gaps + ' 段');
+  if (timeline?.limited) coverage.push('仅显示近期记录');
+  showText(dom['timeline-coverage'], coverage.join(' · '));
+}
+
+/** Present recent point observations separately from timed execution intervals. */
 function renderActivity(snapshot) {
   const activity = snapshot.hooks ? selectActivity(snapshot.activity) : [];
-  const latestTool = activity.find(entry => entry.event.includes('ToolUse'));
-  const visible = activity.filter(entry => !entry.event.includes('ToolUse') || entry === latestTool)
-    .slice(0, 10);
+  const visible = activity.slice(0, 3);
   const signature = JSON.stringify(visible);
 
   if (signature !== view.activitySignature) {
     const rows = visible.map(entry => {
-      const childLifecycle = entry.event === 'SubagentStart' || entry.event === 'SubagentStop';
-      const role = roleLabel(entry.role) ?? (childLifecycle ? '子 Agent' : '未知 Agent');
+      const role = roleLabel(entry.role) ?? '未知 Agent';
       const row = element('li', 'activity-row');
       const text = element('p');
-      text.append(element('span', 'activity-actor', role), ` · ${eventNames.get(entry.event)}`);
+      text.append(element('span', 'activity-actor', role), ' ',
+        element('span', 'activity-event', eventNames.get(entry.event)));
       const when = timeValue(entry.at);
       const timestamp = element('time', 'activity-time', when ? clockFormat.format(when) : '');
       if (when) timestamp.dateTime = entry.at;
       row.append(text, timestamp);
-      if (entry === latestTool) {
-        const tool = displayText(entry.tool);
-        const result = entry.event === 'PostToolUseFailure' ? '工具报告错误' : '任务结果未知';
-        row.append(element('p', 'activity-tool', tool ? `${tool} · ${result}` : result));
-      }
       return row;
     });
     dom['activity-list'].replaceChildren(...rows);
     view.activitySignature = signature;
   }
 
-  let notice = '尚未收到 Agent 活动。';
-  if (!snapshot.hooks) notice = '未接入实时 Agent 活动。';
-  if (visible.length) notice = '最近观察到的活动';
+  let notice = '收到了活动信号，尚无可配对的执行时间。';
+  if (!snapshot.hooks) notice = '未接入实时 Agent 活动，执行和重叠时段未知。';
+  if (snapshot.timeline?.windows?.length) {
+    notice = '按 Hook 接收时间记录，区间内可能包含等待。';
+  }
   showText(dom['activity-notice'], notice);
   dom['activity-list'].hidden = visible.length === 0;
 }
@@ -393,6 +444,7 @@ function renderSnapshot(snapshot) {
   const labels = [snapshot.projectName, snapshot.sessionName].map(displayText).filter(Boolean);
   showText(dom['session-label'], labels.join(' / '));
   renderTasks(snapshot.tasks);
+  renderTimeline(snapshot);
   renderActivity(snapshot);
   syncPreview();
 }
@@ -421,6 +473,7 @@ async function loadSnapshot() {
       view.snapshot = null;
       showText(dom['session-label'], '');
       renderTasks([]);
+      renderTimeline({});
       renderActivity({ hooks: false, activity: [] });
       syncPreview();
     }

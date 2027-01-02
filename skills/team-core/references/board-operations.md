@@ -1,6 +1,6 @@
 # Board operations for the Lead
 
-Use only the operation needed for [active coordination](task-coordination.md). For dispatch use the [schedule protocol](orchestration-cli.md#schedule-and-dispatch). For legacy display or a service outage see [presentation and recovery](board-presentation.md).
+Use only the operation needed for [active coordination](task-coordination.md). Use [coordinated execution](orchestration-cli.md#coordinated-execution) for new goals and [single dispatch](orchestration-cli.md#schedule-and-dispatch) for retained packages. For legacy display or a service outage see [presentation and recovery](board-presentation.md).
 
 ## Authority and activation
 
@@ -28,7 +28,7 @@ At authorized execution start or resume apply [owner selection](task-coordinatio
 
 Use `-Help` for current fields. Supply `activate` or `resume`, approved task, exact scope and references, `executionApproved: true`, current profile and actor, and caller-held `leadToken`, `claimToken`, `serviceControlToken` privately. Reuse task ID and credentials on retry. No production writes under an empty scope. After the first milestone use authenticated operations for later progress, submission, release and acceptance.
 
-When supplied, `eligibleRoles` must be exactly `["lead"]` and `allowLeadInline` true. Delegated or mixed-role work, verification, frozen inputs and cross-checkout reads require [prepare and dispatch](orchestration-cli.md#schedule-and-dispatch). On `LEAD_INLINE_TASK_REQUIRED` preserve restrictions. Check historical cards against original approval before a supported amendment. Never erase fields to pass validation.
+When supplied, `eligibleRoles` must be exactly `["lead"]` and `allowLeadInline` true. Delegated or mixed-role work, verification, frozen inputs and cross-checkout reads require [prepare and dispatch](orchestration-cli.md#coordinated-execution). On `LEAD_INLINE_TASK_REQUIRED` preserve restrictions. Check historical cards against original approval before a supported amendment. Never erase fields to pass validation.
 
 ### Preparing a complete request
 
@@ -87,7 +87,7 @@ explicit lifecycle, submission, independent acceptance and maintenance actions.
 | Action | Explicit input and effect |
 | --- | --- |
 | `prepare` | `contractApproved:true` and the complete approved `task`; atomically add and approve a bounded outcome. Candidate `eligibleRoles` do not create an executor. Dependencies may still prevent readiness. |
-| `assign` | Require the [confirmed invitation](orchestration-cli.md#schedule-and-dispatch) for managed delegation. Supply current numeric `taskRevision` and `approvalRevision`, actual registered `workerId`, caller-held `claimToken` and applicable `approvedResponsibilities`. Atomically grant and assign without implicit registration or spawn. |
+| `assign` | Require the [confirmed invitation](orchestration-cli.md#coordinated-execution) for managed delegation. Supply current numeric `taskRevision` and `approvalRevision`, actual registered `workerId`, caller-held `claimToken` and applicable `approvedResponsibilities`. Atomically grant and assign without implicit registration or spawn. |
 | `report` | Current numeric `taskRevision`, actual `workerId`, `assignmentId`, `claimToken` and the milestone fields; route through its registered inline, read-only proxy or lead-recorded mode. Recorded work still requires `reportEvidenceRefs`. Direct workers use their own authenticated `report` transport. |
 
 All three require the usual mutation envelope and current Lead credentials. Each commits one
@@ -161,7 +161,7 @@ Use the operation boundaries below; every logical mutation must authenticate the
 
 | Operation | Authority and effect |
 | --- | --- |
-| `assign`, `record-dispatch`, `claim` | Use [managed dispatch](orchestration-cli.md#schedule-and-dispatch) for new delegated work. Raw operations are transports for confirmed assignments, prior contracts and recovery. A worker may claim only its authorized package. Dispatch states are `planned`, `known`, `failed`, `unknown`; planned/unknown is not a created worker. Reconcile an unknown host outcome before retry. Bind every claim to current generation, task revision, assignment and credential. |
+| `assign`, `record-dispatch`, `claim` | Use [managed dispatch](orchestration-cli.md#coordinated-execution) for new delegated work. Raw operations are transports for confirmed assignments, prior contracts and recovery. A worker may claim only its authorized package. Dispatch states are `planned`, `known`, `failed`, `unknown`; planned/unknown is not a created worker. Reconcile an unknown host outcome before retry. Bind every claim to current generation, task revision, assignment and credential. |
 | `report`, `block`, `submit` | Current assigned writer reports its own progress, blocker or evidence against the current execution. Only progress reporting may change the active execution state; it cannot accept, close, release or broaden authorization. |
 | `lead-proxy-report` | Lead records a readonly worker's report with both actual reporter and Lead recorder in audit history. The proxy worker has no board write credential and cannot gain write paths from proxying. |
 | `ask` | Current assigned writer may ask only about its current task/assignment and current source/authorization revision. It cannot create a grant or change scope. |

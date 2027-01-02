@@ -102,7 +102,25 @@ url = "https://example.com"
   Assert-Condition ($again.action -ceq 'enabled' -and $status.presentation -ceq 'auto') 'Update failed.'
   # Registration proves exact settings, not Hook trust or a visible Desktop panel.
   Assert-Condition ($status.state -ceq 'registered' -and $status.hookCount -eq 9 -and
-    $status.hookTrust -ceq 'not-verified' -and $status.panel -ceq 'not-verified') 'Registration overstated runtime readiness.'
+    $status.hookTrust -ceq 'not-verified' -and $status.panel -ceq 'not-verified' -and
+    -not $status.dispatchSignals) 'Registration overstated runtime readiness.'
+
+  # Dispatch opt-in switches delivery and cancellation to sync without modifying unrelated handlers.
+  $signals = & $configure @selected -Action Enable -DispatchSignals -Presentation Auto
+  $status = & $configure @selected -Action Status
+  Assert-Condition ($signals.dispatchSignals -and $status.dispatchSignals) 'Dispatch opt-in was lost.'
+  $dispatchHooks = Get-Content -LiteralPath $hooks -Raw | ConvertFrom-Json -AsHashtable
+  foreach ($event in 'SubagentStop','PostToolUse','Stop','Interrupt','SessionEnd') {
+    Assert-Condition (-not $dispatchHooks.hooks[$event][-1].hooks[0].async) "Dispatch $event is async."
+  }
+  Assert-Condition ($dispatchHooks.hooks.PreToolUse[-1].hooks[0].async -and
+    $dispatchHooks.hooks.Stop[0].hooks[0].command -ceq 'other-tool') 'Opt-in changed an unrelated handler.'
+  $preserved = & $configure @selected -Action Enable -Presentation Auto
+  Assert-Condition ($preserved.dispatchSignals) 'Re-enabling silently removed existing dispatch opt-in.'
+  $reset = & $configure @selected -Action Enable -DispatchSignals:$false -Presentation Auto
+  $restoredHooks = Get-Content -LiteralPath $hooks -Raw | ConvertFrom-Json -AsHashtable
+  $dispatchRestored = -not $reset.dispatchSignals -and $restoredHooks.hooks.Stop[-1].hooks[0].async
+  Assert-Condition $dispatchRestored 'Explicit dispatch opt-out did not restore the advisory hook profile.'
   # An absent entry point breaks an otherwise intact registration.
   $entry = Join-Path $observer 'mcp.mjs'
   $saved = [IO.File]::ReadAllBytes($entry)

@@ -1,4 +1,4 @@
-/** Receive one bounded native Codex Hook object and record only advisory activity. */
+/** Record bounded native activity and serve explicitly armed scheduling hints to the main turn. */
 import { readConfig } from './config.mjs';
 import { openStore } from './store.mjs';
 
@@ -18,18 +18,32 @@ async function readEvent() {
   return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
 }
 
-/** Do no work for an unavailable or disabled configuration and never create an observer store. */
+/** Existing observation remains independent of the optional, turn-bound delivery path. */
 async function observe() {
   let store;
   try {
     const config = readConfig(process.argv[2]);
     if (!config.enabled) return;
     const event = await readEvent();
-    if (!event) return;
+    if (!event || typeof event !== 'object' || Array.isArray(event)) return;
     store = openStore(config.home, { existingOnly: true });
+    if (config.dispatchSignals === true && store) {
+      try {
+        const binding = { projectRoot: event.cwd, sessionId: event.session_id };
+        const presentation = store.presentation(binding);
+        if (presentation !== 'stopped' && presentation !== 'missing') {
+          const { dispatchSignal } = await import('./dispatch-signal.mjs');
+          const output = dispatchSignal(config.home, event);
+          if (output && store.presentation(binding) === presentation) {
+            process.stdout.write(JSON.stringify(output) + '\n');
+          }
+        }
+      } catch {
+        // A stale authorization, unavailable Board or failed claim cannot stop the turn.
+      }
+    }
     store?.event(event);
   } catch {
-    // This command cannot approve, deny, or delay work based on observation failures.
     // Never emit a raw error: exceptions may include configuration paths or fragments of stdin.
   } finally {
     store?.close();

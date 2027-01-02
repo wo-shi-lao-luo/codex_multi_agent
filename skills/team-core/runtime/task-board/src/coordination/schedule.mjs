@@ -49,6 +49,17 @@ function actionFor(tx, item, seat, busy) {
   if (roleUnresolved(attempts, role) ||
     attempts.some(a => inFlight(a) && a.taskId === task.id)) return 'unresolved';
   if (!worker) return 'spawn';
+  if (role === 'lead') {
+    if (busy.has(worker.executorKey)) return null;
+    // Only an explicitly reapproved revision may replace a stale grant.
+    const grant = tx.grants.get(compositeId(task.id, worker.id));
+    if (grant?.revoked && grant.approvalRevision === task.approvalRevision) return null;
+    try { requireWorkerScope(task, worker); } catch (error) {
+      if (error instanceof BoardError) return null;
+      throw error;
+    }
+    return 'lead';
+  }
   if (worker.executorKey === author || busy.has(worker.executorKey) ||
     !usableSeat(worker) || worker.hostId !== worker.principal?.hostId) return null;
   const grant = tx.grants.get(compositeId(task.id, worker.id));
@@ -68,7 +79,7 @@ function conflicts(tx, a, b) {
 }
 
 /** Report only short codes. Workspace roots, credentials and evidence stay on their original paths. */
-function candidate(tx, task, unlocks, invited) {
+function candidate(tx, task, unlocks, invited, policy) {
   const hold = assignmentBarrier(tx, task);
   if (hold) return { id: task.id, reason: hold.readinessReason };
   try {
@@ -82,6 +93,9 @@ function candidate(tx, task, unlocks, invited) {
     const author = subjectIdentity(tx, task);
     if (task.verification && !author) return { id: task.id, reason: 'SUBJECT_IDENTITY_UNKNOWN' };
     const roles = eligibleRoles(task);
+    if (policy && task.allowLeadInline && !task.verification && task.orchestration.kind !== 'verification' &&
+      (task.orchestration.kind === 'integration' || task.orchestration.interruptible) &&
+      !executionRoots(task).length) roles.push('lead');
     if (!roles.length) return { id: task.id, reason: 'NO_ELIGIBLE_ROLE' };
     const item = { id: task.id, task, author, roles, resources: tx.taskResources.list({ taskId: task.id }),
       priority: Number.isSafeInteger(task.priority) && task.priority > 0 ? task.priority : 0,
@@ -141,7 +155,7 @@ function requestedTasks(tx, ids) {
 }
 
 /** Rank before truncation. Limiting diagnostic rows must never silently drop a higher priority job. */
-export function schedule(tx, input) {
+export function schedule(tx, input, policy, returningCheckerTask) {
   const revision = tx.board.boardRevision;
   if (input.expectedRevision !== undefined && input.expectedRevision !== revision) {
     throw new BoardError('CONFLICT', 'Refresh the scheduling snapshot.', { resync: true });
@@ -149,6 +163,8 @@ export function schedule(tx, input) {
   const limit = input.limit ?? 20;
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) invalid('Limit must be 1–100.');
   const slots = seats(tx, input.slots);
+  // The Lead is additional local capacity, never a spawnable seat.
+  if (policy?.lead) slots.push({ role: 'lead', worker: policy.lead });
   const busy = new Set(occupiedAssignments(tx).map(row => row.executorKey));
   const pending = (tx.board.dispatchAttempts ?? []).filter(inFlight);
   // Pre-claim invitations have no reservation rows. Include their work in every subsequent
@@ -157,7 +173,7 @@ export function schedule(tx, input) {
   for (const attempt of pending) {
     if (attempt.executorKey) busy.add(attempt.executorKey);
   }
-  const tasks = requestedTasks(tx, input.taskIds);
+  const tasks = policy ? policy.taskIds.map(id => tx.tasks.get(id)) : requestedTasks(tx, input.taskIds);
   const unlocks = new Map();
   for (const edge of tx.dependencies.list()) {
     const target = tx.tasks.get(edge.taskId);
@@ -169,22 +185,44 @@ export function schedule(tx, input) {
   const candidates = new Map();
   const blocked = [];
   for (const task of tasks) {
-    const item = candidate(tx, task, unlocks, invited);
+    if (!policy && task.orchestration && task.id !== returningCheckerTask) {
+      blocked.push({ id: task.id, reason: 'MANAGED_GOAL' });
+      continue;
+    }
+    const item = candidate(tx, task, unlocks, invited, policy);
     if (item.reason) {
       blocked.push(item);
       continue;
     }
     item.actions = slots.map(seat => actionFor(tx, item, seat, busy));
     // A verified reusable executor is cheaper than a fresh thread; rematching is still possible.
-    item.options = ['assign', 'grant', 'spawn'].flatMap(action =>
+    item.options = ['assign', 'grant', 'spawn', 'lead'].flatMap(action =>
       item.actions.flatMap((value, index) => value === action ? [index] : []));
+    if (policy) {
+      const { kind } = task.orchestration;
+      item.development = kind === 'development';
+      item.tier = kind === 'integration' || kind === 'repair' ? 0 : kind === 'verification' ? 1 : 2;
+    }
     candidates.set(item.id, item);
   }
-  const plan = chooseBatch([...candidates.values()], slots, (a, b) => conflicts(tx, a, b));
+  const plan = chooseBatch([...candidates.values()], slots, (a, b) => conflicts(tx, a, b),
+    policy?.remaining, policy?.unblock);
+  // A blocked sibling, WIP limit or path conflict can leave just one useful job.
+  // Keep it local when authorized. Integration also gets first use of a free Lead.
+  const local = slots.findIndex(seat => seat.role === 'lead');
+  if (local >= 0 && !plan.selected.some(choice => choice.slot === local)) {
+    const fill = plan.selected.find(({ id }) => {
+      const item = candidates.get(id);
+      return item.actions[local] === 'lead' &&
+        (plan.selected.length === 1 || item.task.orchestration.kind === 'integration');
+    });
+    if (fill) fill.slot = local;
+  }
   const selected = plan.selected.map(({ id, slot }) => {
     const { task, actions } = candidates.get(id);
     const { role, worker } = slots[slot];
-    return { id, slot, role, action: actions[slot], ...(worker && { workerId: worker.id }),
+    return { id, slot, role, action: role === 'lead' ? 'lead' : actions[slot], ...(worker && { workerId: worker.id }),
+      ...(policy?.unblock.has(id) && candidates.get(id).development && { reason: 'verification-prerequisite' }),
       taskRevision: task.taskRevision, approvalRevision: task.approvalRevision,
       inputRevision: task.inputRevision, workspaceId: task.workspaceId,
       ...(task.estimateMinutes && { estimatedMinutes: candidates.get(id).estimatedMinutes }),
@@ -193,13 +231,14 @@ export function schedule(tx, input) {
   });
   const deferred = plan.deferred.slice(0, limit).map(({ id, reason }) => {
     const item = candidates.get(id);
+    if (reason === 'wip-limit') return { id, reason, roles: item.roles };
     if (input.slots === undefined) reason = 'capacity-unknown';
     else if (!slots.length) reason = 'capacity';
     else if (!item.options.length && item.actions.includes('unresolved')) reason = 'dispatch-unresolved';
     return { id, reason, roles: item.roles.slice(0, 10) };
   });
   return { revision, pending: pending.map(({ attemptId, taskId, role, status }) =>
-    ({ attemptId, taskId, role, status })), availableSlots: input.slots === undefined ? null : slots.length,
+    ({ attemptId, taskId, role, status })), availableSlots: input.slots === undefined ? null : input.slots.length,
     candidateCount: candidates.size, blockedCount: blocked.length, selected, deferred,
     blocked: blocked.slice(0, limit), truncated: blocked.length > limit || plan.deferred.length > limit };
 }
@@ -207,14 +246,19 @@ export function schedule(tx, input) {
 /** Issue one host invitation from the exact observed snapshot. Recompute after each outcome.
  * The native Lead must still start/resume the role and prove which identity accepted.
  */
-export function dispatchNext(tx, input) {
+export function dispatchNext(tx, input, returningCheckerTask) {
   if (!Number.isSafeInteger(input.expectedRevision) || !Array.isArray(input.slots)) {
     invalid('Dispatch requires a fresh revision and observed free slots.');
   }
-  const { selected } = schedule(tx, input);
+  const { selected } = schedule(tx, input, undefined, returningCheckerTask);
   const selection = selected.find(item => item.id === input.taskId && item.role === input.role &&
     item.slot === input.slot);
   if (!selection) throw new BoardError('CONFLICT', 'Refresh the next available dispatch.');
+  return inviteSelection(tx, input, selection);
+}
+
+/** The caller has recomputed this exact selection in the same write transaction. */
+export function inviteSelection(tx, input, selection) {
   verifyDispatchInputs(tx, selection, input.workspaceChecks);
   tx.board.managedDispatch = true;
   const { attempt } = recordDispatch(tx, {

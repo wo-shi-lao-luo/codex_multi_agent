@@ -117,6 +117,13 @@ foreach ($term in @('board-operations.md#unified-activation-entry','board-presen
   Require ($contract.Contains($term)) "BA17: coordination routing missing: $term"
 }
 Require ($operations.Contains('orchestration-cli.md#schedule-and-dispatch')) 'BA17: legacy dead end'
+# Retaining a single-task recovery route must not redirect new goals into that path.
+foreach ($guide in @($operations, $contract)) {
+  Require ($guide.Contains('orchestration-cli.md#coordinated-execution')) 'BA17: new goal dead end'
+}
+foreach ($step in @('start','status','next','bind','result','arm','disarm')) {
+  Require ($commands.Contains("orchestrate-$step")) "BA17: missing goal operation $step"
+}
 Require (-not ($contract -match '(?m)^#+ (Service execution and recovery|Target-session panel verification|Task synchronization CLI)')) 'BA17: operator manual leaked back into core'
 # BA18: delegation and investigation must not reintroduce full-book reads.
 foreach ($workflow in @('team-dev','team-plan','team-review','team-debug','team-improve')) {

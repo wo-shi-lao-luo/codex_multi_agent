@@ -7,7 +7,7 @@ import { executionRoots, verifyDispatchInputs } from './dispatch-inputs.mjs';
 import { dispatchUnknown, roleUnresolved, usableSeat } from './dispatch.mjs';
 import { resourcesAvailable } from './resources.mjs';
 import { schedule } from './schedule.mjs';
-import { summarizePhases } from './dispatch-metrics.mjs';
+import { isPhaseCheckpoint, summarizePhases } from './dispatch-metrics.mjs';
 
 const validId = value => typeof value === 'string' && value.trim() && value.length <= 160;
 
@@ -120,28 +120,58 @@ export function idleCandidates(tx, attempts) {
   return [...candidates.values()];
 }
 
-/** Pair only durable audit events for the same attempt and assignment. Milliseconds measure
- * Board commits, including all delay between them. They do not isolate actual host runtime.
+/** A duration requires two commits. Atomic recheck binding has no separate start/end timing. */
+function boardElapsed(start, end) {
+  if (!start || !end || end.index <= start.index || end.time < start.time) {
+    return { elapsedMs: null, state: 'unknown' };
+  }
+  if (start.operationId && start.operationId === end.operationId) {
+    return { elapsedMs: null, state: 'same-commit' };
+  }
+  if (end.time === start.time && (!start.operationId || !end.operationId)) {
+    return { elapsedMs: null, state: 'unknown' };
+  }
+  return { elapsedMs: end.time - start.time, state: 'observed' };
+}
+
+/** Pair durable Board events for the same task, attempt and assignment. These observations
+ * include all delay between Board commits and cannot establish actual host execution timing.
  */
 function observedTimings(events, attempts) {
   const plannedAt = new Map();
+  const boundAt = new Map();
   const claims = new Map();
-  for (const { type, at, data } of events) {
+  const firstPhase = new Map();
+  for (const [index, event] of events.entries()) {
+    const { type, at, data, operationId } = event;
     const time = Date.parse(at);
-    if (!Number.isFinite(time)) continue;
-    if (type === 'record-dispatch' && data?.attempt?.status === 'planned') {
-      plannedAt.set(data.attempt.attemptId, time);
+    if (!Number.isFinite(time) || !data) continue;
+    if (type === 'record-dispatch' && data.attempt) {
+      const { attemptId, taskId, status } = data.attempt;
+      if (status === 'planned') plannedAt.set(attemptId, { taskId, time, operationId, index });
+      if (status === 'known') boundAt.set(attemptId, { taskId, time, operationId, index });
     }
-    if (type === 'dispatch-claimed' && data?.assignmentId && data.attemptId) {
-      claims.set(data.attemptId, { assignmentId: data.assignmentId, time });
+    const { assignmentId, attemptId, taskId } = data;
+    if (type === 'dispatch-claimed' && assignmentId && attemptId) {
+      claims.set(attemptId, { assignmentId, taskId, time, operationId, index });
+    }
+    if (assignmentId && isPhaseCheckpoint(event) && !firstPhase.has(assignmentId)) {
+      firstPhase.set(assignmentId, { taskId, time, operationId, index });
     }
   }
-  return attempts.map(({ attemptId, assignmentId }) => {
-    const planned = plannedAt.get(attemptId);
-    const claimed = claims.get(attemptId);
-    const inviteToClaimMs = Number.isFinite(planned) && claimed && claimed.assignmentId === assignmentId &&
-      claimed.time >= planned ? claimed.time - planned : null;
-    return { attemptId, inviteToClaimMs };
+  return attempts.map(({ attemptId, taskId, assignmentId }) => {
+    const sameTask = mark => mark?.taskId === taskId ? mark : undefined;
+    const planned = sameTask(plannedAt.get(attemptId));
+    const bound = sameTask(boundAt.get(attemptId));
+    const claim = sameTask(claims.get(attemptId));
+    const claimed = claim?.assignmentId === assignmentId ? claim : undefined;
+    return {
+      attemptId,
+      inviteToBind: boardElapsed(planned, bound),
+      inviteToClaim: boardElapsed(planned, claimed),
+      bindToClaim: boardElapsed(bound, claimed),
+      claimToFirstPhaseReport: boardElapsed(claimed, sameTask(firstPhase.get(assignmentId))),
+    };
   });
 }
 
@@ -169,10 +199,19 @@ export function dispatchStatus(tx, input) {
     return { attemptId, taskId, role, workerId, status, pending: inFlight(attempt),
       assignmentId: assignmentId ?? null, assignmentActive: assigned?.active ?? null };
   });
-  const events = tx.dispatchEvents?.() ?? [];
-  const timings = observedTimings(events, attempts);
-  const observation = summarizePhases(events, taskId,
-    input.attemptId === undefined ? undefined : attempts[0]?.assignmentId ?? null);
+  const audit = tx.dispatchEvents?.();
+  const events = Array.isArray(audit) ? audit : audit?.events ?? [];
+  const boardTimings = observedTimings(events, attempts);
+  const timings = boardTimings.map(({ attemptId, inviteToClaim }) => ({
+    attemptId,
+    inviteToClaimMs: inviteToClaim.elapsedMs,
+  }));
+  const assignmentId = input.attemptId === undefined ? undefined : attempts[0]?.assignmentId ?? null;
+  const observation = summarizePhases(events, taskId, assignmentId, {
+    assignments: tx.assignments.list(),
+    eventLimit: audit?.eventLimit,
+    truncated: audit?.truncated ?? null,
+  });
   return {
     revision: tx.board.boardRevision,
     attempts: projections,
@@ -188,8 +227,10 @@ export function dispatchStatus(tx, input) {
       counts,
       observation,
       timings,
+      boardTimings,
       timingSampleCount: timings.filter(row => row.inviteToClaimMs !== null).length,
-      timingSource: tx.dispatchEvents ? 'board-audit' : null,
+      timingSource: audit ? 'board-audit' : null,
+      hostTimingSource: null,
     },
   };
 }

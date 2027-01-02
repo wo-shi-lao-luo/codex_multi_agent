@@ -26,6 +26,23 @@ function write(operation, required = [], optional = [], conditions = lead) {
   entry(operation, [...mutation, ...required], optional, conditions);
 }
 
+// A prepared goal is a group of normal tasks. Only a new next receipt authorizes host action.
+const planning = ['slots', 'leadAvailable'];
+write('orchestrate-start', ['goalId', 'contractApproved', 'packages'],
+  [...planning, 'serialReason', 'recheckAt', 'wipLimit']);
+entry('orchestrate-status', ['actorId', 'goalId'], [...planning, 'expectedRevision'], lead,
+  'Read-only goal preview. Lead availability is separate from up to six observed worker seats.');
+write('orchestrate-next', ['goalId', 'expectedRevision', 'slots', 'evidenceRefs'],
+  ['leadAvailable', 'leadClaimToken', 'workspaceChecks', 'provider']);
+write('orchestrate-bind', ['goalId', 'attemptId', ...task, 'approvalRevision', 'workerId',
+  'role', 'hostId', 'status', 'capacityObservation', 'capacityObservation.available',
+  'capacityObservation.evidenceRefs', 'evidenceRefs'], ['worker', 'claimToken']);
+write('orchestrate-result', ['goalId', 'report'], [...planning, 'release']);
+entry('orchestrate-arm', ['actorId', 'generation', 'expectedRevision', 'goalId', 'turnId',
+  'agentIds', 'observerConfig'], ['allowStop', 'slots'], lead,
+  'Opt-in local reminder for bound active children only. Never starts or accepts work.');
+entry('orchestrate-disarm', ['actorId', 'generation', 'turnId', 'observerConfig'],
+  ['expectedRevision'], lead, 'Revoke a turn before pausing or ending a run.');
 entry('schedule', ['actorId'], ['slots', 'taskIds', 'expectedRevision', 'limit'], lead,
   'Read-only Lead preview. Supply at most six observed free seats {role, workerId?}. '
   + 'Omitted slots mean unknown capacity. A missing workerId proposes a new native role. '
@@ -291,11 +308,20 @@ commands.at(-1).notes = 'decision=abandon-unknown requires matching stopped-owne
 // Additive, machine-readable shapes for the easily confused execution fields.
 const string = { type: 'string', minLength: 1 };
 const integer = { type: 'integer', minimum: 1 };
+commands.find(c => c.operation === 'orchestrate-start').notes =
+  'Approve ordered {task,kind,interruptible?} packages. A first single package needs serialReason and recheckAt. '
+  + 'Use development, integration, verification, repair or design. WIP limit 1–7 applies to development.';
+commands.find(c => c.operation === 'orchestrate-next').notes =
+  'Supply a fresh revision; include leadClaimToken when Lead is selected. workspaceChecks keyed by task ID. '
+  + 'Only native provider. Launch returned actions once, bind real identities before handing off writes.';
+commands.find(c => c.operation === 'orchestrate-result').notes =
+  'report includes workerId and the normal report/block/submit fields. Release only a stopped submission. '
+  + 'Outer Lead credential required. No implicit acceptance.';
 for (const command of commands) {
   const fields = [...command.requiredFields, ...command.optionalFields];
   command.fieldTypes = {};
   if (fields.includes('capacityObservation.available')) {
-    const bind = ['dispatch-bind', 'recheck-start'].includes(command.operation);
+    const bind = ['dispatch-bind', 'orchestrate-bind', 'recheck-start'].includes(command.operation);
     command.fieldTypes.status = bind ? { const: 'known' } : { enum: ['planned', 'known', 'unknown', 'failed'] };
     command.fieldTypes['capacityObservation.available'] = {
       type: ['boolean', 'null'], ...(bind && { const: true }),

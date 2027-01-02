@@ -9,7 +9,7 @@ The Lead owns the requested outcome through [execution and handoff](../team-core
 
 Resolve [task document selection](../team-task-docs/SKILL.md#select-the-document-path) once. For adopted documents use the [receiving check](../team-task-docs/SKILL.md#receive-the-document-set) when context changes. Reuse approved decisions.
 
-At execution start or resume, apply the [development observer checkpoint](../team-core/references/task-coordination.md#development-observer). For coordinated or existing legacy work, apply its [legacy activation and synchronization contract](../team-core/references/task-coordination.md#unified-activation-entry). Report actual outcomes and blockers.
+At execution start or resume, apply the [development observer checkpoint](../team-core/references/task-coordination.md#development-observer). For coordinated or existing legacy work, apply its [coordination and synchronization contract](../team-core/references/task-coordination.md#unified-activation-entry). Report actual outcomes and blockers.
 
 For frontend/backend changes, use the shared [risk-proportional web engineering guide](../team-core/references/web-engineering.md) only to select guidance relevant to the actual client, service, data, and side-effect boundaries. Pass the same material risks to whichever Developer, Tester, and Reviewer roles are assigned within the existing Work contract and packet; this adds no role or workflow stage.
 
@@ -32,7 +32,7 @@ source delivery, route the bounded read-only assessment through
 [Git delivery contract](../team-core/references/git-delivery.md). Ordinary edits do
 not trigger this route; delivery execution still needs its own authority.
 
-Keep one task and one source of evidence for serial work. For substantial development, apply the [split decision](../team-core/references/orchestration.md#split-decision) **before** claiming a broad scope. Arrange the first contract and risk-based test design early. Explicitly delegate ready independent packages to named subagents when supported.
+Choose either path before claiming a broad scope. Keep a bounded serial task with the Lead and one source of evidence. For substantial development, apply the [split decision](../team-core/references/orchestration.md#split-decision): identify independently ready outputs, narrow owners and test design early. Delegate useful ready packages when supported; keep interruptible integration or distinct implementation work with the Lead. Reassess at interface freeze and when work becomes ready.
 
 ## Establish the work
 
@@ -66,7 +66,7 @@ Require each author to exercise their boundary before integration under the [dev
 
 When resuming a broad task or discovering a new independent deliverable mid-flight, [reassess the remaining work](../team-core/references/orchestration.md#replanning-active-work) before continuing under the original write scope.
 
-Resolve only the dependencies needed for the next increment. On concurrent work run the [dispatch loop](../team-core/references/orchestration.md#dispatch-loop) at meaningful changes. Integrate verified increments, overlap independent work with testing and [route defects back](../team-core/references/orchestration.md#pipeline-and-defect-return). For migrations or missed checkpoints use [migration batching](../team-core/references/execution-contract.md#migration-batches-and-progress) and [Lead progress inquiries](../team-core/references/role-routing.md#lead-progress-inquiries).
+Resolve only the dependencies needed for the next increment. On concurrent work run the [dispatch loop](../team-core/references/orchestration.md#dispatch-loop) at meaningful changes. Follow the [pipeline](../team-core/references/orchestration.md#pipeline-and-defect-return) from author checks through frozen integration, independent testing and defect return. Advance only work independent of pending results. For migrations or missed checkpoints use [migration batching](../team-core/references/execution-contract.md#migration-batches-and-progress) and [Lead progress inquiries](../team-core/references/role-routing.md#lead-progress-inquiries).
 
 Use separate Testers for independent gates or distinct ready risk checks that benefit from parallel work. The Lead can self-check serial work. A Lead self-check is not independent evidence. Every material implementation still receives independent `team-reviewer` review. Include `team-database-specialist` for material data work. The Lead de-duplicates findings, assigns focused fixes, and keeps the original owner responsible for the changed boundary.
 
@@ -84,7 +84,7 @@ At handoff [explain confirmed escapes and verify feedback status](../team-core/r
 
 ## Return paths
 
-For implementation backchecks and independent review, follow the internal mode of the [shared code-review method](../team-core/references/code-review-method.md). Hand off approved intent, the exact source snapshot, actual verification and known gaps; inspect structure/reuse and replaced-code lifecycle. Keep self-check labeled non-independent. When using legacy coordination, declare due independent Board checks before execution and consume actual checker submissions at acceptance. All execution paths retain their required independent review and acceptance gates. Preserve human-decision restrictions and route must-fix findings to the authorized writer, with affected retest/rereview. Read-only review grants no rewrite or repository-cleanup authority.
+For implementation backchecks and independent review, follow the internal mode of the [shared code-review method](../team-core/references/code-review-method.md). Hand off approved intent, the exact source snapshot, actual verification and known gaps; inspect structure/reuse and replaced-code lifecycle. Keep self-check labeled non-independent. When using coordination, declare due independent Board checks before execution and consume actual checker submissions at acceptance. All execution paths retain their required independent review and acceptance gates. Preserve human-decision restrictions and route must-fix findings to the authorized writer, with affected retest/rereview. Read-only review grants no rewrite or repository-cleanup authority.
 
 - New scope, contract, or ownership concern → update the Work contract before continuing.
 - Failed verification or valid review finding → assign a focused return to Execute, then rerun the affected verification.

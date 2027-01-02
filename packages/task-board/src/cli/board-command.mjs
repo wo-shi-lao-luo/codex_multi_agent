@@ -9,6 +9,7 @@ import { serve } from '../server/server.mjs';
 import { dataLifecycleOperations, executeDataLifecycle, validateDataLifecycleInput,
   dataLifecycleDestinations } from './data-lifecycle.mjs';
 import { maintenanceOperations, maintenanceCommand } from './maintenance.mjs';
+import { executeSignalCommand, signalOperations } from './orchestration.mjs';
 import { protectArtifacts } from '../coordination/artifact-protection.mjs';
 
 import { validateSessionInitialization } from '../domain/session.mjs';
@@ -17,8 +18,9 @@ import { canonical } from '../domain/identity.mjs';
 // Reuse this list for artifact protection, storage open mode and dispatch. A new read must
 // never fall through to operation logging or .gitignore maintenance.
 const queries = new Set(['show', 'source-check', 'ready', 'status', 'inbox', 'workspaces',
-  'schedule', 'dispatch-plan', 'dispatch-status', 'replan-preview', 'workspace-preflight']);
-const reads = new Set([...queries, 'inspect', 'maintenance-status', 'diagnose']);
+  'schedule', 'dispatch-plan', 'dispatch-status', 'replan-preview', 'workspace-preflight',
+  'orchestrate-status']);
+const reads = new Set([...queries, ...signalOperations, 'inspect', 'maintenance-status', 'diagnose']);
 
 export async function executeBoardCommand(location, operation, input, { cwd }) {
   let board;
@@ -78,7 +80,7 @@ export async function executeBoardCommand(location, operation, input, { cwd }) {
       reply = success(board, operation, { restored: true, reconciliationRequired: true });
     } else {
       board = storage.openBoard({ ...location,
-        readOnly: queries.has(operation) || operation === 'inspect' });
+        readOnly: queries.has(operation) || signalOperations.has(operation) || operation === 'inspect' });
       if (operation === 'session-sync') {
         reply = board.syncSession({ request: input, requestHash: hash(canonical({ operation, input })) });
       } else if (queries.has(operation)) {
@@ -91,6 +93,9 @@ export async function executeBoardCommand(location, operation, input, { cwd }) {
             throw new BoardError('CONFLICT', 'Task history changed during the read.', { resync: true });
           }
         }
+        reply = success(board, operation, view.result, view.metadata);
+      } else if (signalOperations.has(operation)) {
+        const view = await executeSignalCommand(board, location, operation, input, { verifyLead });
         reply = success(board, operation, view.result, view.metadata);
       } else if (operation === 'inspect') {
         verifyLead(board, input);
@@ -137,9 +142,9 @@ function success(handle, name, result, metadata = handle.metadata()) {
 }
 
 /** Service and maintenance entrypoints require the current coordinator credential and generation. */
-function verifyLead(handle, input) {
-  const metadata = handle.metadata();
-  if (metadata.leadId !== input.actorId || metadata.leadTokenHash !== hash(input.leadToken ?? '')) {
+function verifyLead(handle, input, metadata = handle.metadata()) {
+  const token = typeof input.leadToken === 'string' ? input.leadToken : '';
+  if (metadata.leadId !== input.actorId || metadata.leadTokenHash !== hash(token)) {
     throw new BoardError('UNAUTHORIZED', 'Lead authority is required.');
   }
   if (input.generation !== undefined && input.generation !== metadata.generation) {

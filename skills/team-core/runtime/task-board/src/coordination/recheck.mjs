@@ -32,7 +32,8 @@ export function recheckStart(tx, input, context, mutate) {
 
   // Recompute against current reservations. No caller-selected slot, task filter or registration.
   const slots = [{ role: worker.role, workerId: worker.id }];
-  mutate(tx, 'dispatch-next', { ...input, slots, slot: 0, taskIds: [task.id] }, context);
+  mutate(tx, 'dispatch-next', { ...input, slots, slot: 0, taskIds: [task.id] },
+    { ...context, returningCheckerTask: task.id });
   return mutate(tx, 'dispatch-bind', { ...input, status: 'known' }, context);
 }
 

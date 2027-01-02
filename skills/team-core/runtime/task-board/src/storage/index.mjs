@@ -21,6 +21,23 @@ export { openMaintenanceBoard } from './maintenance-board.mjs';
 export { restoreMigrationBackup2To3 } from './legacy-recovery.mjs';
 export { restoreMigrationBackup3To4 } from './legacy-recovery.mjs';
 
+/** Read a board-wide audit window and check one extra row to detect a truncated prefix. */
+function readDispatchEvents(db) {
+  const eventLimit = 600;
+  const rows = db.prepare(`SELECT operation_id, payload FROM audit_events
+    WHERE type IN ('record-dispatch', 'dispatch-claimed', 'dispatch-phase',
+      'return', 'reopen', 'transfer', 'replan-apply')
+    ORDER BY sequence DESC LIMIT ?`).all(eventLimit + 1);
+  return {
+    eventLimit,
+    truncated: rows.length > eventLimit,
+    events: rows.slice(0, eventLimit).reverse().map(row => ({
+      ...JSON.parse(row.payload),
+      operationId: row.operation_id,
+    })),
+  };
+}
+
 /** Wrap one validated connection. No operation keeps a read transaction alive across event delivery. */
 function boardHandle(db, paths, { readOnly = false, testHooks = {}, sessionKey } = {}) {
   let inTransaction = false;
@@ -44,10 +61,7 @@ function boardHandle(db, paths, { readOnly = false, testHooks = {}, sessionKey }
         assertSession(board, sessionKey);
         tx = { board, ...repositories(db),
           // A status query must use the same read snapshot as the attempts it describes.
-          dispatchEvents: () => db.prepare(`SELECT payload FROM audit_events
-            WHERE type IN ('record-dispatch', 'dispatch-claimed', 'dispatch-phase',
-              'return', 'reopen', 'transfer', 'replan-apply')
-            ORDER BY sequence DESC LIMIT 600`).all().reverse().map(row => JSON.parse(row.payload)),
+          dispatchEvents: () => readDispatchEvents(db),
         };
         beginWorkspaceObservation(tx);
         const result = callback(tx);

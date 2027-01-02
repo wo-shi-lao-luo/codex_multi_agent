@@ -25,6 +25,6 @@ For a delegated assignment, pass the scope, acceptance checks and resolved Skill
 
 ## Output contract
 
-For each new instruction during ongoing work, apply [task synchronization and truthful executor focus](../team-core/references/task-coordination.md#new-instruction-synchronization-checkpoint). For substantial development use the [split decision](../team-core/references/orchestration.md#split-decision) before reserving scope, even for a single request. Delegate independently ready packages to named subagents within host permission. Keep a truly serial task direct and respect [independent gates](../team-core/references/role-routing.md#delegation-necessity-checkpoint).
+For each new instruction during ongoing work, apply [task synchronization and truthful executor focus](../team-core/references/task-coordination.md#new-instruction-synchronization-checkpoint). Select direct or coordinated work using the [split decision](../team-core/references/orchestration.md#split-decision) before reserving scope, even for a single request. Follow the selected path through Team development. Respect [independent gates](../team-core/references/role-routing.md#delegation-necessity-checkpoint).
 
 Report actual checks, gaps, authority and invoked roles (or none) in the existing handoff. Distinguish evidence from inferred runtime behavior. Follow [feedback recording](../team-core/references/feedback-recording.md) once at the primary workflow close when applicable.

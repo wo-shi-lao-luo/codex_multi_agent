@@ -28,7 +28,7 @@ Use the [improvement loop](../team-core/references/improvement-loop.md) for disc
 For each selected item use only the needed stage. Carry the approved scope, remaining budget, one issue history and original success criterion through transitions:
 
 1. Use [diagnosis](../team-debug/SKILL.md) for an uncertain cause. An experiment requires appropriate access. Return to discovery after a read-only finding.
-2. For authorized changes follow [development](../team-dev/SKILL.md), including task document selection once for the material objective, relevant project rules, developer checks, integration and independent gates. Use the light path where eligible. Do not turn each finding into a new project or repeat satisfied gates.
+2. For authorized changes follow [development](../team-dev/SKILL.md), including task document selection once for the material objective, relevant project rules, developer checks, integration and independent gates. Apply its split decision to the ready findings together. Use the light path where eligible. Do not turn each finding into a new project or repeat satisfied gates.
 3. Apply [review](../team-review/SKILL.md) to a concrete reviewable scope and [test acceptance](../team-core/references/test-acceptance-contract.md) to affected behavior. Route defects to the responsible owner. Resume the parent loop with the observed result, including failures.
 
 ## Output contract

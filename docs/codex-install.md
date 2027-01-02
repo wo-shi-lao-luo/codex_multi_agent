@@ -126,6 +126,8 @@ The selected presentation defaults to `Auto`. Use `Manual` for on-request displa
 
 The registration adds a marked `mcp_servers.team_observer` entry to `config.toml` and the Kit's own Hook groups to `hooks.json`. Existing Hook groups and settings are preserved. A conflicting registration, edited Kit entry, inline TOML Hook configuration, or unsafe path is reported for inspection. The installer never edits Hook trust. Review and trust the exact definitions using the Codex Hook interface for your client, then start a new session to check whether the MCP and events are available. See the [Codex Hooks guide](https://learn.chatgpt.com/docs/hooks).
 
+For optional native scheduling reminders on an installed Kit, preview `./scripts/configure-team-observer.ps1 -Action Enable -Presentation Auto -DispatchSignals -WhatIf`. After approval, repeat without `-WhatIf` and review the changed Hook definitions in Codex. Check `dispatchSignals` with `-Action Status`. To disable reminders while keeping observation, use `-Action Enable -Presentation Auto -DispatchSignals:$false`. The [Lead dispatch contract](../skills/team-core/references/orchestration-cli.md#coordinated-execution) requires an exact active session, turn and worker binding. Registration alone cannot start a worker.
+
 Use the standalone registration command with an already installed Observer-capable Kit. These commands use the same `-CodexHome` and `-AgentsHome` options as installation.
 
 ```powershell
