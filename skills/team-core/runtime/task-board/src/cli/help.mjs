@@ -46,11 +46,14 @@ entry('orchestrate-disarm', ['actorId', 'generation', 'turnId', 'observerConfig'
 entry('schedule', ['actorId'], ['slots', 'taskIds', 'expectedRevision', 'limit'], lead,
   'Read-only Lead preview. Supply at most six observed free seats {role, workerId?}. '
   + 'Omitted slots mean unknown capacity. A missing workerId proposes a new native role. '
-  + 'Selection never registers, grants, claims or starts work. Reconcile after changes.');
+  + 'Selection respects remaining Board invitation capacity and never starts work. Reconcile after changes.');
 commands.push({ ...structuredClone(commands.at(-1)), operation: 'dispatch-plan' });
 commands.at(-1).notes += ' Also returns idle registered candidates. Verify host availability separately.';
-entry('dispatch-status', ['actorId'], ['attemptId', 'taskId'], lead,
-  'Read-only Board observations. Idle candidates do not establish host capacity. '
+entry('dispatch-status', ['actorId'], ['attemptId', 'taskId', 'before'], lead,
+  'Capacity counts outstanding invitations across this Board, not lifetime attempts or running workers. '
+  + 'Use pendingIds for reconciliation. Latest 100 matches and timings; use nextBefore as before '
+  + 'with the same task filter for older pages. Counts cover all matches. '
+  + 'Read-only Board observations. Idle candidates do not establish host capacity. '
   + 'Invite-to-claim milliseconds include coordination and host delay. Missing evidence yields null. '
   + 'Reported phases and overlap cover bounded Board checkpoints only. modelUsage is unknown.');
 entry('replan-preview', ['actorId', ...task, 'assignmentId', 'remaining', 'children', 'checkpoint'],

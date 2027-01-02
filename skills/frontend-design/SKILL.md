@@ -1,6 +1,6 @@
 ---
 name: frontend-design
-description: Design and assess web interfaces and user flows with clear hierarchy, consistent styling and usable interactions. Use for UI/UX design, rendered-page assessment and interaction diagnosis; pair with frontend-engineering when implementing, not for backend-only work or inferred redesigns.
+description: Design and assess the visual presentation of user interfaces. Use for composition, hierarchy, typography, color, responsive layout, component presentation and rendered critique. Pair with ux-design for material interaction decisions and frontend-engineering for implementation.
 ---
 
 # Frontend design
@@ -9,28 +9,26 @@ Apply the shared [execution contract](../team-core/references/execution-contract
 
 ## When to activate
 
-Use for design proposals when the user asks to design or adjust a page, for a missing page in an actual UI task, or for general design consultation. For implementation work, use the established visual baseline while creating or changing visible layout, content hierarchy, styling or interaction. A routine bug fix or incidental cleanup without explicit design intent does not trigger a separate Designer. For small work, reuse the existing baseline and inspect only the affected result; do not restart design discovery. Pure backend work and logic-only changes without UI impact do not need this design process.
+Use for a design proposal, an assigned visual assessment or implementation that changes the rendered layout, hierarchy or style. For small changes, reuse the current baseline and inspect the affected result. Select the owner under the UI delivery contract.
 
 ## Choose the design scope
 
 Use the user's goal and the existing product to choose the work. "Clean", "bold" or "simple" describe an outcome. They do not authorize removing features or replacing the design.
 
-- **New page or redesign.** Extend an established product language on a new page. Follow a replacement direction the user already chose. When there is a real choice, compare distinct compositions with the same representative content. Vary what anchors the view, how users move through it and how much stays visible. A color swap alone is insufficient. Record the chosen direction and any material trade-off in the existing brief. For a rejected design, identify what failed and change that underlying choice while retaining product requirements, content, behavior and explicit brand constraints.
-- **Local refinement or simplification.** Keep the accepted structure for a focused change. For explicit simplification, identify what competes with the main action. Merge repeated information or defer secondary controls only when their entry, state, errors and recovery remain discoverable. Preserve the user's place and unfinished work.
+- **New page or redesign.** Extend the established product language or follow the chosen replacement direction. When a composition decision is open, compare meaningful differences in emphasis, grouping and layout with the same representative content. Record the selected direction and trade-off. When refining a rejected direction, address the specific visual problem and preserve product and brand requirements.
+- **Local refinement or simplification.** Work in the accepted structure. Look for competing emphasis, redundant framing and presentation that separates related content. If the proposal changes actions, information placement or state, apply [UX design](../ux-design/SKILL.md).
 - **Critique, brief or preview.** Deliver only the requested assessment, direction or isolated preview. Reuse accepted decisions across handoffs. Keep previews within the assigned files. Get separate authorization before changing production code, installing tools, uploading project material or creating lasting design records.
 
 ## Establish a lightweight baseline
 
 Read the UI brief and inspect available existing pages, components and style definitions before designing. Identify the audience, primary task, content priorities and supported screens. Preserve explicit user choices and established brand language. References guide relevant qualities, not wholesale copying of content or assets.
 
-Use [task-driven design and evaluation](../team-core/references/ui-design-and-evaluation.md)
-when defining a material flow or diagnosing UI/UX. Trace the user's starting state,
-object/scope, action, visible consequence and next/recovery step. Use that chain to
-set information priority, layout and component states; typography and spacing alone
-do not define the design. Reuse the existing brief rather than creating another
-mandatory document, and preserve the product's supported sizes and visual baseline.
+Use the accepted journey and content priorities to establish what should draw
+attention, which items should read together and how the layout responds. Resolve
+material interaction and recovery decisions using [UX design](../ux-design/SKILL.md#when-to-activate).
+Capture the result in the existing UI brief.
 
-Choose an emphasis that suits the work. A service page might lead with a concrete outcome and supporting proof. A reading view needs a comfortable measure and easy scanning. An editor should give the work itself room and keep the next action within reach. For example, compare a document with inline feedback against a side-by-side review when users must reconcile two versions. Test which keeps the relevant passage visible on a narrow screen.
+Choose visual emphasis that suits the work. A service page might lead with a concrete outcome and supporting proof. A reading view needs comfortable measure and easy scanning. An editor needs room for the content and a clear visual relationship between the selected object and its controls.
 
 Without an established system, describe a concise baseline for the brief: type hierarchy, spacing rhythm, content width/grid, density, neutral and accent colors, status colors, borders/radii and component states. Implement reusable tokens/components only when implementation is assigned. Prefer familiar, clear interaction patterns and a restrained, coherent appearance. Choose density for the task: an operations table is not a marketing hero. Do not impose gradients, giant headlines, identical cards or decorative animation on every brief.
 
@@ -42,7 +40,7 @@ Prefer suitable existing libraries and assets. For third-party code/assets, appl
 - Establish reading order and one clear primary action per context; visually distinguish secondary/destructive actions. Group related controls and place labels/errors near their fields.
 - Use deliberate alignment, a consistent spacing scale and a readable type hierarchy. Keep line lengths and contrast usable; avoid treating every heading, button and panel as equally prominent.
 - Use task-appropriate page width and density. Adapt navigation, tables and forms to narrow screens; use intentional scrolling where necessary instead of shrinking text or clipping controls.
-- Give loading, empty, error, success, disabled and focus states intentional treatment when applicable. Explain recovery actions, preserve input after errors where appropriate, and prevent duplicate submissions. Do not rely only on color or hover.
+- Give loading, empty, error, success, disabled and focus states clear presentation. Provide text and visible focus cues as applicable. Keep recovery guidance legible near the relevant content or action.
 - Use domain-relevant content and representative data lengths. Label demo data honestly; do not invent customer endorsements, metrics or production claims to decorate the page. A polished empty state is better than filler.
 - Keep icons, controls and copy consistent across the flow. Motion should clarify state changes, respect reduced-motion preferences and never be required to understand the interface.
 
@@ -54,11 +52,7 @@ First inspect the entire rendered view without relying on the intended click pat
 
 Follow the UI delivery contract's rendered-page checks for implementation. The engineer remains responsible for required rendered verification. When assigned, Designer may provide a bounded visual check against the selected design at handoff; this is a design comparison, not another functional test or user-acceptance gate. Inspect the assembled page and core interactions at declared viewports with realistic content and relevant states. Fix specific problems and re-inspect; passing component tests or taking an unexamined screenshot is insufficient. Keep functional evidence and visual status separate. If browser inspection is unavailable, report `not verified` without blocking unrelated safe implementation or claiming visual readiness.
 
-For an assessment, carry out representative task transitions and distinguish
-confirmed defects, usability hypotheses, requirement questions and preferences.
-Check ambiguous tool findings against the actual interface. Agent inspection and
-automated scores do not establish representative-user behavior or measured design
-improvement; retain successful behavior and unobserved states as well as issues.
+Use [usability evaluation](../ux-design/references/usability-evaluation.md) to investigate discovered task obstacles or an assigned usability question. Record the visible observation and the task consequence separately.
 
 ## Return paths
 
@@ -69,4 +63,4 @@ improvement; retain successful behavior and unobserved states as well as issues.
 
 ## Output contract
 
-For design-only work, return the recommendation, relevant baseline/resources, optional prototype path, assumptions and unresolved decisions; do not claim implementation or acceptance. For implementation work, return pages/flows, baseline/resource references, changed files, functional results, visual status and actual route/viewport/state evidence, fixes and remaining gaps. Do not self-score a page as proof of quality or create a separate design report unless requested.
+For design-only work, return the recommendation, relevant baseline/resources, optional prototype path, assumptions and unresolved decisions. For implementation work, return pages/flows, baseline/resource references, changed files, functional results, visual status and actual route/viewport/state evidence, fixes and remaining gaps. Use observations in the existing handoff as evidence.

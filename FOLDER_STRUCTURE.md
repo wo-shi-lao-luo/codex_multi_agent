@@ -57,6 +57,7 @@ The toolkit source is the current editable master. `scripts/setup.sh` and `scrip
 - `skills/team-core/references/code-readability.md` — formatter-first code readability rules, bounded helper use, safe formatting boundaries, and writer self-check.
 - `skills/team-core/references/formatter-tool.md` — portable installed-helper interface, formatter/configuration boundaries, caller authority, result codes and failure limits.
 - `skills/team-core/references/role-routing.md` and `handoff-format.md` — named-role availability, explicit invocation evidence and final actual child-agent roster contracts.
+- `skills/ux-design/` — user journeys, interaction decisions, AI controls and usability evaluation, with on-demand references shared by design, engineering and QA.
 - `skills/frontend-design/` — page-design guidance and rendered refinement Skill; paired with frontend-engineering for implementation and distributed by the installer.
 - `skills/team-core/references/ui-quality.md` — conditional Designer triggers, UI brief, production page ownership and visual-verification contract.
 - `skills/team-core/references/licenses/impeccable-LICENSE.txt` and `skills/team-core/references/licenses/impeccable-NOTICE.md` — exact Apache-2.0 license and scoped attribution for adapted web design guidance in `skills/frontend-design/SKILL.md`.

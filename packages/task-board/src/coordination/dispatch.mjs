@@ -2,7 +2,7 @@
 import { BoardError } from '../domain/errors.mjs';
 import { checkerRole } from './execution-evidence.mjs';
 import { executionRoots, verifyDispatchInputs } from './dispatch-inputs.mjs';
-import { busyExecutor, inFlight } from '../domain/dispatch-state.mjs';
+import { busyExecutor, dispatchCapacity, inFlight } from '../domain/dispatch-state.mjs';
 import { currentExecutionEligibility } from '../domain/execution.mjs';
 import { compositeId } from '../domain/identity.mjs';
 import { foreignReadRoots } from '../domain/workspace-scope.mjs';
@@ -140,8 +140,11 @@ export function recordDispatch(tx, input, selection) {
     (!withdrawing && ['known', 'failed'].includes(existing.status)))) {
     throw new BoardError('CONFLICT', 'Resolve an unknown outcome without retrying or replacing its identity.');
   }
-  if (!existing && attempts.length >= 100) {
-    throw new BoardError('LIMIT_EXCEEDED', 'Dispatch attempt capacity requires explicit maintenance.');
+  // Resolving the original ID must remain possible even at full capacity.
+  if (!existing && inFlight(input) && !dispatchCapacity(attempts).remaining) {
+    throw new BoardError('LIMIT_EXCEEDED',
+      'Outstanding invitation limit reached. Reconcile pending IDs through dispatch-status.',
+      { capacity: dispatchCapacity(attempts) });
   }
   if (!existing && input.status === 'planned' && roleUnresolved(attempts, input.role)) {
     throw new BoardError('RECOVERY_REQUIRED', 'Resolve the related unknown host outcome before retrying.');

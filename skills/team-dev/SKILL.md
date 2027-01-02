@@ -46,6 +46,9 @@ At entry and on affected module or evidence changes, check [project rules](../te
 
 Check for `openspec/team-integration.json`. If present, read the [spec lifecycle](../team-core/references/spec-lifecycle.md) in full: use its sole task list, link scenarios/tasks to packets, and run Validate before implementation and CloseCheck before archive. Stop affected work for missing dependencies or stale evidence; never silently fall back or run a competing apply workflow. Without the marker, use the native kit path and do not initialize OpenSpec.
 
+When user actions, discovery or recovery change, reuse the agreed [UX design](../ux-design/SKILL.md)
+or resolve the affected decision before dependent work. Verify the journey and
+record usability separately from appearance, functionality and human approval.
 For visible UI use frontend-design and frontend-engineering with the [UI delivery contract](../team-core/references/ui-quality.md). Keep design and implementation together unless specialist or independent work is justified. Inspect the integrated page.
 
 For new applications, multi-stage work or material structural changes, apply the [Project Blueprint contract](../team-core/references/project-blueprint.md). Its local cleanup boundary permits reversible implementation choices. Obtain approval for structural refactoring.

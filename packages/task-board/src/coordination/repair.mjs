@@ -1,6 +1,6 @@
 /** Resume rejected work through the normal claim path inside one authenticated Board write. */
 import { createHash } from 'node:crypto';
-import { inFlight } from '../domain/dispatch-state.mjs';
+import { dispatchCapacity, inFlight } from '../domain/dispatch-state.mjs';
 import { BoardError } from '../domain/errors.mjs';
 import { currentExecutionEligibility } from '../domain/execution.mjs';
 import { invalidateOutputs } from '../domain/graph.mjs';
@@ -59,6 +59,7 @@ export function repairOptions(tx, task) {
       !Number.isSafeInteger(task.inputRevision) || task.inputRevision < 1) return null;
 
   const { worker, managed } = owner;
+  const capacity = dispatchCapacity(tx.board.dispatchAttempts);
   const grant = tx.grants.get(compositeId(task.id, worker.id));
   if (!grant || grant.revoked || grant.approvalRevision !== task.approvalRevision ||
       grant.executionMode !== worker.mode || (managed && (!worker.executorKey ||
@@ -72,14 +73,19 @@ export function repairOptions(tx, task) {
     ...(task.orchestration && { goalId: task.orchestration.goalId }),
     ...((managed || task.orchestration) && { expectedRevision: tx.board.boardRevision }),
     managedDispatch: managed,
+    ...(managed && { capacity }),
     requiredResources: {
       paths: resources.filter(row => row.kind === 'path').length,
       named: resources.filter(row => row.kind === 'resource').length,
     },
-    nextStep: managed
-      ? 'Confirm the original worker is available and observe the current workspace pins before repair.'
-      : 'Supply a fresh claim credential and the reason and evidence for repair.',
+    nextStep: repairStep(managed, capacity),
   };
+}
+
+function repairStep(managed, capacity) {
+  if (!managed) return 'Supply a fresh claim credential and the reason and evidence for repair.';
+  if (!capacity.remaining) return 'Reconcile pending IDs through dispatch-status before retrying.';
+  return 'Confirm the original worker is available and observe the current workspace pins before repair.';
 }
 
 /** Honor the entire goal's horizon and WIP policy before allocating just the repair seat. */
@@ -155,6 +161,11 @@ export function resumeRepair(tx, input, context, mutate) {
   const tokenHash = createHash('sha256').update(input.claimToken).digest('hex');
   requireRepair(!tx.assignments.list({ taskId: task.id }).some(row => row.tokenHash === tokenHash),
     'INVALID_INPUT', 'Repair cannot reuse a previous claim credential.');
+
+  if (managed) {
+    requireRepair(dispatchCapacity(tx.board.dispatchAttempts).remaining > 0,
+      'LIMIT_EXCEEDED', 'Reconcile pending IDs through dispatch-status before retrying.');
+  }
 
   // Invalidate the old freeze, but keep the manual route requirement. The old request
   // stays bound to that freeze until the Lead explicitly prepares fresh manual acceptance.

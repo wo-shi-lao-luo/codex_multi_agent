@@ -24,7 +24,8 @@ export function preview(tx, input) {
       mode: t.workspaceId !== 'main' ? 'registered' : t.sharedCheckoutWrites ? 'shared' : 'exclusive-main' }));
   const holds = activeTasks.filter(t => t.state === 'blocked' && t.blockedReason)
     .map(t => ({ taskId: t.id, taskRevision: t.taskRevision, ...t.blockedReason }));
-  return { goalId: input.goalId, revision: plan.revision, holds, writerModes, ...progress, pending,
+  return { goalId: input.goalId, revision: plan.revision, capacity: plan.capacity,
+    holds, writerModes, ...progress, pending,
     selected: plan.selected, deferred: plan.deferred, blocked: plan.blocked, truncated: plan.truncated,
     leadAvailable: !!lead, availableSlots: plan.availableSlots };
 }
@@ -34,7 +35,10 @@ function reserveBatch(tx, input, context, mutate) {
   check(Array.isArray(input.slots) && Array.isArray(input.evidenceRefs) &&
     input.evidenceRefs.length && input.evidenceRefs.every(ref => typeof ref === 'string' && ref.trim()),
   'Supply observed slots and capacity evidence.');
-  const { selected } = preview(tx, input);
+  const { selected, deferred } = preview(tx, input);
+  if (!selected.length && deferred.some(item => item.reason === 'dispatch-capacity')) {
+    check(false, 'Reconcile pending IDs through dispatch-status.', 'LIMIT_EXCEEDED');
+  }
   check(selected.length, 'No compatible ready work. Inspect orchestrate-status.', 'NO_READY_TASK');
   const invitations = [];
   let local = null;

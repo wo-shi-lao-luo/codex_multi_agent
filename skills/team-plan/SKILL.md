@@ -40,6 +40,11 @@ Check for `openspec/team-integration.json`. If present, read the [spec lifecycle
 
 Planning-only work grants no implementation authority. An explicit request may display planning progress within its authorized scope. For implementation, carry the observer checkpoint into the handoff and keep Work or the opted-in OpenSpec task list authoritative.
 
+For changes to how people decide, act or recover, apply [UX design](../ux-design/SKILL.md)
+before committing to APIs or screens. Carry the relevant task and state transitions
+into system and AI design; reflect technical limits back into the same brief.
+Reuse the accepted flow on style-only work.
+
 For UI work, read and apply the [UI delivery contract](../team-core/references/ui-quality.md) in full. Use `team-designer` for justified specialist or independent design work under that contract; keep a lightweight brief, coherent page/flow ownership, baseline resources, shared-style scope, and separate functional/rendered verification. A design-only request does not imply implementation. Do not reduce the product goal to component tickets or add a design-document approval gate.
 
 For a new application, multi-stage effort, or material boundary change, read the [Project Blueprint contract](../team-core/references/project-blueprint.md) in full and assess its gate before breaking work into stages. Distinguish inspected facts from proposals and use its mapping. If not applicable, record that briefly. Planning does not authorize code moves; structural refactoring requires explicit user approval and a retained-baseline option.

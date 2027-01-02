@@ -62,8 +62,8 @@ Assert-Contains 'skills/team-core/references/execution-templates.md' 'Dispositio
 foreach ($entry in @('frontend-design', 'frontend-engineering', 'testing-engineering', 'code-review')) {
   Assert-Contains "skills/$entry/SKILL.md" '](../team-core/references/ui-quality.md)' 'UI contract must be reachable from its consumers'
 }
-Assert-Contains 'skills/team-core/references/ui-quality.md' '](ui-design-and-evaluation.md)' 'UI contract must expose the shared design and diagnosis method'
-$uiMethodPath = Join-Path $root 'skills/team-core/references/ui-design-and-evaluation.md'
+Assert-Contains 'skills/team-core/references/ui-quality.md' '](../../ux-design/SKILL.md)' 'UI contract must expose the shared design and diagnosis method'
+$uiMethodPath = Join-Path $root 'skills/ux-design/SKILL.md'
 if (-not (Test-Path -LiteralPath $uiMethodPath -PathType Leaf)) { throw 'ASSERTION_FAILED: Missing packaged UI design and diagnosis method' }
 
 # Scenario: a narrow toolbar and a wide panel both pass, but the narrow panel was never inspected.
@@ -92,7 +92,7 @@ foreach ($entry in 'frontend-design', 'frontend-engineering', 'code-review') {
 }
 Assert-Contains $uiQuality '## Incremental UI changes' 'The incremental check must resolve'
 foreach ($route in @(
-  @{ guide='ui-design-and-evaluation'; section='Placing an addition' },
+  @{ guide='../../ux-design/references/information-architecture'; section='Placing an addition' },
   @{ guide='ui-coverage'; section='Compare the user journey' }
 )) {
   $anchor = $route.section.ToLowerInvariant().Replace(' ', '-')
@@ -113,5 +113,8 @@ foreach ($route in @(
 Assert-Contains 'skills/team-task-docs/SKILL.md' '](#backcheck-the-document-set)' 'Drafting must invoke the shared backcheck'
 Assert-Contains 'skills/team-task-docs/SKILL.md' '## Backcheck the document set' 'The backcheck anchor must resolve'
 Assert-Contains 'skills/team-task-docs/SKILL.md' '## Receive the document set' 'The receiver anchor must resolve'
+
+# UI review, QA and product design must reach the same task-level guidance.
+& (Join-Path $PSScriptRoot 'test-ux-design.ps1')
 
 Write-Host 'PASS: review context source contracts (model behavior not tested)'

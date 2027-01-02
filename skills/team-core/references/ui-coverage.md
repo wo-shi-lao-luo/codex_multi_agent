@@ -65,6 +65,12 @@ the comparison gap and avoid claiming an improvement.
   and returning by keyboard at a narrow width where relevant. Report competing
   duplicates even when each passes alone. Preserve useful shortcuts and genuine
   differences such as preview versus approval. Avoid global button-count checks.
+- Where layout or quantity affects the journey, test [space and density](../../ux-design/references/workspace-and-density.md)
+  in the actual container. Pair sparse and dense data when they could change the decision.
+  Before auto-scroll, look for unused space while related high-frequency actions are
+  off-screen. Try the next action with its object in view and after switching or
+  returning. Compare effort and trade-offs, including useful reading space or
+  protective confirmations. Avoid pixel, click or blank-area quotas.
 - Find moved actions from their visible cues, use them and return. Check focus,
   input retention, and changes of object or account where relevant. Trigger a
   representative failure, inspect it at the initiating surface and check how to

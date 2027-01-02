@@ -7,6 +7,12 @@ description: Design, implement, test, or review application AI agents and workfl
 
 ## Choose the design guidance
 
+For product AI that affects user decisions or actions, agree on the
+[AI interaction](../ux-design/references/ai-interaction.md) with the experience owner
+before fixing model and host boundaries. Map each promised control to enforceable
+authority, request identity, persistence and recovery. Return unsupported promises
+to design. Internal model substitutions with unchanged user behavior need no UX pass.
+
 Start by selecting the simplest sufficient execution shape in the shared [AI workflow design guide](../team-core/references/ai-workflow-design.md): deterministic code, one bounded call, a fixed workflow, a tool-using agent, or justified multi-agent work. Then read only the applicable detail in the shared [AI instruction design](../team-core/references/ai-instruction-design.md), [AI context design](../team-core/references/ai-context-design.md), and [AI tool design](../team-core/references/ai-tool-design.md) guides. These references are conditional design guidance, not a new runtime or a replacement for the capability, record/replay, evaluation and simulation contracts below.
 
 A Codex development Skill or linked file is not automatically available to the target application's model. Trace approved intent to the canonical prompt/workflow source, actual runtime selection and assembly/call path, then focused observable evidence. Keep observed implementation separate from approved product intent.

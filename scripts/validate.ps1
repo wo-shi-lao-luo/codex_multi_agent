@@ -866,11 +866,25 @@ foreach ($skillName in 'team-dev', 'team-plan', 'team-review', 'frontend-enginee
 if (-not (Test-Path -LiteralPath (Join-Path $root 'skills/team-core/scripts/project-blueprint.ps1'))) { $failures.Add('Missing project-blueprint.ps1') }
 
 # Require actual Markdown routes so a mere prose mention cannot hide a lost UI contract.
-foreach ($skillName in 'team-dev', 'team-plan', 'team-review', 'team-core', 'frontend-engineering', 'code-review', 'testing-engineering', 'frontend-design') {
+foreach ($skillName in 'team-dev', 'team-plan', 'team-review', 'team-core', 'frontend-engineering', 'code-review', 'testing-engineering', 'frontend-design', 'ux-design') {
   $uiSkillPath = Join-Path $root "skills/$skillName/SKILL.md"
   $uiTarget = if ($skillName -eq 'team-core') { 'references/ui-quality.md' } else { '../team-core/references/ui-quality.md' }
   if (-not (Test-Path -LiteralPath $uiSkillPath) -or (Get-Content -LiteralPath $uiSkillPath -Raw) -notmatch ('\]\(' + [regex]::Escape($uiTarget) + '\)')) {
     $failures.Add("$skillName must link to ui-quality.md")
+  }
+}
+# A missing topic must fail package validation even when the Skill entry still exists.
+$uxSkill = Join-Path $root 'skills/ux-design'
+$uxEntry = Join-Path $uxSkill 'SKILL.md'
+if (Test-Path -LiteralPath $uxEntry -PathType Leaf) {
+  $uxGuidance = Get-Content -LiteralPath $uxEntry -Raw
+  foreach ($topic in 'task-and-journey','information-architecture','interaction-patterns',
+    'workspace-and-density','state-and-recovery','ai-interaction','usability-evaluation','sources') {
+    $relative = "references/$topic.md"
+    if (-not $uxGuidance.Contains("]($relative)") -or
+        -not (Test-Path -LiteralPath (Join-Path $uxSkill $relative) -PathType Leaf)) {
+      $failures.Add("Missing or unreachable UX design topic: $relative")
+    }
   }
 }
 $frontendAgentPath = Join-Path $root 'agents/team-frontend-engineer.toml'

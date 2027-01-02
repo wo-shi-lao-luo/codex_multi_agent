@@ -4,6 +4,17 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 The two historical `0.10.1` preview records came from separate development branches. Both retain their original release text and dates, `2026-10-04` and `2026-10-10`.
 
+## [2.10.0] - 2027-01-03
+
+### Added
+
+- Use the built-in `ux-design` Skill for user journeys, interaction states, recovery and AI controls. Design, implementation and QA share the existing brief.
+- Inspect outstanding invitations and remaining capacity in `dispatch-status`. Use `nextBefore` as `before` to page through older results or look up an exact `attemptId`.
+
+### Fixed
+
+- Boards with 100 completed dispatches can continue in place, including repairs and repeat checks. Only outstanding invitations count toward the limit of 100. History, assignment permissions and resource protections stay intact.
+
 ## [2.9.0] - 2027-01-02
 
 ### Added

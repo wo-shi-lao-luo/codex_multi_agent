@@ -8,6 +8,8 @@ Use the project language. Keep existing task IDs and links. Replace prompts with
 - Link the authoritative requirement, confirmed constraints, System Design, and Test Plan or stage packets. Name explicit exclusions and scope/budget limits that affect the plan.
 - Identify the inspected baseline and any decision that must be resolved before dependent work begins.
 
+- For a changed journey, identify the user's current obstacle, which context or safeguard must survive, and one observable sign of improvement. Reuse the existing brief.
+
 ## Implementation order
 
 | Work item | Owner or responsibility | Prerequisites | Deliverable and affected boundary | Verification due and case IDs |

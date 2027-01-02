@@ -8,7 +8,7 @@ import { readOnlyRole, requireWorkerScope } from '../domain/executor.mjs';
 import { compositeId } from '../domain/identity.mjs';
 import { executionRoots, MAX_DISPATCH_CHECKS, verifyDispatchInputs } from './dispatch-inputs.mjs';
 import { chooseBatch } from './dispatch-plan.mjs';
-import { inFlight, occupiedAssignments } from '../domain/dispatch-state.mjs';
+import { dispatchCapacity, inFlight, occupiedAssignments } from '../domain/dispatch-state.mjs';
 import { recordDispatch, roleUnresolved, subjectIdentity, usableSeat } from './dispatch.mjs';
 import { checkerRole } from './execution-evidence.mjs';
 import { assignmentBarrier } from './projection.mjs';
@@ -139,6 +139,9 @@ export function dispatchView(tx, task) {
     return { dispatchState: 'blocked', dispatchReason: 'UNKNOWN_DISPATCH' };
   }
   if (invitation) return { dispatchState: 'dispatched' };
+  if (!task.allowLeadInline && !dispatchCapacity(tx.board.dispatchAttempts).remaining) {
+    return { dispatchState: 'blocked', dispatchReason: 'DISPATCH_CAPACITY' };
+  }
   if (item.reason) return task.allowLeadInline ? {} : { dispatchState: 'blocked' };
   return { dispatchState: 'queued' };
 }
@@ -205,8 +208,9 @@ export function schedule(tx, input, policy, returningCheckerTask) {
     }
     candidates.set(item.id, item);
   }
+  const capacity = dispatchCapacity(tx.board.dispatchAttempts);
   const plan = chooseBatch([...candidates.values()], slots, (a, b) => conflicts(tx, a, b),
-    policy?.remaining, policy?.unblock);
+    policy?.remaining, policy?.unblock, capacity.remaining);
   // A blocked sibling, WIP limit or path conflict can leave just one useful job.
   // Keep it local when authorized. Integration also gets first use of a free Lead.
   const local = slots.findIndex(seat => seat.role === 'lead');
@@ -237,7 +241,7 @@ export function schedule(tx, input, policy, returningCheckerTask) {
     else if (!item.options.length && item.actions.includes('unresolved')) reason = 'dispatch-unresolved';
     return { id, reason, roles: item.roles.slice(0, 10) };
   });
-  return { revision, pending: pending.map(({ attemptId, taskId, role, status }) =>
+  return { revision, capacity, pending: pending.map(({ attemptId, taskId, role, status }) =>
     ({ attemptId, taskId, role, status })), availableSlots: input.slots === undefined ? null : input.slots.length,
     candidateCount: candidates.size, blockedCount: blocked.length, selected, deferred,
     blocked: blocked.slice(0, limit), truncated: blocked.length > limit || plan.deferred.length > limit };
@@ -250,7 +254,10 @@ export function dispatchNext(tx, input, returningCheckerTask) {
   if (!Number.isSafeInteger(input.expectedRevision) || !Array.isArray(input.slots)) {
     invalid('Dispatch requires a fresh revision and observed free slots.');
   }
-  const { selected } = schedule(tx, input, undefined, returningCheckerTask);
+  const { selected, capacity, deferred } = schedule(tx, input, undefined, returningCheckerTask);
+  if (deferred.some(item => item.id === input.taskId && item.reason === 'dispatch-capacity')) {
+    throw new BoardError('LIMIT_EXCEEDED', 'Reconcile pending IDs through dispatch-status.', { capacity });
+  }
   const selection = selected.find(item => item.id === input.taskId && item.role === input.role &&
     item.slot === input.slot);
   if (!selection) throw new BoardError('CONFLICT', 'Refresh the next available dispatch.');
