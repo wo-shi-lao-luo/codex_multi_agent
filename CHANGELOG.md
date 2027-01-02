@@ -4,6 +4,17 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 The two historical `0.10.1` preview records came from separate development branches. Both retain their original release text and dates, `2026-10-04` and `2026-10-10`.
 
+## [2.8.0] - 2027-01-02
+
+### Added
+
+- Schedule independent work in batches using observed capacity, dependencies and file ownership. The Lead can integrate results or take an interruptible task while other agents work.
+- View task progress and observed agent activity together. Optional dispatch signals can prompt the Lead to reassess ready work when a child stops. Only the Lead invokes native agents.
+
+### Changed
+
+- Split an active package without losing its goal or acceptance gates. Preserve earlier task contracts and distinguish unknown timings from measured intervals.
+
 ## [2.7.0] - 2027-01-01
 
 ### Added

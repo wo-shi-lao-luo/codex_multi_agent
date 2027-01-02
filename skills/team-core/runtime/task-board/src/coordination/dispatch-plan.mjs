@@ -1,6 +1,7 @@
 /** Select compatible work from a snapshot of candidates and available host seats. */
 
 function compareCandidates(a, b) {
+  if (a.tier !== b.tier) return (a.tier ?? 0) - (b.tier ?? 0);
   if (a.priority !== b.priority) {
     // Zero means unspecified, after every explicitly ranked candidate.
     return (a.priority || Infinity) - (b.priority || Infinity);
@@ -42,12 +43,15 @@ function place(item, slotOwners, visitedSlots) {
  * Empty options take precedence over a batch conflict, which takes precedence over capacity.
  * This function does not mutate inputs, reserve seats or start work.
  */
-export function chooseBatch(items, slots, conflicts) {
+export function chooseBatch(items, slots, conflicts, developmentBudget = Infinity, unblock) {
   const accepted = [];
   const deferred = [];
   const slotOwners = Array(slots.length).fill(null);
   for (const item of items.toSorted(compareCandidates)) {
-    if (item.options.length === 0) {
+    if (item.development && developmentBudget <= 0 &&
+        !(developmentBudget === 0 && unblock?.has(item.id))) {
+      deferred.push({ id: item.id, reason: 'wip-limit' });
+    } else if (item.options.length === 0) {
       deferred.push({ id: item.id, reason: 'no-compatible-slot' });
     } else if (accepted.some(other => conflicts(item, other))) {
       deferred.push({ id: item.id, reason: 'batch-conflict' });
@@ -55,6 +59,7 @@ export function chooseBatch(items, slots, conflicts) {
       deferred.push({ id: item.id, reason: 'capacity' });
     } else {
       accepted.push(item);
+      if (item.development) developmentBudget--;
     }
   }
 

@@ -162,7 +162,7 @@ export function createObserver(configPath, workspace = process.cwd()) {
           try { return current + ':' + source().revision; }
           catch { return current + ':unavailable'; }
         },
-        snapshot: () => mergeSnapshot(store.snapshot(key), sources.get(id)),
+        snapshot: () => mergeSnapshot(store.snapshot(key, { withTimeline: true }), sources.get(id)),
         connected: () => {
           if (connected) return;
           try {

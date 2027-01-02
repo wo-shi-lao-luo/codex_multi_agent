@@ -21,8 +21,8 @@ Same-task peer exchanges are allowed only under the Lead's explicit handle-scope
 | Analytical SQL, statistics, ML or deep-learning prototypes | `team-data-scientist` with [data-science](../../data-science/SKILL.md). Keep production database changes and application AI with their owners. Metrics do not replace acceptance. |
 | Application AI | `team-ai-engineer` with ai-engineering. Use `team-ai-tester` for [independent evaluation](ai-evaluation.md). |
 | Explicit `$team-ai-simulate` | One bounded `team-ai-simulation-actor-basic` or `team-ai-simulation-actor-advanced` per node. Lead owns packets, routing and mock replies. Separate `team-ai-tester` owns coverage and scoring without actor context or definition edits. |
-| Software checks including Kit helpers | `team-tester` when separate. Keep a single coverage owner. A Lead self-check cannot satisfy independence. |
-| Material implementation, including behavior-changing instructions | `team-reviewer` independently reviews the first complete integrated pass. Add domain expertise for material risks. |
+| Software checks including Kit helpers | `team-tester` for independent checks. Split distinct ready risks when useful; name one coverage owner. A Lead or developer self-check cannot satisfy independence. |
+| Material implementation, including behavior-changing instructions | `team-reviewer` independently reviews the frozen integrated slice. Add domain expertise for material risks and recheck affected findings after changes. |
 
 ## Delegation necessity checkpoint
 

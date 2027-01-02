@@ -149,6 +149,16 @@ function split(tx, input, mutate, apply) {
     const dependencies = [...prior, ...(child.dependencies ?? [])];
     const result = mutate(tx, 'sync-task', { ...actor, action: 'prepare', contractApproved: true,
       task: { ...child, dependencies } });
+    // Split work remains in the original goal. A new scope never inherits the
+    // parent's interruptibility or a slot just because it came from that task.
+    if (task.orchestration) {
+      const { goalId, wipLimit } = task.orchestration;
+      check(!child.allowLeadInline && child.id !== goalId,
+        'Use a separate worker for split work and reserve integration for the original owner.');
+      result.task.orchestration = { goalId, wipLimit, interruptible: false,
+        kind: result.task.verification ? 'verification' : 'development' };
+      tx.tasks.put(result.task);
+    }
     return result.task;
   });
   const reason = apply ? input.reason : 'Rehearsal';
@@ -162,6 +172,7 @@ function split(tx, input, mutate, apply) {
   const parent = mutate(tx, 'release', { ...actor, taskId: task.id, taskRevision: amended.taskRevision,
     writesStopped: true, processStopped: true }).task;
   parent.phase = 'planned';
+  if (task.orchestration) parent.orchestration = { ...task.orchestration, kind: 'integration' };
   parent.dispatchRequired = true;
   parent.replan = { pending: true, revision: checkpoint.revision, childIds: parts.map(child => child.id),
     protectedPaths: checkpoint.protectedPaths.map(path => normalizeScope(

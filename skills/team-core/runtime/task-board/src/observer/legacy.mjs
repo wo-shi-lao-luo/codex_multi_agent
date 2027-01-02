@@ -19,7 +19,7 @@ const phases = new Map([
 
 function reportedProgress(card) {
   const phase = phases.get(card.phase);
-  if (!phase) return card.progress || card.phase;
+  if (!phase) return card.progress;
   return card.progress ? phase + ' · ' + card.progress : phase;
 }
 
@@ -55,6 +55,7 @@ function projectCard(card) {
   const reason = dispatchReasons.get(card.dispatchReason);
   return {
     id: card.id, title: card.title, role: card.responsibility.person?.role ?? '',
+    authority: 'board', phaseReported: phases.has(card.phase),
     status, progress: reason || reportedProgress(card),
     next: card.dispatchReason === 'PENDING_DISPATCH' ? '核对原派工是否启动，确认停止后再撤回' :
       status === 'releasing' ? '确认写入和进程已停止后释放资源' : card.nextCheckpoint,

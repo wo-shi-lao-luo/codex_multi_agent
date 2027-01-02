@@ -37,6 +37,7 @@ import { collectTaskWorkspaceIds, normalizeWorkspaceScope, scopeResourceKey, req
   normalizeScope } from '../domain/workspace-scope.mjs';
 import { validateSessionProfile } from '../domain/session.mjs';
 import { syncTask, replaySync } from './team-sync.mjs';
+import { orchestrate, preview } from '../orchestration/engine.mjs';
 
 /** Produce a one-way credential/request digest; callers never persist the raw credential. */
 export const hash = value => createHash('sha256').update(value).digest('hex');
@@ -78,7 +79,7 @@ export function authorizeReplay(tx, operation, input, result, context = {}) {
   let worker = authority(tx, input,
     !['claim', 'submit', 'report', 'block', 'ask', 'ack-answer'].includes(operation));
   // A lost response requires reconciliation. Replaying a durable intent must never invite a second worker.
-  if (operation === 'recheck-start' || operation === 'recheck-finish') {
+  if (operation.startsWith('orchestrate-') || operation === 'recheck-start' || operation === 'recheck-finish') {
     throw new BoardError('CONFLICT', 'Read the current task and dispatch status before retrying.');
   }
   if (operation === 'dispatch-next') throw new BoardError('CONFLICT', 'Read pending dispatches before retrying.');
@@ -223,6 +224,9 @@ export function mutate(tx, operation, input, context = {}) {
   requireValue(!Object.hasOwn(input, 'lastReportAt'), 'INVALID_INPUT', 'Report time is server-owned.');
   const leadOnly = !['claim', 'submit', 'report', 'block', 'ask', 'ack-answer'].includes(operation);
   let worker = authority(tx, input, leadOnly);
+  if (['orchestrate-start', 'orchestrate-next', 'orchestrate-bind', 'orchestrate-result'].includes(operation)) {
+    return orchestrate(tx, operation, input, context, mutate);
+  }
   if (operation === 'recheck-start') return recheckStart(tx, input, context, mutate);
   if (operation === 'recheck-finish') return recheckFinish(tx, input, context, mutate);
   if (operation === 'dispatch-bind') return dispatchBind(tx, input, context, mutate);
@@ -245,7 +249,12 @@ export function mutate(tx, operation, input, context = {}) {
     authority(tx, input, true);
     worker = tx.workers.get(tx.board.leadId);
     requireValue(worker?.mode === 'lead-inline', 'UNAUTHORIZED', 'Registered inline Lead required.');
-    if (operation === 'lead-inline-assign') requireInlineApproval(tx, input);
+    if (operation === 'lead-inline-assign') {
+      requireInlineApproval(tx, input);
+      if (tx.tasks.get(input.taskId)?.orchestration && context.scheduledLead !== input.taskId) {
+        throw new BoardError('CONFLICT', 'Claim approved Lead work through orchestrate-next.');
+      }
+    }
     if (operation === 'lead-inline-report') {
       requireValue(['report', 'block', 'submit'].includes(input.action), 'INVALID_INPUT', 'Unknown inline action.');
     }
@@ -287,7 +296,7 @@ export function mutate(tx, operation, input, context = {}) {
   if (worker?.mode === 'direct' && ['claim', 'submit', 'report', 'block', 'ask', 'ack-answer'].includes(operation)) {
     requireExecutionCwd(tx, tx.tasks.get(input.taskId), context.cwd);
   }
-  const result = mutateAuthorized(tx, operation, input, worker, provenance);
+  const result = mutateAuthorized(tx, operation, input, worker, provenance, context);
   if (provenance.reportedByWorkerId) {
     tx.audit('proxy-report', { taskId: input.taskId, ...provenance });
   }
@@ -295,14 +304,14 @@ export function mutate(tx, operation, input, context = {}) {
 }
 
 /** Apply already authenticated actor context; only the wrapper chooses proxy transport. */
-function mutateAuthorized(tx, operation, input, worker, provenance) {
+function mutateAuthorized(tx, operation, input, worker, provenance, context) {
   requireValue(!tx.board.recoveryRequired || operation === 'recover', 'RECOVERY_REQUIRED',
     'Restored state requires explicit reconciliation before any new coordination writes.');
   requireHumanStepCleared(tx, operation, input);
   if (questionOperations.has(operation)) {
     return questionMutation(tx, operation, input, worker, { authenticate, provenance });
   }
-  if (operation === 'dispatch-next') return dispatchNext(tx, input);
+  if (operation === 'dispatch-next') return dispatchNext(tx, input, context.returningCheckerTask);
   if (operation === 'record-dispatch') return recordDispatch(tx, input);
   if (operation === 'bind-lead-principal') {
     requireValue(input.expectedBoardRevision === tx.board.boardRevision,
@@ -478,7 +487,7 @@ function mutateAuthorized(tx, operation, input, worker, provenance) {
     consumeDependencies(tx, task);
     for (const resource of tx.taskResources.list({ taskId: task.id })) {
       tx.reservations.put({ ...resource, id: randomUUID(), assignmentId: assignment.id, active: true,
-        ...(task.sharedCheckoutWrites && { coordinated: true }) });
+        ...((task.sharedCheckoutWrites || task.orchestration) && { coordinated: true }) });
     }
     task.state = 'running';
     task.phase = 'running';
@@ -623,6 +632,10 @@ export function query(tx, operation, input) {
       'UNAUTHORIZED', 'A registered reader is required.');
     authenticate(input.workerToken, worker.tokenHash);
   } else authority(tx, input, true);
+  if (operation === 'orchestrate-status') {
+    requireValue(!worker, 'UNAUTHORIZED', 'The Lead owns orchestration queries.');
+    return redact(preview(tx, input));
+  }
   if (operation === 'workspaces') return { workspaces: tx.board.workspaces.map(item => assertWorkspaceBinding(tx, item.id)) };
   if (['schedule', 'dispatch-plan', 'dispatch-status', 'replan-preview', 'workspace-preflight'].includes(operation)) {
     requireValue(!worker, 'UNAUTHORIZED', 'The Lead owns orchestration queries.');

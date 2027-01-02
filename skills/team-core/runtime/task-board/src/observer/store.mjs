@@ -16,7 +16,7 @@ const taskLimit = 500;
 const statuses = new Set(['queued', 'running', 'blocked', 'verify', 'manual', 'done', 'unknown']);
 const openOutcomes = new Set(['queued', 'opened', 'unknown', 'failed', 'connected']);
 const events = new Set([
-  'SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'SubagentStart',
+  'SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'SubagentStart',
   'SubagentStop', 'Stop', 'Interrupt', 'SessionEnd',
 ]);
 const tools = new Set([
@@ -28,6 +28,11 @@ const digest = (values) => createHash('sha256').update(JSON.stringify(values)).d
 const object = (value) => value && typeof value === 'object' && !Array.isArray(value);
 const validId = (value) => typeof value === 'string' && /^[a-z0-9_.:-]{1,200}$/i.test(value);
 const iso = (millis) => new Date(millis).toISOString();
+const recentEventLimit = 100;
+
+function isToolEvent(event) {
+  return event === 'PreToolUse' || event === 'PostToolUse' || event === 'PostToolUseFailure';
+}
 
 /** Hash the exact session ID and canonical worktree path; keep raw workspace paths off disk. */
 function sessionKey({ projectRoot, sessionId }) {
@@ -196,7 +201,7 @@ function storageFile(home, existingOnly) {
 
 /** Fingerprints coalesce repeated stable event receipts without persisting invocation identifiers. */
 function eventFingerprint(raw, event, agentId) {
-  if (event === 'PreToolUse' || event === 'PostToolUse') {
+  if (isToolEvent(event)) {
     return validId(raw.tool_use_id) ? digest([event, raw.tool_use_id]) : null;
   }
   if (!validId(raw.turn_id)) return null;
@@ -410,8 +415,16 @@ function methods(db) {
     });
   }
 
+  function displayReceipt({ role, agent_key, turn_key, event, tool, received_at }) {
+    return {
+      role, event, tool, at: iso(received_at),
+      ...(agent_key ? { agentKey: agent_key } : {}),
+      ...(turn_key ? { turnKey: turn_key } : {}),
+    };
+  }
+
   /** Return one consistent projection revision or null for a session never registered here. */
-  function snapshot(input) {
+  function snapshot(input, { withTimeline = false } = {}) {
     const key = sessionKey(input);
     return transaction(db, () => {
       const row = findSession.get(key);
@@ -422,15 +435,22 @@ function methods(db) {
       `).all(key).map((task) => ({ ...JSON.parse(task.display_json), updatedAt: iso(task.updated_at) }));
       const activity = db.prepare(`
         SELECT role, agent_key, turn_key, event, tool, received_at FROM activity WHERE session_key = ?
-        ORDER BY received_at DESC, id DESC LIMIT 100
-      `).all(key).map(({ role, agent_key, turn_key, event, tool, received_at }) => ({
-        role, event, tool, at: iso(received_at),
-        ...(agent_key ? { agentKey: agent_key } : {}),
-        ...(turn_key ? { turnKey: turn_key } : {}),
-      }));
+        ORDER BY received_at DESC, id DESC LIMIT ?
+      `).all(key, recentEventLimit).map(displayReceipt);
+      // Tool traffic must not crowd paired lifecycle receipts out of the display window.
+      const lifecycle = withTimeline ? db.prepare(`
+        SELECT role, agent_key, turn_key, event, tool, received_at FROM activity WHERE session_key = ?
+          AND event IN ('SessionStart', 'SessionEnd', 'UserPromptSubmit', 'Stop',
+            'Interrupt', 'SubagentStart', 'SubagentStop')
+        ORDER BY received_at DESC, id DESC LIMIT ?
+      `).all(key, recentEventLimit + 1) : [];
       return {
         projectName: row.project_name, sessionName: row.session_name, updatedAt: iso(row.updated_at),
         hooks: activity.length > 0, tasks, activity, revision: row.revision,
+        ...(withTimeline && {
+          lifecycle: lifecycle.slice(0, recentEventLimit).map(displayReceipt),
+          lifecycleLimited: lifecycle.length > recentEventLimit,
+        }),
       };
     }, false);
   }
@@ -448,7 +468,7 @@ function methods(db) {
     const childEvent = name === 'SubagentStart' || name === 'SubagentStop';
     const agentId = validId(raw.agent_id) ? raw.agent_id : null;
     if (childEvent && !agentId) return false;
-    const toolEvent = name === 'PreToolUse' || name === 'PostToolUse';
+    const toolEvent = isToolEvent(name);
     const tool = toolEvent ? (tools.has(raw.tool_name) ? raw.tool_name : '工具调用') : '';
     // Tool hooks can omit the executor, even when their session id is known.
     const role = agentId ? '子 Agent' : (toolEvent ? '未知 Agent' : '主 Agent');

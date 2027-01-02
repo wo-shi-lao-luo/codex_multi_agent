@@ -71,6 +71,7 @@ The toolkit source is the current editable master. `scripts/setup.sh` and `scrip
 - `config/` — an optional, manually merged Codex configuration fragment.
 - `packages/task-board/` — the editable Task Board implementation source; its Node.js `>=26.13 <27` and standard-library `node:sqlite`/SQLite `>=3.54` requirements apply only to this optional capability. Its project-scoped SQLite data is local and ignored by Git.
 - `packages/task-board/src/` and `packages/task-board/web/` — Task Board CLI, storage, coordination, local service and read-only real-time observer source; control operations remain caller-held and separately authenticated.
+- `packages/task-board/src/orchestration/` — bounded goal planning, transactional scheduling cycles and the native Lead dispatch adapter. No background agent launcher.
 - `skills/team-core/runtime/task-board/` — generated Task Board install runtime; present and passing offline package validation, but not published or installed into a user's home.
 - `scripts/build-task-board.mjs` — Task Board runtime build entrypoint; the selected prebuilt runtime is verified offline by the existing PowerShell deployer without building source or downloading Node.js.
 - `tests/task-board/` and `tests/test-task-board-package.ps1` — isolated Task Board source and package-distribution coverage.

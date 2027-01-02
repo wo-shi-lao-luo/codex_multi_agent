@@ -9,7 +9,8 @@ export function readConfig(file) {
   }
   const config = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
   if (config?.schema !== 1 || config.enabled !== true ||
-      !['auto', 'manual', 'off'].includes(config.presentation) || !path.isAbsolute(config.home)) {
+      !['auto', 'manual', 'off'].includes(config.presentation) || !path.isAbsolute(config.home)
+      || (config.dispatchSignals !== undefined && config.dispatchSignals !== true)) {
     throw new Error('Observer unavailable');
   }
   return { ...config, home: inspectPath(config.home) };

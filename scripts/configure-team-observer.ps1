@@ -4,6 +4,7 @@
 param(
   [ValidateSet('Enable','Disable','Status')][string]$Action = 'Status',
   [ValidateSet('Auto','Manual','Off')][string]$Presentation = 'Auto',
+  [switch]$DispatchSignals,
   [string]$CodexHome = (Join-Path $HOME '.codex'),
   [string]$AgentsHome = (Join-Path $HOME '.agents'),
   [string]$NodePath
@@ -15,6 +16,7 @@ $begin = '# codex-multi-agent:team-observer:begin'
 $end = '# codex-multi-agent:team-observer:end'
 $events = @('SessionStart','UserPromptSubmit','PreToolUse','PostToolUse',
   'SubagentStart','SubagentStop','Stop','Interrupt','SessionEnd')
+$synchronousDispatchEvents = @('SubagentStop','PostToolUse','Stop','Interrupt','SessionEnd')
 $observerRelative = 'skills/team-core/runtime/task-board/src/observer'
 $CodexHome = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($CodexHome))
 $AgentsHome = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($AgentsHome))
@@ -111,7 +113,7 @@ function New-ObserverBlock([string]$Node) {
     "args = [$entryArg, $configArg]", $end, '') -join "`n"
 }
 
-function New-ObserverHookGroup([string]$Node, [string]$Event) {
+function New-ObserverHookGroup([string]$Node, [string]$Event, [bool]$DispatchEnabled) {
   $quoted = foreach ($value in @($Node,$hookEntry,$config)) {
     if ($value -match '[\x00-\x1f\x7f]') { throw 'OBSERVER_PATH: Control characters in path.' }
     if ($IsWindows) {
@@ -128,8 +130,11 @@ function New-ObserverHookGroup([string]$Node, [string]$Event) {
   }
   $command = $quoted -join ' '
   if ($IsWindows) { $command = '& ' + $command }
+  # Background output may reach a later turn and cannot continue a Stop event.
+  $async = $Event -cne 'SessionEnd' -and
+    (-not $DispatchEnabled -or $Event -cnotin $synchronousDispatchEvents)
   return [ordered]@{ hooks = @([ordered]@{
-    type='command'; command=$command; async=($Event -cne 'SessionEnd')
+    type='command'; command=$command; async=$async
     timeout=if ($Event -ceq 'Interrupt') { 1 } else { 3 }
   }) }
 }
@@ -221,10 +226,17 @@ if (-not $hookDocument.Contains('hooks')) { $hookDocument.hooks = [ordered]@{} }
 $oldBlock = $null
 $otherToml = $oldToml
 $settings = $null
+$previousDispatch = $false
 if ($owned) {
   if ($owned.schema -ne 1 -or $owned.node -isnot [string] -or
       -not [IO.Path]::IsPathFullyQualified($owned.node)) {
     throw 'OBSERVER_CONFIG: Invalid Kit registration receipt.'
+  }
+  if ($owned.Contains('dispatchSignals')) {
+    if ($owned.dispatchSignals -isnot [bool] -or -not $owned.dispatchSignals) {
+      throw 'OBSERVER_CONFIG: Invalid dispatch registration receipt.'
+    }
+    $previousDispatch = $true
   }
   $oldBlock = New-ObserverBlock $owned.node
   $blockIndex = if ($null -eq $oldToml) { -1 } else {
@@ -249,7 +261,7 @@ if ($owned) {
   }
   $otherToml = $prefix + $tail
   foreach ($event in $events) {
-    $expected = New-ObserverHookGroup $owned.node $event
+    $expected = New-ObserverHookGroup $owned.node $event $previousDispatch
     $groups = $hookDocument.hooks[$event]
     $matches = @($groups | Where-Object { Test-ObserverOwnGroup $_ $expected })
     if ($groups -isnot [array] -or $matches.Count -ne 1) {
@@ -262,7 +274,12 @@ if ($owned) {
   if ($null -eq $oldConfig) { throw 'OBSERVER_CONFLICT: Managed observer settings are missing.' }
   if ($utf8.GetByteCount($oldConfig) -gt 8192) { throw 'OBSERVER_CONFLICT: Oversized observer settings.' }
   $settings = Convert-ObserverJson $oldConfig
-  if ($settings.Count -ne 4 -or $settings.schema -isnot [long] -or $settings.schema -ne 1 -or
+  $expectedSettingsCount = if ($previousDispatch) { 5 } else { 4 }
+  if ($settings.Count -ne $expectedSettingsCount -or
+      $settings.Contains('dispatchSignals') -ne $previousDispatch -or
+      ($previousDispatch -and
+        ($settings.dispatchSignals -isnot [bool] -or -not $settings.dispatchSignals)) -or
+      $settings.schema -isnot [long] -or $settings.schema -ne 1 -or
       $settings.enabled -isnot [bool] -or -not $settings.enabled -or
       $settings.home -isnot [string] -or $settings.home -cne $data -or
       $settings.presentation -isnot [string] -or $settings.presentation -cnotin 'auto','manual','off') {
@@ -295,7 +312,7 @@ if (($Action -eq 'Enable' -or ($owned -and $Action -eq 'Status')) -and
 if ($Action -eq 'Status') {
   if (-not $owned) {
     return @{ action='status'; state='disabled'; enabled=$false; presentation=$null
-      hookCount=0; hookTrust='not-applicable'; panel='disabled'
+      hookCount=0; hookTrust='not-applicable'; panel='disabled'; dispatchSignals=$false
       message='Team Observer is disabled. Automatic display is unavailable. Use -EnableObserver to opt in.' }
   }
   # Check the recorded runtime and entry points without launching a user command.
@@ -311,6 +328,7 @@ if ($Action -eq 'Status') {
   }
   return @{ action='status'; state='registered'; enabled=$true; presentation=$settings.presentation
     hookCount=$events.Count; hookTrust='not-verified'; panel='not-verified'
+    dispatchSignals=$previousDispatch
     message="Team Observer registered ($($settings.presentation)). $display Check Hook trust in Codex and verify activity in a new session." }
 }
 if ($Action -eq 'Disable' -and -not $owned) { return @{ action='already-disabled' } }
@@ -327,8 +345,13 @@ if ($Action -eq 'Enable') {
 }
 
 $planned = if ($Action -eq 'Enable') { 'enable' } else { 'disable' }
+$dispatchEnabled = $Action -eq 'Enable' -and $(
+  if ($PSBoundParameters.ContainsKey('DispatchSignals')) { [bool]$DispatchSignals }
+  else { $previousDispatch }
+)
 if (-not $PSCmdlet.ShouldProcess($CodexHome, "$planned the optional Team observer registration")) {
-  return @{ action='preview'; operation=$planned; presentation=$Presentation.ToLowerInvariant() }
+  return @{ action='preview'; operation=$planned; presentation=$Presentation.ToLowerInvariant()
+    dispatchSignals=$dispatchEnabled }
 }
 if ($Action -eq 'Enable') {
   foreach ($entry in @($mcpEntry,$hookEntry)) {
@@ -341,19 +364,25 @@ if ($Action -eq 'Enable') {
   if (-not $node) { throw 'OBSERVER_RUNTIME: The supported Node runtime is missing.' }
   $newToml = $otherToml + (New-ObserverBlock $node)
   foreach ($event in $events) {
-    $group = New-ObserverHookGroup $node $event
+    $group = New-ObserverHookGroup $node $event $dispatchEnabled
     $hookDocument.hooks[$event] = @($hookDocument.hooks[$event] | Where-Object { $null -ne $_ }) + @($group)
   }
   $newHooks = Format-ObserverJson $hookDocument
-  $newConfig = Format-ObserverJson ([ordered]@{
+  $nextSettings = [ordered]@{
     schema=1; enabled=$true; presentation=$Presentation.ToLowerInvariant(); home=$data
-  })
-  $newReceipt = Format-ObserverJson ([ordered]@{
+  }
+  $nextReceipt = [ordered]@{
     schema=1; node=$node
     createdToml=if ($owned) { $owned.createdToml } else { $null -eq $oldToml }
     createdHooks=if ($owned) { $owned.createdHooks } else { $null -eq $oldHooks }
     createdHookProperty=if ($owned) { $owned.createdHookProperty } else { -not $alreadyHadHookProperty }
-  })
+  }
+  if ($dispatchEnabled) {
+    $nextSettings.dispatchSignals = $true
+    $nextReceipt.dispatchSignals = $true
+  }
+  $newConfig = Format-ObserverJson $nextSettings
+  $newReceipt = Format-ObserverJson $nextReceipt
 } else {
   $newToml = if (-not $owned.createdToml -or $otherToml.Length) { $otherToml } else { $null }
   if ($owned.createdHookProperty -and $hookDocument.hooks.Count -eq 0) {
@@ -405,6 +434,7 @@ try {
 } finally { $lock.Dispose() }
 
 if ($Action -eq 'Enable') {
-  return @{ action='enabled'; presentation=$Presentation.ToLowerInvariant(); hookTrust='review-required' }
+  return @{ action='enabled'; presentation=$Presentation.ToLowerInvariant(); hookTrust='review-required'
+    dispatchSignals=$dispatchEnabled }
 }
 return @{ action='disabled'; historyRetained=$true }

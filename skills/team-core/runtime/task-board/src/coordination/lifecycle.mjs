@@ -1,5 +1,6 @@
 /** Lead-controlled contract changes and ownership transitions; all calls run inside storage UOW. */
 import { setDeveloperDefaults } from '../domain/delivery.mjs';
+import { checkOwnership } from '../orchestration/plan.mjs';
 import { busyExecutor, inFlight } from '../domain/dispatch-state.mjs';
 import { dispatchUnknown, verifyAssignedReads } from './dispatch.mjs';
 import { foreignReadRoots } from '../domain/workspace-scope.mjs';
@@ -98,6 +99,7 @@ function amend(tx, task, input, helpers) {
     if (patch[key] !== undefined) task[key] = patch[key];
   }
   if (contractChanged) setDeveloperDefaults(task);
+  if (task.orchestration) checkOwnership(task, task.orchestration);
   validateSourceRefs(task.sourceRefs);
   validateExecutionContract(task, tx);
   requireValue(typeof task.title === 'string' && task.title && typeof task.outcome === 'string' &&
@@ -242,6 +244,9 @@ export function lifecycle(tx, operation, input, helpers) {
     }
   }
   if (operation === 'transfer') {
+    // Manual transfers have no batch selection, observed capacity or WIP check.
+    requireValue(!task.orchestration, 'CONFLICT',
+      'Release stopped goal work and obtain a new selection through orchestrate-next.');
     requireValue(!foreignReadRoots(task).length, 'RECOVERY_REQUIRED',
       'Release stopped cross-checkout work and dispatch again with current read pins.');
     requireValue(!task.questionHold, 'QUESTION_PENDING', 'Resolve the approval hold before transfer.');

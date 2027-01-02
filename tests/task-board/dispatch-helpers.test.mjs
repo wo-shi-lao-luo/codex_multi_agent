@@ -155,7 +155,10 @@ test('phase observations use consecutive assignments and bounded elapsed time', 
     mark('c', 1, 2, 'review'), mark('c', 2, 3, null), mark('a', 4, 4, null),
     mark('b', 2, 5, 'waiting'), mark('b', 4, 8, 'testing'),
     { type: 'return', at: new Date(9000).toISOString(), data: { taskId: 'a' } }];
-  const all = summarizePhases(events);
+  const all = summarizePhases(events, undefined, undefined, {
+    assignments: ['a', 'b', 'c'].map(id => ({ id, taskId: id, executorKey: 'executor-' + id })),
+    truncated: false,
+  });
   assert.equal(all.reportedOverlapMs, 3000);
   assert.equal(all.windowMs, 9000);
   assert.equal(all.transitions.return, 1);
@@ -174,11 +177,15 @@ test('status omits duration when the retained claim event does not match the ass
     assignments: { get: () => ({ active: true }), list: () => [] },
     reservations: { list: () => [] },
     workers: { list: () => [] },
-    dispatchEvents: () => [
-      { type: 'record-dispatch', at: '2026-01-01T00:00:00Z', data: { attempt: planned } },
-      { type: 'dispatch-claimed', at: '2026-01-01T00:00:01Z',
-        data: { attemptId, assignmentId: 'unrelated' } },
-    ],
+    dispatchEvents: () => ({
+      events: [
+        { type: 'record-dispatch', at: '2026-01-01T00:00:00Z', data: { attempt: planned } },
+        { type: 'dispatch-claimed', at: '2026-01-01T00:00:01Z',
+          data: { attemptId, assignmentId: 'unrelated' } },
+      ],
+      truncated: false,
+      eventLimit: 600,
+    }),
   };
   const status = dispatchStatus(tx, { attemptId });
   assert.deepEqual(status.metrics.timings, [{ attemptId, inviteToClaimMs: null }]);
